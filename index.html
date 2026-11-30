@@ -7071,6 +7071,24 @@
       return row;
     }
 
+    window._galLista={byPlayer:byPlayer,extras:extras};
+    var vistaBtn=document.getElementById("gal-vista-btn");
+    var enGrilla=galVista()==="grid";
+    if(vistaBtn)vistaBtn.textContent=enGrilla?"☰":"▦";
+    if(enGrilla){
+      var g=["<div class='gal-legend'><span><i style='background:var(--t-ok)'></i>Pagó</span><span><i style='background:var(--gold)'></i>Pidió</span><span><i style='background:var(--mut)'></i>Pendiente</span></div>"];
+      g.push("<div class='gal-grid'>");
+      lista.forEach(function(pl){g.push(galCelda(pl,false));});
+      g.push("</div>");
+      if(extras.length&&isAdmin()){
+        g.push("<div class='gal-sec'>👤 INVITADOS SIN APROBAR</div><div class='gal-grid'>");
+        extras.forEach(function(pl){g.push(galCelda(pl,true));});
+        g.push("</div>");
+      }
+      panel.innerHTML=g.join("");
+      if(window._galSheetAbierto&&document.getElementById("mgalansheet").classList.contains("open"))abrirGalanSheet(window._galSheetAbierto,true);
+      return;
+    }
     var rows=["<div class='lista-grid'>"];
     lista.forEach(function(pl){rows.push(makeRow(pl,false));});
     rows.push("</div>");
@@ -7083,6 +7101,80 @@
     panel.innerHTML=rows.join("");
   }
 
+
+  // ── GALANES: grilla + bottom sheet ──────────────────────────
+  function galVista(){try{return localStorage.getItem("galanesVista")||"grid";}catch(e){return "grid";}}
+  window.toggleGalanesVista=function(){
+    try{localStorage.setItem("galanesVista",galVista()==="grid"?"list":"grid");}catch(e){}
+    renderLista();
+  };
+  function galEstado(pl){
+    var bp=(window._galLista&&window._galLista.byPlayer)||{};
+    var peds=bp[pl]||[],pg=pagos[pl]||{};
+    var pago=(pg.cash||0)+(pg.transfer||0)>0;
+    return {peds:peds,pg:pg,pago:pago,estado:pago?"pagado":(peds.length?"pidio":"pendiente")};
+  }
+  function cumpleHoy(pl){
+    var c=cumples[pl];if(!c)return false;var h=new Date();
+    return c.dia===h.getDate()&&c.mes===h.getMonth()+1;
+  }
+  function galCelda(pl,esExtra){
+    var st=galEstado(pl),enc=encodeURIComponent(pl);
+    var lbl={pagado:"pagó",pidio:"pidió",pendiente:"pendiente"}[st.estado];
+    return "<div class='gal-cell gal-"+st.estado+"' role='button' tabindex='0' aria-label='"+esc(pl)+", "+lbl+"' data-gal='"+enc+"' data-extra='"+(esExtra?1:0)+"'"
+      +" onclick='abrirGalanSheet(decodeURIComponent(this.dataset.gal))'"
+      +" onkeydown='if(event.key===\"Enter\"||event.key===\" \"){event.preventDefault();this.click();}'>"
+      +"<div class='gal-av' style='background:"+col(pl)+"'>"+ini(pl)
+      +"<span class='gal-dot d-"+st.estado+"'></span>"
+      +(cumpleHoy(pl)?"<span class='gal-cumple'>🎂</span>":"")
+      +"</div><div class='gal-name'>"+esc(pl)+"</div></div>";
+  }
+  window.abrirGalanSheet=function(pl,soloRefrescar){
+    var body=document.getElementById("mgalansheet-body");if(!body)return;
+    var bp=(window._galLista&&window._galLista.byPlayer)||{};
+    var esExtra=((window._galLista&&window._galLista.extras)||[]).indexOf(pl)!==-1;
+    var st=galEstado(pl),res=reservas[pl],cumpl=cumples[pl],conf=confirmed[pl];
+    var presente=presentes[pl]||(conf&&st.peds.length>0)||false;
+    var pillTxt={pagado:"✓ Pagó",pidio:"☕ Pidió",pendiente:"Pendiente"}[st.estado];
+    var dn=" data-name='"+esc(pl)+"'";
+    var h="<div class='mh2'></div>";
+    h+="<div class='gs-head'><div class='gal-av' style='background:"+col(pl)+"'>"+ini(pl)+"<span class='gal-dot d-"+st.estado+"'></span></div>";
+    h+="<div style='min-width:0'><div class='gs-name'>"+esc(pl)+"</div><span class='gs-pill p-"+st.estado+"'>"+pillTxt+"</span>"
+      +(esExtra?" <span class='gs-pill p-pendiente'>Invitado</span>":"")+"</div></div>";
+    h+="<div class='gs-info'>";
+    h+="<div class='gs-row'><span>Pedido</span><b>"+(st.peds.length?st.peds.map(function(p){return p.icon+" "+esc(p.drink);}).join(" · "):(res?"📋 Reserva":"—"))+"</b></div>";
+    if(st.pago)h+="<div class='gs-row'><span>Pagó</span><b style='color:var(--t-ok)'>"+((st.pg.cash||0)>0?"💵 $"+Math.round(st.pg.cash)+" ":"")+((st.pg.transfer||0)>0?"📲 $"+Math.round(st.pg.transfer):"")+"</b></div>";
+    if(!esExtra)h+="<div class='gs-row'><span>Asistencia</span><b>"+(presente?"🟢 Va":"⚫ Sin confirmar")+"</b></div>";
+    if(cumpl)h+="<div class='gs-row'><span>Cumple</span><b>🎂 "+cumpl.dia+"/"+cumpl.mes+(cumpleHoy(pl)?" · ¡HOY!":"")+"</b></div>";
+    h+="</div>";
+    if(isAdmin()){
+      h+="<div class='gs-acts'>";
+      if(esExtra){
+        h+="<button class='gs-act primary'"+dn+" onclick='galAccion(\"aprobar\",this)'><span>✓</span>Aprobar</button>";
+        h+="<button class='gs-act'"+dn+" onclick='galAccion(\"fusionar\",this)'><span>⇄</span>Fusionar</button>";
+      }else{
+        h+="<button class='gs-act"+(presente?" on":"")+"'"+dn+" onclick='galAccion(\"va\",this)'><span>"+(presente?"🟢":"⚫")+"</span>Va</button>";
+        if(!st.peds.length)h+="<button class='gs-act primary'"+dn+" onclick='galAccion(\"pedir\",this)'><span>☕</span>Pedir</button>";
+        h+="<button class='gs-act'"+dn+" onclick='galAccion(\"editar\",this)'><span>✏️</span>Editar</button>";
+        h+="<button class='gs-act'"+dn+" onclick='galAccion(\"fusionar\",this)'><span>⇄</span>Fusionar</button>";
+        h+="<button class='gs-act danger'"+dn+" onclick='galAccion(\"eliminar\",this)'><span>🗑</span>Borrar</button>";
+      }
+      h+="</div>";
+    }
+    body.innerHTML=h;
+    window._galSheetAbierto=pl;
+    if(!soloRefrescar)openModal("mgalansheet");
+  };
+  window.galAccion=async function(acc,el){
+    var pl=el.getAttribute("data-name");
+    if(acc==="va"){await togglePresente(el);return;} // renderLista refresca el sheet abierto
+    closeModal("mgalansheet");window._galSheetAbierto=null;
+    if(acc==="pedir")quickLoad(el);
+    else if(acc==="editar")abrirEditarNombre(el);
+    else if(acc==="fusionar")abrirMergeModal(el);
+    else if(acc==="eliminar")eliminarDeListaBase(el);
+    else if(acc==="aprobar")aceptarNuevoEnBanner(pl);
+  };
 
   var _asistenciaAdminMode=false; // false=solo yo, true=todos (solo admin)
   window.toggleAsistenciaAdmin=function(){
@@ -9153,6 +9245,47 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
 .av:active,.lista-av:active{transform:scale(1.08);box-shadow:var(--sh-raised);}
 /* Toast: snackbar invertido, radio full */
 #toast{border-radius:var(--r-full);box-shadow:var(--sh-raised);}
+/* ══ GALANES — grilla de avatares + bottom sheet ══ */
+.gal-legend{display:flex;gap:12px;padding:0 14px 12px;font-size:var(--fs-micro);color:var(--mut);letter-spacing:0.04em;}
+.gal-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px;}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:var(--avatar-gap,16px);padding:4px 2px 8px;}
+.gal-cell{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;min-width:0;}
+.gal-av{position:relative;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-body);font-size:20px;font-weight:700;color:#fff;letter-spacing:0.02em;
+  transition:transform var(--d-fast) var(--e-spring),box-shadow var(--d-fast) var(--e-default),opacity var(--d-normal) var(--e-default);}
+.gal-cell:active .gal-av,.gal-cell:focus-visible .gal-av{transform:scale(1.08);box-shadow:var(--sh-raised),0 8px 20px rgba(0,0,0,0.25);}
+.gal-cell.gal-pendiente .gal-av{opacity:0.55;}
+.gal-dot{position:absolute;top:1px;right:1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--bg);box-sizing:content-box;}
+.gal-dot.d-pagado{background:var(--t-ok);}
+.gal-dot.d-pidio{background:var(--gold);}
+.gal-dot.d-pendiente{background:var(--mut);}
+.gal-cumple{position:absolute;bottom:-4px;left:-4px;font-size:16px;line-height:1;}
+.gal-name{font-size:var(--fs-micro);font-weight:600;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase;letter-spacing:0.03em;}
+.gal-sec{font-size:0.6rem;color:var(--mut);letter-spacing:0.1em;font-weight:700;padding:18px 2px 10px;}
+.gal-vista-btn{min-width:34px;}
+/* Sheet del galán */
+.gs-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.gs-head .gal-av{flex-shrink:0;}
+.gs-name{font-family:var(--font-body);font-size:var(--fs-subtitle);font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:0.02em;line-height:var(--lh-snug);}
+.gs-pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:var(--r-full);font-size:var(--fs-micro);font-weight:700;margin-top:4px;letter-spacing:0.03em;}
+.gs-pill.p-pagado{background:color-mix(in srgb,var(--t-ok) 14%,transparent);color:var(--t-ok);}
+.gs-pill.p-pidio{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--g2);}
+.gs-pill.p-pendiente{background:color-mix(in srgb,var(--mut) 16%,transparent);color:var(--mut);}
+.gs-info{background:var(--sur2);border:1px solid var(--brd);border-radius:var(--r-md);padding:10px 12px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px;}
+.gs-row{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-caption);color:var(--ink);text-transform:none;letter-spacing:0;}
+.gs-row span:first-child{color:var(--mut);}
+.gs-acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;}
+.gs-act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:64px;padding:10px 4px;
+  background:var(--sur2);border:1px solid var(--brd);border-radius:var(--r-md);cursor:pointer;
+  font-family:var(--font-body);font-size:11px;font-weight:700;color:var(--ink);letter-spacing:0.03em;text-transform:uppercase;}
+.gs-act span{font-size:20px;line-height:1;}
+.gs-act.on{border-color:var(--t-ok);background:color-mix(in srgb,var(--t-ok) 12%,transparent);color:var(--t-ok);}
+.gs-act.danger{color:var(--t-bad);}
+.gs-act.primary{background:var(--gold);border-color:transparent;color:var(--on-acc);}
+/* Drag to dismiss: el handle tiene zona táctil grande */
+.modal-overlay:not(.mc) .mh2{position:relative;touch-action:none;cursor:grab;}
+.modal-overlay:not(.mc) .mh2::before{content:"";position:absolute;inset:-20px -160px -16px;}
+.modal.dragging{transition:none!important;animation:none!important;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -9335,7 +9468,7 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
       <div id="pendientes-panel" style="display:none;margin:0 12px 10px;background:color-mix(in srgb,var(--gold) 8%,transparent);border:1.5px solid color-mix(in srgb,var(--gold) 30%,transparent);border-radius:14px;padding:12px 14px;"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px 10px">
         <div id="galanes-stats" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-        <button class="admin-action-btn" onclick="openModal('mgalan')">+ Nuevo</button>
+        <div style="display:flex;gap:6px;flex-shrink:0"><button class="admin-action-btn gal-vista-btn" id="gal-vista-btn" onclick="toggleGalanesVista()" title="Cambiar vista">☰</button><button class="admin-action-btn" onclick="openModal('mgalan')">+ Nuevo</button></div>
       </div>
       <div id="lista-panel" style="padding:0 12px 80px"></div>
     </div>
@@ -9791,6 +9924,7 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
     </div>
   </div>
 </div>
+<div class="modal-overlay" id="mgalansheet" onclick="if(event.target===this){closeModal('mgalansheet');window._galSheetAbierto=null;}"><div class="modal" id="mgalansheet-body"></div></div>
 <div class="modal-overlay" id="mmerge" onclick="if(event.target===this)closeModal('mmerge')">
   <div class="modal">
     <div class="mh2"></div>
@@ -9819,7 +9953,7 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
 </div>
 
 <script>
-  var APP_VERSION="10.5.0";
+  var APP_VERSION="10.6.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
@@ -10106,5 +10240,49 @@ window.addEventListener("load",function(){
   <div id="pwa-install-btn" onclick="toggleBadgeMenu();installPWA()" style="display:flex;padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--t-ok);align-items:center;gap:8px">📲 Instalar app</div>
   <div onclick="toggleBadgeMenu();logout()" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;color:var(--t-bad)">🚪 Salir</div>
 </div>
+<script>
+// ── Bottom sheets: arrastrar el handle hacia abajo para cerrar ──
+(function(){
+  var st=null;
+  function overlayDe(t){
+    var h=t.closest&&t.closest(".mh2");if(!h)return null;
+    var m=h.closest(".modal");var ov=m&&m.parentElement;
+    if(!ov||!ov.classList.contains("modal-overlay")||ov.classList.contains("mc")||ov.id==="dlg-overlay"||ov.id==="mlive")return null;
+    return {m:m,ov:ov};
+  }
+  document.addEventListener("pointerdown",function(e){
+    var o=overlayDe(e.target);if(!o)return;
+    st={m:o.m,ov:o.ov,y0:e.clientY,t0:Date.now(),dy:0,id:e.pointerId};
+    o.m.classList.add("dragging");
+    try{e.target.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  document.addEventListener("pointermove",function(e){
+    if(!st||e.pointerId!==st.id)return;
+    st.dy=Math.max(0,e.clientY-st.y0);
+    st.m.style.transform="translateY("+st.dy+"px)";
+    st.ov.style.backgroundColor="rgba(0,0,0,"+(0.7*Math.max(0,1-st.dy/400)).toFixed(3)+")";
+  });
+  function fin(e){
+    if(!st||(e&&e.pointerId!==st.id))return;
+    var s=st;st=null;
+    var vel=s.dy/Math.max(1,Date.now()-s.t0);
+    s.m.classList.remove("dragging");
+    s.m.style.transition="transform 220ms cubic-bezier(0.4,0,0.2,1)";
+    if(s.dy>110||(vel>0.6&&s.dy>30)){
+      s.m.style.transform="translateY(110%)";
+      setTimeout(function(){
+        if(s.ov.id==="mgalansheet")window._galSheetAbierto=null;
+        if(typeof window.closeModal==="function"&&s.ov.id)window.closeModal(s.ov.id);else s.ov.classList.remove("open");
+        s.m.style.transition="";s.m.style.transform="";s.ov.style.backgroundColor="";
+      },200);
+    }else{
+      s.m.style.transform="translateY(0)";s.ov.style.backgroundColor="";
+      setTimeout(function(){s.m.style.transition="";s.m.style.transform="";},230);
+    }
+  }
+  document.addEventListener("pointerup",fin);
+  document.addEventListener("pointercancel",fin);
+})();
+</script>
 </body>
 </html>
