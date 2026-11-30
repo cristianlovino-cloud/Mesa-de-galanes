@@ -4977,7 +4977,7 @@
     miHabitual().then(function(hab){
       if(!repWrap)return;
       var last=me?localStorage.getItem("last_order_"+me):null;
-      if(confirmado()||misPed.length){repWrap.style.display="none";return;}
+      if(confirmado()||myOrders.length){repWrap.style.display="none";return;}
       if(hab){
         var favs=hab.items;
         var desc=favs.map(function(f){return (f.icon||"☕")+" "+f.drink;}).join(" + ");
@@ -6973,51 +6973,142 @@
     var conPago=Object.keys(pagos).filter(function(p){return conPedido.indexOf(p)===-1;}).sort();
     var players=conPedido.concat(conPago); // pedidos primero, luego pagos sin pedido
     if(!players.length){panel.innerHTML="<div class='es' style='padding:20px 0'>Sin pagos registrados</div>";return;}
-    var rows=["<div class='lista-grid'>"];
-    players.forEach(function(pl){
+    // Estado de cada galán: lo que debe según precios vs lo que pagó
+    var info=players.map(function(pl){
       var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0,total=cash+tr;
-
-      // Calcular lo que debe según pedidos y precios
       var misPed=Object.values(orders).filter(function(o){return o.player===pl;});
-      var deuda=0;
-      misPed.forEach(function(o){deuda+=precioPedido(o);});
-      var saldo=deuda>0?total-deuda:null;
-
-      // Estado en una sola etiqueta
+      var deuda=0;misPed.forEach(function(o){deuda+=precioPedido(o);});
+      var st=total===0?"nada":(deuda>0&&total<deuda?"parcial":"ok");
+      return {pl:pl,pg:pg,cash:cash,tr:tr,total:total,deuda:deuda,peds:misPed,st:st};
+    });
+    // Primero los que faltan pagar, después parciales, al final los que ya están
+    var ordenSt={nada:0,parcial:1,ok:2};
+    info.sort(function(x,y){return (ordenSt[x.st]-ordenSt[y.st])||x.pl.localeCompare(y.pl);});
+    var listos=info.filter(function(i){return i.st==="ok";}).length;
+    var pct=info.length?Math.round(listos/info.length*100):0;
+    var rows=["<div class='pay-prog'><div class='pay-prog-top'><span>"+listos+" de "+info.length+" pagaron</span><b>"+pct+"%</b></div><div class='pay-prog-bar'><i style='width:"+pct+"%'></i></div></div>"];
+    rows.push("<div class='pay-list'>");
+    var puede=isAdmin();
+    info.forEach(function(i){
+      var enc=encodeURIComponent(i.pl);
       var estado="";
-      if(deuda>0){
-        if(saldo===null&&total===0)estado="<span style='font-size:0.72rem;color:#ea580c;font-weight:800'>⚠ Sin pagar</span>";
-        else if(saldo===0)estado="<span style='font-size:0.72rem;color:var(--t-ok);font-weight:800'>✓ Cuadra</span>";
-        else if(saldo>0)estado="<span style='font-size:0.72rem;color:#d97706;font-weight:700'>↑ Sobran $"+Math.round(saldo)+"</span>";
-        else estado="<span style='font-size:0.72rem;color:#ea580c;font-weight:800'>↓ Faltan $"+Math.round(Math.abs(saldo))+"</span>";
-      }
-      var medio=(cash>0&&tr>0)?"💵+📲":(cash>0?"💵":(tr>0?"📲":""));
-
-      var row="<div class='lista-row lista-pagado' style='cursor:default;align-items:center'>";
-      row+="<div class='lista-av' style='background:"+col(pl)+";width:38px;height:38px;font-size:0.9rem;flex-shrink:0'>"+ini(pl)+"</div>";
-      // Izquierda: nombre y lo que debe
-      row+="<div class='lista-info' style='flex:1;min-width:0'>";
-      row+="<div class='lista-name' style='font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"+pl+"</div>";
-      row+="<div style='font-size:0.72rem;color:var(--mut);margin-top:2px'>"+(deuda>0?("Debe <b style='color:var(--gold);font-size:0.8rem'>$"+Math.round(deuda)+"</b>"):"<span style='opacity:0.6'>sin pedido</span>")+"</div>";
+      if(i.deuda>0){
+        var saldo=i.total-i.deuda;
+        if(i.total===0)estado="<span class='pay-chip c-nada'>Sin pagar</span>";
+        else if(saldo===0)estado="<span class='pay-chip c-ok'>✓ Cuadra</span>";
+        else if(saldo>0)estado="<span class='pay-chip c-sobra'>↑ Sobran $"+Math.round(saldo).toLocaleString("es-AR")+"</span>";
+        else estado="<span class='pay-chip c-parcial'>↓ Faltan $"+Math.round(-saldo).toLocaleString("es-AR")+"</span>";
+      }else if(i.total>0)estado="<span class='pay-chip c-ok'>Pagó sin pedido</span>";
+      var medio=(i.cash>0?"💵":"")+(i.tr>0?"📲":"");
+      var ped=i.peds.length?i.peds.map(function(o){return o.icon;}).join(" "):"";
+      var row="<div class='pay-card st-"+i.st+"'>";
+      row+="<div class='pay-av' style='background:"+col(i.pl)+"'>"+ini(i.pl)+"</div>";
+      row+="<div class='pay-info'><div class='pay-name'>"+esc(i.pl)+"</div>";
+      row+="<div class='pay-sub'>"+(i.deuda>0?"Debe <b>$"+Math.round(i.deuda).toLocaleString("es-AR")+"</b>"+(ped?" · "+ped:""):"<span style='opacity:0.7'>sin pedido</span>")+"</div>";
+      if(estado)row+="<div style='margin-top:5px'>"+estado+"</div>";
       row+="</div>";
-      // Derecha: pagado, estado y botones
-      row+="<div style='display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0'>";
-      row+="<div style='display:flex;align-items:baseline;gap:5px'>"
-        +(medio?"<span style='font-size:0.68rem;opacity:0.7'>"+medio+"</span>":"")
-        +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:1.35rem;color:"+(total>0?"var(--grn)":"var(--mut)")+";letter-spacing:0.03em;line-height:1'>$"+Math.round(total)+"</span></div>";
-      if(estado)row+=estado;
-      if(isAdmin()){
-        row+="<div style='display:flex;gap:4px;margin-top:3px'>";
-        row+="<button class='paybtn paybtn-cash"+(cash>0?" paybtn-on":"")+"' onclick='openPago(\""+pl+"\",\"cash\")'>💵 "+(cash>0?"$"+Math.round(cash):"EFVO")+"</button>";
-        row+="<button class='paybtn paybtn-tr"+(tr>0?" paybtn-on":"")+"' onclick='openPago(\""+pl+"\",\"transfer\")'>📲 "+(tr>0?"$"+Math.round(tr):"TRANSF")+"</button>";
-        if(total>0)row+="<button class='icon-btn' style='font-size:0.6rem;padding:3px 7px;color:var(--red)' onclick='resetPago(\""+pl+"\")'>✕</button>";
-        row+="</div>";
-      }
-      row+="</div>";
-      row+="</div>";rows.push(row);
+      row+="<div class='pay-right'>";
+      var ckLbl=i.st==="ok"?"✓":(i.st==="parcial"?"–":"");
+      var aria=esc(i.pl)+": "+(i.st==="ok"?"pagado":i.st==="parcial"?"pago parcial":"sin pagar");
+      if(puede)row+="<button class='pay-ck ck-"+i.st+(window._pagoRecien===i.pl?" pop":"")+"' aria-label='"+aria+"' data-pl='"+enc+"' onclick='abrirGuardarPago(decodeURIComponent(this.dataset.pl))'>"+ckLbl+"</button>";
+      else row+="<span class='pay-ck ck-"+i.st+" ro' aria-label='"+aria+"'>"+ckLbl+"</span>";
+      row+="<div class='pay-amt"+(i.total>0?" on":"")+"'>"+(medio?"<span>"+medio+"</span> ":"")+"$"+Math.round(i.total).toLocaleString("es-AR")+"</div>";
+      row+="</div></div>";
+      rows.push(row);
     });
     rows.push("</div>");panel.innerHTML=rows.join("");
+    window._pagoRecien=null;
   }
+
+  // ── FLOW: Guardar pago (bottom sheet) ──────────────────────
+  function gpEstado(pl){
+    var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0;
+    var deuda=0;Object.values(orders).forEach(function(o){if(o.player===pl)deuda+=precioPedido(o);});
+    return {pg:pg,cash:cash,tr:tr,total:cash+tr,deuda:deuda,falta:Math.max(0,deuda-(cash+tr))};
+  }
+  function gpMedioGuardado(){try{return localStorage.getItem("pagoMedio")||"cash";}catch(e){return "cash";}}
+  window.abrirGuardarPago=function(pl){
+    if(!isAdmin())return;
+    window._gpPlayer=pl;window._gpMedio=gpMedioGuardado();
+    var e=gpEstado(pl),body=document.getElementById("mguardarpago-body");if(!body)return;
+    var fmt=function(n){return "$"+Math.round(n).toLocaleString("es-AR");};
+    var sug=e.falta>0?e.falta:0;
+    var redondo=sug>0?Math.ceil(sug/1000)*1000:0;
+    var h="<div class='mh2'></div>";
+    h+="<div class='gs-head'><div class='pay-av' style='background:"+col(pl)+";width:48px;height:48px;font-size:17px'>"+ini(pl)+"</div>";
+    h+="<div style='min-width:0'><div class='gs-name'>"+esc(pl)+"</div><div class='pay-sub'>"+(e.deuda>0?"Debe <b>"+fmt(e.deuda)+"</b>":"Sin pedido cargado")+(e.total>0?" · pagó <b style='color:var(--t-ok)'>"+fmt(e.total)+"</b>":"")+"</div></div></div>";
+    if(e.total>0){
+      var pg=e.pg,modo=pg.transferModo||0,mp=pg.transferMP||0,otro=Math.max(0,e.tr-modo-mp);
+      h+="<div class='gs-info'>";
+      if(e.cash>0)h+="<div class='gs-row'><span>💵 Efectivo</span><b>"+fmt(e.cash)+"</b></div>";
+      if(modo>0)h+="<div class='gs-row'><span>🏦 MODO</span><b>"+fmt(modo)+"</b></div>";
+      if(mp>0)h+="<div class='gs-row'><span>💚 Mercado Pago</span><b>"+fmt(mp)+"</b></div>";
+      if(otro>0)h+="<div class='gs-row'><span>📲 Transferencia</span><b>"+fmt(otro)+"</b></div>";
+      h+="</div>";
+    }
+    h+="<div class='gp-lbl'>"+(e.total>0?"AGREGAR PAGO":"¿CÓMO PAGÓ?")+"</div>";
+    h+="<div class='gp-seg' role='radiogroup'>";
+    [["cash","💵","Efectivo"],["modo","🏦","MODO"],["mp","💚","Mercado Pago"]].forEach(function(m){
+      h+="<button role='radio' class='gp-opt"+(window._gpMedio===m[0]?" on":"")+"' data-m='"+m[0]+"' aria-checked='"+(window._gpMedio===m[0])+"' onclick='gpMedio(this)'><span>"+m[1]+"</span>"+m[2]+"</button>";
+    });
+    h+="</div>";
+    h+="<div class='gp-monto'><span>$</span><input type='number' id='gp-input' inputmode='numeric' min='0' step='100' placeholder='0' value='"+(sug||"")+"'></div>";
+    if(sug>0){
+      h+="<div class='gp-chips'><button class='gp-chip' onclick='gpSet("+sug+")'>Exacto "+fmt(sug)+"</button>";
+      if(redondo!==sug)h+="<button class='gp-chip' onclick='gpSet("+redondo+")'>"+fmt(redondo)+"</button>";
+      h+="</div>";
+    }
+    h+="<button class='gp-save' id='gp-save' onclick='guardarPagoSheet()'>Guardar pago</button>";
+    if(e.total>0){
+      var encP=encodeURIComponent(pl);
+      h+="<div class='gs-acts' style='margin-top:10px'>";
+      h+="<button class='gs-act' data-pl='"+encP+"' onclick='gpCorregir(\"cash\",decodeURIComponent(this.dataset.pl))'><span>✏️</span>Efectivo</button>";
+      h+="<button class='gs-act' data-pl='"+encP+"' onclick='gpCorregir(\"transfer\",decodeURIComponent(this.dataset.pl))'><span>✏️</span>Transfer</button>";
+      h+="<button class='gs-act danger' data-pl='"+encP+"' onclick='gpCorregir(\"borrar\",decodeURIComponent(this.dataset.pl))'><span>🗑</span>Borrar</button>";
+      h+="</div>";
+    }
+    body.innerHTML=h;
+    openModal("mguardarpago");
+  };
+  window.gpMedio=function(el){
+    window._gpMedio=el.getAttribute("data-m");
+    try{localStorage.setItem("pagoMedio",window._gpMedio);}catch(e){}
+    document.querySelectorAll("#mguardarpago .gp-opt").forEach(function(b){var on=b===el;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});
+  };
+  window.gpSet=function(n){var i=document.getElementById("gp-input");if(i){i.value=n;i.focus();}};
+  window.gpCorregir=function(acc,pl){
+    closeModal("mguardarpago");
+    if(acc==="cash")openPago(pl,"cash");
+    else if(acc==="transfer")openPagoTransfer(pl);
+    else resetPago(pl);
+  };
+  window.guardarPagoSheet=async function(){
+    var pl=window._gpPlayer,m=window._gpMedio||"cash";if(!pl)return;
+    var btn=document.getElementById("gp-save");if(btn&&btn.disabled)return;
+    var monto=parseFloat((document.getElementById("gp-input")||{}).value)||0;
+    if(monto<=0){showToast("Poné un monto");return;}
+    if(btn){btn.disabled=true;btn.textContent="Guardando…";}
+    var cur=Object.assign({cash:0,transfer:0},pagos[pl]||{});
+    if(m==="cash")cur.cash=(cur.cash||0)+monto;
+    else{
+      var modo=cur.transferModo||0,mp=cur.transferMP||0,otro=Math.max(0,(cur.transfer||0)-modo-mp);
+      if(m==="modo")modo+=monto;else mp+=monto;
+      cur.transferModo=modo;cur.transferMP=mp;cur.transfer=modo+mp+otro;
+    }
+    // Optimista, igual que savePago
+    pagos[pl]=cur;window._pagoRecien=pl;window._gpPlayer=null;
+    closeModal("mguardarpago");
+    showToast("✓ Pago de "+pl+" guardado");
+    renderMesa();renderPagosDetail();
+    try{
+      await set(ref(db,"pedido/pagos/"+pl),cur);
+      var total=(cur.cash||0)+(cur.transfer||0);
+      await enviarNotif(pl,"💸 Tu pago fue registrado"+(total>0?" ($"+Math.round(total).toLocaleString("es-AR")+")":" ")+" · ¡Nos vemos el próximo sábado! ☕","pago");
+    }catch(e){
+      console.error("guardarPagoSheet",e);
+      showToast("⚠ No se pudo sincronizar, revisá la conexión");
+    }
+  };
 
   window.resetPago=async function(pl){
     if(!await confirmar("Se borra lo cargado para "+pl+".",{titulo:"Borrar pago?",icono:"💰",okTxt:"Borrar",peligro:true}))return;
@@ -9286,6 +9377,61 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
 .modal-overlay:not(.mc) .mh2{position:relative;touch-action:none;cursor:grab;}
 .modal-overlay:not(.mc) .mh2::before{content:"";position:absolute;inset:-20px -160px -16px;}
 .modal.dragging{transition:none!important;animation:none!important;}
+/* ══ PAGOS — Card / Payment + Checkbox / Payment + sheet Guardar pago ══ */
+.pay-prog{background:var(--card);border:1px solid var(--brd);border-radius:var(--r-lg);padding:12px 14px;margin-bottom:10px;box-shadow:var(--sh-card);}
+.pay-prog-top{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-caption);color:var(--mut);font-weight:600;margin-bottom:8px;text-transform:none;letter-spacing:0;}
+.pay-prog-top b{font-family:var(--font-display);color:var(--t-ok);font-size:var(--fs-label);}
+.pay-prog-bar{height:6px;border-radius:var(--r-full);background:var(--sur2);overflow:hidden;}
+.pay-prog-bar i{display:block;height:100%;background:var(--t-ok);border-radius:inherit;transition:width var(--d-slow) var(--e-out);}
+.pay-list{display:flex;flex-direction:column;gap:8px;}
+.pay-card{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--brd);border-left:3px solid var(--brd);
+  border-radius:var(--r-lg);padding:12px 14px;box-shadow:var(--sh-card);transition:border-color var(--d-normal) var(--e-default);}
+.pay-card.st-nada{border-left-color:var(--t-warn);}
+.pay-card.st-parcial{border-left-color:var(--gold);}
+.pay-card.st-ok{border-left-color:var(--t-ok);}
+.pay-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  font-family:var(--font-body);font-size:14px;font-weight:700;color:#fff;}
+.pay-info{flex:1;min-width:0;}
+.pay-name{font-size:var(--fs-caption);font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pay-sub{font-size:var(--fs-micro);color:var(--mut);margin-top:2px;text-transform:none;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pay-sub b{color:var(--ink);font-weight:700;}
+.pay-chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:var(--r-full);font-size:11px;font-weight:700;letter-spacing:0.02em;text-transform:none;}
+.c-nada{background:color-mix(in srgb,var(--t-warn) 14%,transparent);color:var(--t-warn);}
+.c-parcial{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--g2);}
+.c-ok{background:color-mix(in srgb,var(--t-ok) 14%,transparent);color:var(--t-ok);}
+.c-sobra{background:color-mix(in srgb,var(--t-tr) 14%,transparent);color:var(--t-tr);}
+.pay-right{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0;min-width:56px;}
+.pay-ck{width:32px;height:32px;border-radius:10px;border:2px solid var(--b2);background:transparent;color:transparent;
+  display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;line-height:1;cursor:pointer;padding:0;
+  transition:transform var(--d-fast) var(--e-spring),background-color var(--d-normal) var(--e-default),border-color var(--d-normal) var(--e-default);}
+.pay-ck.ck-parcial{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--g2);}
+.pay-ck.ck-ok{border-color:var(--t-ok);background:var(--t-ok);color:var(--bg);}
+button.pay-ck:active{transform:scale(0.88);}
+.pay-ck.ro{cursor:default;}
+.pay-ck.pop{animation:ckPop 420ms var(--e-spring);}
+@keyframes ckPop{0%{transform:scale(0.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.pay-amt{font-family:var(--font-display);font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap;}
+.pay-amt.on{color:var(--t-ok);}
+.pay-amt span{font-family:var(--font-body);font-size:11px;}
+/* Sheet Guardar pago */
+.gp-lbl{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:0.1em;margin:4px 0 8px;}
+.gp-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
+.gp-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:var(--r-md);
+  background:var(--sur2);border:1.5px solid var(--brd);color:var(--ink);font-family:var(--font-body);font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.02em;}
+.gp-opt span{font-size:20px;line-height:1;}
+.gp-opt.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--sur2));color:var(--g2);}
+.gp-monto{display:flex;align-items:center;gap:6px;background:var(--sur2);border:1.5px solid var(--brd);border-radius:var(--r-md);padding:0 14px;margin-bottom:10px;}
+.gp-monto:focus-within{border-color:var(--gold);}
+.gp-monto span{font-family:var(--font-display);font-size:22px;color:var(--mut);}
+.modal .gp-monto input{flex:1;min-width:0;background:none;border:none;margin:0;padding:12px 0;font-family:var(--font-display);font-size:28px;font-weight:700;color:var(--ink);}
+.modal .gp-monto input{-moz-appearance:textfield;appearance:textfield;}
+.gp-monto input::-webkit-outer-spin-button,.gp-monto input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.gp-chips{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.gp-chip{height:32px;padding:0 12px;border-radius:var(--r-full);border:1px solid var(--b2);background:transparent;color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-caption);font-weight:600;cursor:pointer;}
+.gp-save{width:100%;height:52px;border:none;border-radius:var(--r-lg);background:var(--gold);color:var(--on-acc);
+  font-family:var(--font-body);font-size:var(--fs-body);font-weight:800;letter-spacing:0.02em;cursor:pointer;}
+.gp-save:disabled{opacity:0.5;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -9924,6 +10070,7 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
     </div>
   </div>
 </div>
+<div class="modal-overlay" id="mguardarpago" onclick="if(event.target===this)closeModal('mguardarpago')"><div class="modal" id="mguardarpago-body"></div></div>
 <div class="modal-overlay" id="mgalansheet" onclick="if(event.target===this){closeModal('mgalansheet');window._galSheetAbierto=null;}"><div class="modal" id="mgalansheet-body"></div></div>
 <div class="modal-overlay" id="mmerge" onclick="if(event.target===this)closeModal('mmerge')">
   <div class="modal">
@@ -9953,7 +10100,7 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
 </div>
 
 <script>
-  var APP_VERSION="10.6.0";
+  var APP_VERSION="10.7.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
