@@ -1472,6 +1472,148 @@
     }
   }
 
+  // ── STORY DE CUMPLEAÑOS ─────────────────────────────────────
+  var _st=null;
+  function cumpleCuando(n){
+    var c=cumples[n];if(!c)return "";
+    var now=new Date(),hd=now.getDate(),hm=now.getMonth()+1;
+    if(c.dia===hd&&c.mes===hm)return "HOY CUMPLE";
+    var fut=new Date(now.getFullYear()+(c.mes<hm||(c.mes===hm&&c.dia<hd)?1:0),c.mes-1,c.dia);
+    var df=Math.ceil((fut-now)/864e5);
+    if(df===1)return "MAÑANA CUMPLE";
+    if(df<=7)return "EN "+df+" DÍAS CUMPLE";
+    return "CUMPLE EL "+c.dia+" DE "+MESES[c.mes-1].toUpperCase();
+  }
+  function storySlides(n){
+    var soyYo=me&&ckey(me)===ckey(n),c=cumples[n]||{},sl=[];
+    var nm=esc(n.toUpperCase());
+    // 1. Hero
+    sl.push({dur:5000,html:
+      "<div class='st-hero'>"
+      +"<div class='st-confeti' aria-hidden='true'>🎉 🎂 🥳</div>"
+      +"<div class='st-kicker'>"+cumpleCuando(n)+"</div>"
+      +"<div class='st-ring'><div class='st-av' style='background:"+col(n)+"'>"+ini(n)+"</div></div>"
+      +"<div class='st-name'>"+nm+"</div>"
+      +(c.dia?"<div class='st-date'>"+c.dia+" de "+MESES[c.mes-1]+"</div>":"")
+      +(c.msg?"<div class='st-quote'>“"+esc(c.msg)+"”</div>":"")
+      +"</div>"});
+    // 2. Su año en la mesa
+    var w=(typeof wrappedDe==="function")?wrappedDe(n):null;
+    if(w){
+      var tiles="<div class='st-tile'><span>☕</span><div><small>SÁBADOS EN LA MESA</small><b>"+w.fue+" de "+w.de+"</b><i>"+(w.puesto?"puesto "+w.puesto+" de "+w.total:"")+"</i></div></div>";
+      if(w.bebida)tiles+="<div class='st-tile'><span>🏆</span><div><small>BEBIDA DEL AÑO</small><b>"+esc(w.bebida.nombre)+"</b><i>"+w.bebida.veces+" veces</i></div></div>";
+      if(w.racha>1)tiles+="<div class='st-tile'><span>🔥</span><div><small>RACHA MÁS LARGA</small><b>"+w.racha+" sábados seguidos</b></div></div>";
+      sl.push({dur:6000,html:"<div class='st-stats'><div class='st-kicker'>"+(soyYo?"TU":"SU")+" "+w.anio+" EN LA MESA</div>"+tiles+"</div>"});
+    }
+    // 3. Saludos: uno por slide
+    var lista=saludosDe(n),MAX=10;
+    if(!lista.length){
+      sl.push({dur:4500,html:"<div class='st-empty'><div style='font-size:56px'>👀</div><b>"+(soyYo?"Todavía no llegaron saludos":"Todavía nadie lo saludó")+"</b><span>"+(soyYo?"Ya van a caer…":"Sé el primero 🎉")+"</span></div>"});
+    }else{
+      lista.slice(0,MAX).forEach(function(x,i){
+        var t=String(x.texto||""),big=t.length<60?"l":(t.length<120?"m":"s");
+        sl.push({dur:Math.min(9000,3500+t.length*45),saludo:true,html:
+          "<div class='st-saludo'><div class='st-kicker'>SALUDO "+(i+1)+" DE "+lista.length+"</div>"
+          +"<div class='st-bubble st-"+big+"'>"+esc(t)+"</div>"
+          +"<div class='st-from'><div class='st-mini' style='background:"+col(x.de||"")+"'>"+ini(x.de||"?")+"</div><b>"+esc(x.de||"?")+"</b></div>"
+          +(i===MAX-1&&lista.length>MAX?"<div class='st-mas'>+"+(lista.length-MAX)+" más en “Ver todos”</div>":"")
+          +"</div>"});
+      });
+    }
+    // 4. Cierre
+    var cta=soyYo
+      ?"<div class='st-kicker'>"+lista.length+" SALUDO"+(lista.length===1?"":"S")+"</div><div class='st-big'>¡Feliz cumple! 🎂</div><div class='st-sub'>De parte de toda la mesa</div>"
+      :"<div class='st-kicker'>"+lista.length+" SALUDO"+(lista.length===1?"":"S")+"</div><div class='st-big'>"+(yaSalude(n)?"Ya lo saludaste ✓":"¿Y vos?")+"</div><div class='st-sub'>"+(yaSalude(n)?"Podés cambiar tu saludo cuando quieras":"Un toque y le llega con tu nombre")+"</div>";
+    sl.push({dur:0,html:"<div class='st-end'>"+cta+"</div>"});
+    return sl;
+  }
+  window.abrirStoryCumple=function(n){
+    if(!cumples[n])return;
+    cerrarStory(true);
+    var soyYo=me&&ckey(me)===ckey(n);
+    var slides=storySlides(n);
+    var nE=esc(n).replace(/'/g,"");
+    var ov=document.createElement("div");
+    ov.id="story-ov";ov.className="story";ov.setAttribute("role","dialog");ov.setAttribute("aria-label","Cumpleaños de "+n);
+    ov.style.setProperty("--st-col",col(n));
+    var bars="<div class='st-bars'>"+slides.map(function(){return "<div><i></i></div>";}).join("")+"</div>";
+    var top="<div class='st-top'><div class='st-mini' style='background:"+col(n)+"'>"+ini(n)+"</div><b>"+esc(n)+"</b><span>🎂 cumpleaños</span>"
+      +"<button class='st-x' aria-label='Cerrar' onclick='cerrarStory()'>✕</button></div>";
+    var acciones="<div class='st-acts'>";
+    if(!soyYo){
+      acciones+="<button class='st-btn primary' onclick=\"cerrarStory();abrirSaludar('"+nE+"')\">"+(yaSalude(n)?"✏️ Cambiar mi saludo":"🎉 Saludar")+"</button>";
+    }else if(saludosDe(n).length){
+      acciones+="<button class='st-btn primary' onclick=\"compartirSaludos('"+nE+"')\">💬 Compartir</button>";
+    }
+    acciones+="<button class='st-btn' onclick=\"cerrarStory();verSaludos('"+nE+"')\">Ver todos ("+saludosDe(n).length+")</button></div>";
+    ov.innerHTML=bars+top+"<div class='st-stage'></div><div class='st-tap st-prev'></div><div class='st-tap st-next'></div>"+acciones;
+    document.body.appendChild(ov);
+    document.documentElement.style.overflow="hidden";
+    _st={ov:ov,n:n,soyYo:soyYo,slides:slides,i:0,t:0,last:0,paused:false,raf:0};
+    storyGo(0);
+    _st.raf=requestAnimationFrame(storyTick);
+    // Gestos: tap izq/der, mantener = pausa, deslizar abajo = cerrar
+    var pd=null;
+    ov.addEventListener("pointerdown",function(e){
+      if(e.target.closest(".st-acts,.st-x"))return;
+      pd={x:e.clientX,y:e.clientY,t:Date.now(),zona:e.target.closest(".st-prev")?-1:(e.target.closest(".st-next")?1:0)};
+      _st.paused=true;ov.classList.add("hold");
+    });
+    ov.addEventListener("pointermove",function(e){
+      if(!pd)return;var dy=e.clientY-pd.y;
+      if(dy>0){ov.style.transform="translateY("+dy+"px) scale("+(1-Math.min(dy,300)/1500)+")";ov.style.opacity=String(1-Math.min(dy,300)/600);}
+    });
+    function soltar(e){
+      if(!pd||!_st)return;var dy=e.clientY-pd.y,dx=e.clientX-pd.x,dt=Date.now()-pd.t;
+      ov.classList.remove("hold");
+      if(dy>110){cerrarStory();pd=null;return;}
+      ov.style.transform="";ov.style.opacity="";
+      if(dt<250&&Math.abs(dx)<15&&Math.abs(dy)<15&&pd.zona)storyGo(_st.i+pd.zona);
+      else if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy))storyGo(_st.i+(dx<0?1:-1));
+      _st.paused=false;_st.last=performance.now();pd=null;
+    }
+    ov.addEventListener("pointerup",soltar);
+    ov.addEventListener("pointercancel",soltar);
+  };
+  function storyGo(i){
+    if(!_st)return;
+    var sl=_st.slides;
+    if(i<0)i=0;
+    if(i>=sl.length){i=sl.length-1;}
+    _st.i=i;_st.t=0;_st.last=performance.now();
+    var stage=_st.ov.querySelector(".st-stage");
+    stage.innerHTML="<div class='st-slide'>"+sl[i].html+"</div>";
+    _st.ov.classList.toggle("al-final",i===sl.length-1);
+    _st.ov.querySelectorAll(".st-bars i").forEach(function(b,k){b.style.width=k<i?"100%":(k===i&&!sl[i].dur?"100%":"0%");});
+    if(sl[i].saludo&&_st.soyYo)marcarSaludosVistos(_st.n);
+  }
+  function storyTick(now){
+    if(!_st)return;
+    var s=_st,sl=s.slides[s.i];
+    if(!s.paused&&sl.dur&&!document.hidden){
+      s.t+=now-(s.last||now);
+      var p=Math.min(1,s.t/sl.dur);
+      var bar=s.ov.querySelectorAll(".st-bars i")[s.i];if(bar)bar.style.width=(p*100)+"%";
+      if(p>=1)storyGo(s.i+1);
+    }
+    s.last=now;
+    s.raf=requestAnimationFrame(storyTick);
+  }
+  window.cerrarStory=function(inmediato){
+    if(!_st)return;var s=_st;_st=null;
+    cancelAnimationFrame(s.raf);
+    document.documentElement.style.overflow="";
+    if(inmediato){s.ov.remove();return;}
+    s.ov.classList.add("saliendo");
+    setTimeout(function(){s.ov.remove();},200);
+  };
+  document.addEventListener("keydown",function(e){
+    if(!_st)return;
+    if(e.key==="Escape")cerrarStory();
+    else if(e.key==="ArrowRight")storyGo(_st.i+1);
+    else if(e.key==="ArrowLeft")storyGo(_st.i-1);
+  });
+
   function renderCumpleBanner(){
     var banner=document.getElementById("cumple-banner");if(!banner)return;
     var now=new Date(),hd=now.getDate(),hm=now.getMonth()+1;
@@ -1502,12 +1644,16 @@
         +(soyYo?"\uD83C\uDF81 Ver mis saludos ("+n+")":"Ver ("+n+")")+"</button>";
       return h+"</div>";
     }
-    function bannerRow(emoji,titulo,subtitulo,extra,botones){
+    function bannerRow(emoji,titulo,subtitulo,extra,botones,nombre){
       var ea=extra||"";
-      return "<div style='display:flex;align-items:center;gap:14px;padding:14px 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 15%,transparent),color-mix(in srgb,var(--t-warn) 10%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:16px"+ea+"'>"        +"<div style='font-size:2rem;flex-shrink:0'>"+emoji+"</div>"
+      var abre=nombre?" role='button' tabindex='0' aria-label='Ver story de "+esc(nombre)+"' onclick=\"abrirStoryCumple('"+esc(nombre).replace(/'/g,"")+"')\"":"";
+      var ico=nombre
+        ?"<div class='st-ring sm' style='flex-shrink:0'><div class='st-av' style='background:"+col(nombre)+"'>"+ini(nombre)+"</div></div>"
+        :"<div style='font-size:2rem;flex-shrink:0'>"+emoji+"</div>";
+      return "<div"+abre+" style='cursor:"+(nombre?"pointer":"default")+";display:flex;align-items:center;gap:14px;padding:14px 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 15%,transparent),color-mix(in srgb,var(--t-warn) 10%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:16px"+ea+"'>"        +ico
         +"<div style='flex:1'>"
         +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.1rem;letter-spacing:0.06em;color:var(--g2);line-height:1.1'>"+titulo+"</div>"
-        +"<div style='font-size:0.7rem;color:var(--ink);margin-top:3px;letter-spacing:0.04em'>"+subtitulo+"</div>"
+        +"<div style='font-size:0.7rem;color:var(--ink);margin-top:3px;letter-spacing:0.04em'>"+subtitulo+(nombre?" <span style='color:var(--g2);font-weight:700'>· Ver story ›</span>":"")+"</div>"
         +(botones||"")
         +"</div></div>";
     }
@@ -1516,19 +1662,19 @@
       banner.style.cssText="display:block;margin:0 0 10px";
       banner.innerHTML=cumplHoy.map(function(n){
         return bannerRow("🎂","HOY CUMPLE "+n.toUpperCase()+"! 🎉","¡Felicitalo! 🥳",
-          ";animation:pulseBanner 1.5s ease-in-out infinite alternate",botonesSaludo(n));
+          ";animation:pulseBanner 1.5s ease-in-out infinite alternate",botonesSaludo(n),n);
       }).join("");
     } else if(cumplSat.length){
       banner.style.cssText="display:block;margin:0 0 10px";
       banner.innerHTML=cumplSat.map(function(n){
-        return bannerRow("🎂","EL SÁBADO CUMPLE "+n.toUpperCase()+"!","¡Se festeja en el café! 🥩","",botonesSaludo(n));
+        return bannerRow("🎂","EL SÁBADO CUMPLE "+n.toUpperCase()+"!","¡Se festeja en el café! 🥩","",botonesSaludo(n),n);
       }).join("");
     } else if(cumplProx.length){
       var rows=cumplProx.map(function(n){
         var futuro=new Date(now.getFullYear()+(cumples[n].mes<hm||(cumples[n].mes===hm&&cumples[n].dia<hd)?1:0),cumples[n].mes-1,cumples[n].dia);
         var df=Math.ceil((futuro-now)/(1000*60*60*24));
         var label=df===1?"mañana":"en "+df+" días";
-        return bannerRow("🎂",n.toUpperCase()+" CUMPLE "+label.toUpperCase(),"Próximamente 🎉","",botonesSaludo(n));
+        return bannerRow("🎂",n.toUpperCase()+" CUMPLE "+label.toUpperCase(),"Próximamente 🎉","",botonesSaludo(n),n);
       });
       banner.style.cssText="display:block;margin:0 0 10px";
       banner.innerHTML=rows.join("");
@@ -1553,8 +1699,8 @@
           var soyYo=me&&ckey(me)===ckey(n);
           var cuando=a.dias===0?"hoy":(a.dias===1?"mañana":"en "+a.dias+" dias");
           return "<div style='display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--brd)'>"
-            +"<div class='pasm' style='background:"+col(n)+";flex-shrink:0'>"+ini(n)+"</div>"
-            +"<div style='flex:1;min-width:0'>"
+            +"<button class='st-ring sm' aria-label='Ver story de "+esc(n)+"' onclick=\"abrirStoryCumple('"+esc(n).replace(/'/g,"")+"')\"><div class='st-av' style='background:"+col(n)+"'>"+ini(n)+"</div></button>"
+            +"<div style='flex:1;min-width:0;cursor:pointer' onclick=\"abrirStoryCumple('"+esc(n).replace(/'/g,"")+"')\">"
             +"<div style='font-size:0.74rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(n)+"</div>"
             +"<div style='font-size:0.6rem;color:var(--mut)'>cumple "+cuando+" \u00b7 "+cnt+" saludo"+(cnt===1?"":"s")+"</div>"
             +"</div>"
@@ -9432,6 +9578,66 @@ button.pay-ck:active{transform:scale(0.88);}
 .gp-save{width:100%;height:52px;border:none;border-radius:var(--r-lg);background:var(--gold);color:var(--on-acc);
   font-family:var(--font-body);font-size:var(--fs-body);font-weight:800;letter-spacing:0.02em;cursor:pointer;}
 .gp-save:disabled{opacity:0.5;}
+/* ══ CUMPLEAÑOS — Story ══ */
+.st-ring{--sz:132px;width:var(--sz);height:var(--sz);border-radius:50%;padding:4px;box-sizing:border-box;flex-shrink:0;
+  background:conic-gradient(from 210deg,var(--gold),var(--t-warn),var(--club-cel),var(--gold));border:none;cursor:pointer;}
+.st-ring .st-av{width:100%;height:100%;border-radius:50%;border:4px solid var(--bg);box-sizing:border-box;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-body);font-size:calc(var(--sz) * 0.3);font-weight:800;color:#fff;letter-spacing:0.02em;}
+.st-ring.sm{--sz:48px;padding:2.5px;}
+.st-ring.sm .st-av{border-width:2.5px;}
+.story{position:fixed;inset:0;z-index:100002;display:flex;flex-direction:column;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--st-col) 55%,var(--bg)) 0%,var(--bg) 62%),var(--bg);
+  color:var(--ink);animation:stIn var(--d-normal) var(--e-out);transition:transform var(--d-normal) var(--e-default),opacity var(--d-normal);
+  padding-top:max(10px,env(safe-area-inset-top));text-transform:none;letter-spacing:0;}
+.story.saliendo{opacity:0;transform:translateY(40px) scale(0.96);}
+.story.hold{transition:none;}
+@keyframes stIn{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:none}}
+.st-bars{display:flex;gap:4px;padding:0 10px;position:relative;z-index:3;}
+.st-bars div{flex:1;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 25%,transparent);overflow:hidden;}
+.st-bars i{display:block;height:100%;width:0;background:var(--ink);border-radius:inherit;}
+.st-top{display:flex;align-items:center;gap:8px;padding:10px 12px;position:relative;z-index:3;}
+.st-top b{font-size:var(--fs-caption);font-weight:700;text-transform:uppercase;letter-spacing:0.04em;}
+.st-top span{font-size:var(--fs-micro);color:var(--mut);}
+.st-x{margin-left:auto;width:40px;height:40px;border:none;background:none;color:var(--ink);font-size:20px;cursor:pointer;}
+.st-mini{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;flex-shrink:0;}
+.st-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:0 28px;min-height:0;}
+.st-slide{width:100%;max-width:420px;animation:stSlide var(--d-slow) var(--e-out);}
+@keyframes stSlide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.st-tap{position:absolute;top:110px;bottom:120px;z-index:2;}
+.st-prev{left:0;width:32%;}
+.st-next{right:0;width:68%;}
+.st-kicker{font-size:var(--fs-micro);font-weight:800;letter-spacing:0.18em;color:var(--g2);margin-bottom:14px;}
+.st-hero{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.st-confeti{font-size:34px;letter-spacing:10px;margin-bottom:18px;animation:stFloat 2.4s ease-in-out infinite alternate;}
+@keyframes stFloat{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.st-hero .st-ring{margin-bottom:18px;box-shadow:var(--sh-glow-gold);}
+.st-name{font-family:var(--font-hd);font-size:64px;line-height:0.95;letter-spacing:0.04em;color:var(--ink);word-break:break-word;}
+.st-date{font-size:var(--fs-body);color:var(--mut);margin-top:8px;font-weight:600;}
+.st-quote{margin-top:20px;font-size:var(--fs-subtitle);font-style:italic;color:var(--ink);line-height:var(--lh-snug);max-width:320px;}
+.st-stats{display:flex;flex-direction:column;gap:12px;}
+.st-tile{display:flex;align-items:center;gap:14px;background:color-mix(in srgb,var(--card) 80%,transparent);border:1px solid var(--brd);border-radius:var(--r-xl);padding:16px 18px;}
+.st-tile>span{font-size:34px;line-height:1;}
+.st-tile small{display:block;font-size:11px;font-weight:700;letter-spacing:0.1em;color:var(--mut);}
+.st-tile b{display:block;font-size:var(--fs-title);font-weight:800;color:var(--ink);line-height:var(--lh-snug);margin-top:2px;}
+.st-tile i{display:block;font-style:normal;font-size:var(--fs-caption);color:var(--mut);margin-top:2px;}
+.st-saludo{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.st-bubble{position:relative;background:var(--card);border:1px solid var(--brd);border-radius:24px;padding:22px 22px;color:var(--ink);
+  font-weight:700;line-height:1.3;box-shadow:var(--sh-raised);word-break:break-word;}
+.st-bubble::after{content:"";position:absolute;bottom:-9px;left:50%;width:18px;height:18px;background:inherit;border-right:1px solid var(--brd);border-bottom:1px solid var(--brd);transform:translateX(-50%) rotate(45deg);}
+.st-bubble.st-l{font-size:28px;}.st-bubble.st-m{font-size:22px;}.st-bubble.st-s{font-size:17px;font-weight:600;}
+.st-from{display:flex;align-items:center;gap:8px;margin-top:22px;font-size:var(--fs-label);text-transform:uppercase;letter-spacing:0.04em;}
+.st-mas{margin-top:14px;font-size:var(--fs-caption);color:var(--mut);}
+.st-empty,.st-end{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;}
+.st-empty b{font-size:var(--fs-title);}.st-empty span{color:var(--mut);}
+.st-big{font-family:var(--font-hd);font-size:56px;line-height:1;letter-spacing:0.03em;}
+.st-sub{color:var(--mut);font-size:var(--fs-body);}
+.st-acts{display:flex;gap:8px;padding:12px 16px max(16px,env(safe-area-inset-bottom));position:relative;z-index:3;}
+.st-btn{flex:1;height:52px;border-radius:var(--r-full);border:1px solid var(--b2);background:color-mix(in srgb,var(--card) 70%,transparent);
+  color:var(--ink);font-family:var(--font-body);font-size:var(--fs-label);font-weight:700;cursor:pointer;}
+.st-btn.primary{background:var(--gold);border-color:transparent;color:var(--on-acc);flex:1.4;box-shadow:var(--sh-glow-gold);}
+.story.al-final .st-btn.primary{animation:stPulse 1.6s ease-in-out infinite;}
+@keyframes stPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.story,.st-slide,.st-confeti,.story.al-final .st-btn.primary{animation:none!important;}}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -10100,7 +10306,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.7.0";
+  var APP_VERSION="10.8.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
