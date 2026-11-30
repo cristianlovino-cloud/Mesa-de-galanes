@@ -945,6 +945,16 @@
   var _confirmando=false;
   // ── SANITIZER XSS ─────────────────────────────────────────────────────────
   // Usar esc() en TODA interpolación de datos de usuario dentro de innerHTML
+  // ── Empty state (componente del design system) ──
+  // o = {ic, t, s, cta, fn, compact}. fn es código onclick (string), solo strings propios.
+  function emptyState(o){
+    return "<div class='empty"+(o.compact?" compact":"")+"' role='status'>"
+      +"<div class='empty-ic' aria-hidden='true'>"+o.ic+"</div>"
+      +"<div class='empty-t'>"+o.t+"</div>"
+      +(o.s?"<div class='empty-s'>"+o.s+"</div>":"")
+      +(o.cta?"<button class='empty-cta' onclick=\""+o.fn+"\">"+o.cta+"</button>":"")
+      +"</div>";
+  }
   function esc(s){
     return String(s==null?"":s)
       .replace(/&/g,"&amp;")
@@ -1402,7 +1412,7 @@
           :"")
         +"</div>";
     }).join("")
-    : "<div style='font-size:0.7rem;color:var(--mut);padding:14px 0;line-height:1.5'>Todavia no hay saludos.<br><span style='opacity:0.75'>Se\u00e1 el primero \uD83C\uDF89</span></div>";
+    : emptyState({ic:"🎉",t:"Todavía no hay saludos",s:(me&&ckey(me)===ckey(nombre))?"Ya van a caer…":"Sé el primero",compact:true});
 
     var ov=document.createElement("div");
     ov.className="modal-overlay mc";ov.style.zIndex="100001";
@@ -1731,7 +1741,7 @@
         +"</div>")
       :"";
 
-    if(!keys.length){panel.innerHTML=muro+miBtn+"<div class='es'>Nadie más cargó su cumpleaños todavía 🎂</div>";return;}
+    if(!keys.length){panel.innerHTML=muro+miBtn+emptyState({ic:"🎂",t:"Nadie más cargó su cumple",s:"Pasales la app así se suman a la lista y nadie se queda sin saludo.",compact:true});return;}
 
     var sorted=keys.map(function(n){var c=cumples[n];return{name:n,dia:c.dia,mes:c.mes};});
     sorted.sort(function(a,b){
@@ -3650,7 +3660,7 @@
     }
 
     if(!activas.length&&!cerradas.length){
-      html+="<div style='text-align:center;padding:30px;color:var(--mut)'>Sin votaciones activas</div>";
+      html+=emptyState({ic:"🗳️",t:"Sin votaciones activas",s:"Cuando haya algo para decidir, se vota acá."});
     }
 
     activas.forEach(function(vac){
@@ -5030,7 +5040,7 @@
       return;
     }
     grid.style.display="";if(slabel)slabel.style.display="";
-    if(!drinks||!drinks.length){grid.innerHTML="<div class='es' style='padding:40px 0;opacity:0.5'>No hay bebidas cargadas ☕</div>";return;}
+    if(!drinks||!drinks.length){grid.innerHTML="<div style='grid-column:1/-1'>"+emptyState(isAdmin()?{ic:"☕",t:"No hay bebidas cargadas",s:"Cargá la primera para que la mesa pueda pedir.",cta:"+ Agregar bebida",fn:"openModal('mdrink')"}:{ic:"☕",t:"Todavía no hay carta",s:"En cuanto se carguen las bebidas, pedís desde acá."})+"</div>";return;}
     var myOrders=Object.values(orders).filter(function(o){return o.player===me;});
     var myIdxs=myOrders.map(function(o){return o.drinkIdx;});
     var isEdit=editMode&&isAdmin();
@@ -5787,7 +5797,7 @@
       +(lista.length>6?"<button onclick='window._verTodosMovs=!window._verTodosMovs;renderFondo()' style='background:none;border:none;color:var(--gold);font-size:0.6rem;font-weight:700;cursor:pointer'>"+(window._verTodosMovs?"ver menos":"ver todos ("+lista.length+")")+"</button>":"")
       +"</div>";
     if(!lista.length){
-      h+="<div style='font-size:0.66rem;color:var(--mut);text-align:center;padding:10px 0;line-height:1.5'>Todavía no hay movimientos.<br><span style='opacity:0.75'>Cada pozo que se cierra y cada retiro quedan anotados acá.</span></div>";
+      h+=emptyState({ic:"📒",t:"Todavía no hay movimientos",s:"Cada pozo que se cierra y cada retiro quedan anotados acá.",compact:true});
     } else {
       (window._verTodosMovs?lista:lista.slice(0,6)).forEach(function(m){
         var esOut=m.tipo==="retiro";
@@ -6394,7 +6404,7 @@
     var el=document.getElementById("stats-kpis");if(!el)return;
     var fechas=Object.keys(historico||{}).sort();
     if(!fechas.length){
-      el.innerHTML="<div style='background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:20px;text-align:center;font-size:0.7rem;color:var(--mut);line-height:1.5'>Todavía no hay sábados archivados.<br><span style='opacity:0.75'>Los números aparecen al cerrar la primera mesa.</span></div>";
+      el.innerHTML=emptyState({ic:"📊",t:"Todavía no hay números",s:"Las estadísticas aparecen al cerrar la primera mesa."});
       return;
     }
     var totGalanes=0,totGasto=0,conGasto=0,miAsist=0;
@@ -6432,7 +6442,7 @@
     var el=document.getElementById("stats-titulos");if(!el)return;
     var st=statsHistoricas();
     if(!st||!st.galanes.length){
-      el.innerHTML="<div style='font-size:0.66rem;color:var(--mut);text-align:center;padding:10px;line-height:1.5'>Todavía no hay sábados archivados.<br><span style='opacity:0.75'>Se arman solos a medida que cerrás mesas.</span></div>";
+      el.innerHTML=emptyState({ic:"📅",t:"Todavía no hay sábados archivados",s:"Se arman solos a medida que cerrás mesas.",compact:true});
       return;
     }
     var gs=st.galanes.slice();
@@ -6857,6 +6867,18 @@
           +"<b style='color:var(--grn);font-size:0.85rem;font-family:\"JetBrains Mono\",monospace'>"+e[1].count+"x</b></div>";
       }).join("")
       :"<div style='text-align:center;color:var(--mut);font-size:0.72rem;padding:16px'>Nadie pidió todavía ☕</div>";
+    // Mesa vacía: un solo empty state en vez de tres tarjetas en cero
+    var rankBox=rp&&rp.parentElement&&rp.parentElement.parentElement;
+    if(!sortedB.length){
+      var abM=(typeof mesaAbierta==="function")?mesaAbierta():true;
+      bp.innerHTML=abM
+        ?emptyState({ic:"👀",t:"Nadie pidió todavía",s:"Cuando alguien pida, acá ves las bebidas, quién vino y quién fue el más rápido.",cta:me?"☕ Ser el primero":"",fn:"switchTab('pedir')"})
+        :emptyState({ic:"🔒",t:"La mesa está cerrada",s:"Se reabre sola el viernes. Nos vemos el sábado a las 7:45 ☕"});
+      sp.innerHTML="";
+      if(rankBox)rankBox.style.display="none";
+      return;
+    }
+    if(rankBox)rankBox.style.display="";
     bp.innerHTML="<div style='padding:0 14px 16px'><div style='padding:17px' class='surf'>"
       +"<div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px'>"
       +"<span style='font-size:0.62rem;font-weight:700;color:var(--grn);letter-spacing:0.08em;font-family:\"JetBrains Mono\",monospace'>☕ TOP BEBIDAS HOY</span>"
@@ -7016,7 +7038,11 @@
     var todosEnMesa=players.slice();
     // Ordenar: primero los que pidieron, luego los que tienen reserva
     if(!todosEnMesa.length&&!conReserva.length){
-      document.getElementById("mesa-panel").innerHTML="<div class='es'>Nadie se anoto todavia 👀</div>";return;
+      var abiertaM=(typeof mesaAbierta==="function")?mesaAbierta():true;
+      document.getElementById("mesa-panel").innerHTML=abiertaM
+        ?emptyState({ic:"👀",t:"Nadie se anotó todavía",s:"Cuando alguien pida, aparece acá con lo suyo.",cta:me?"☕ Ser el primero":"",fn:"switchTab('pedir')"})
+        :emptyState({ic:"🔒",t:"La mesa está cerrada",s:"Se reabre sola el viernes. Nos vemos el sábado a las 7:45 ☕"});
+      return;
     }
     var rows2=[];
     // Primero los que ya pidieron
@@ -7118,7 +7144,7 @@
     var conPedido=Object.keys(Object.values(orders).reduce(function(a,o){if(o.player)a[o.player]=1;return a;},{})).sort();
     var conPago=Object.keys(pagos).filter(function(p){return conPedido.indexOf(p)===-1;}).sort();
     var players=conPedido.concat(conPago); // pedidos primero, luego pagos sin pedido
-    if(!players.length){panel.innerHTML="<div class='es' style='padding:20px 0'>Sin pagos registrados</div>";return;}
+    if(!players.length){panel.innerHTML=emptyState({ic:"💸",t:"Todavía no hay pagos",s:"Cuando alguien pida, aparece acá para marcarle el pago."});return;}
     // Estado de cada galán: lo que debe según precios vs lo que pagó
     var info=players.map(function(pl){
       var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0,total=cash+tr;
@@ -7312,6 +7338,10 @@
     var vistaBtn=document.getElementById("gal-vista-btn");
     var enGrilla=galVista()==="grid";
     if(vistaBtn)vistaBtn.textContent=enGrilla?"☰":"▦";
+    if(!lista.length&&!extras.length){
+      panel.innerHTML=emptyState(isAdmin()?{ic:"👥",t:"Todavía no hay galanes",s:"Agregá a los de la mesa para armar la lista.",cta:"+ Agregar galán",fn:"openModal('mgalan')"}:{ic:"👥",t:"Todavía no hay galanes",s:"La lista se arma cuando el admin los agregue."});
+      return;
+    }
     if(enGrilla){
       var g=["<div class='gal-legend'><span><i style='background:var(--t-ok)'></i>Pagó</span><span><i style='background:var(--gold)'></i>Pidió</span><span><i style='background:var(--mut)'></i>Pendiente</span></div>"];
       g.push("<div class='gal-grid'>");
@@ -7935,7 +7965,7 @@
       if(htmlVivo) htmlVivo+="<div style='font-size:0.58rem;color:var(--mut);letter-spacing:0.06em;margin:10px 0 6px'>📅 HOY</div>";
       hoyP.forEach(function(m){htmlVivo+=tarjetaPartido(m,"hoy");});
     }
-    if(!htmlVivo) htmlVivo="<div style='text-align:center;padding:30px 0;font-size:0.65rem;color:var(--mut)'>No hay partidos en este momento</div>";
+    if(!htmlVivo) htmlVivo=emptyState({ic:"⚽",t:"No hay partidos en este momento",s:"Cuando arranque uno, lo seguís en vivo acá."});
 
     // 2. RESULTADOS (todos terminados, más recientes primero, agrupados por fecha)
     var htmlResultados="";
@@ -9638,6 +9668,29 @@ button.pay-ck:active{transform:scale(0.88);}
 .story.al-final .st-btn.primary{animation:stPulse 1.6s ease-in-out infinite;}
 @keyframes stPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.story,.st-slide,.st-confeti,.story.al-final .st-btn.primary{animation:none!important;}}
+/* ══ EMPTY STATES + SKELETONS ══ */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 24px;gap:6px;text-transform:none;letter-spacing:0;}
+.empty-ic{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1;margin-bottom:10px;
+  background:color-mix(in srgb,var(--gold) 12%,var(--sur2));box-shadow:0 0 0 8px color-mix(in srgb,var(--gold) 5%,transparent);
+  animation:emptyFloat 3s ease-in-out infinite alternate;}
+@keyframes emptyFloat{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+.empty-t{font-family:var(--font-body);font-size:var(--fs-body);font-weight:700;color:var(--ink);line-height:var(--lh-snug);}
+.empty-s{font-size:var(--fs-caption);color:var(--mut);line-height:var(--lh-normal);max-width:270px;}
+.empty-cta{margin-top:14px;height:44px;padding:0 22px;border:none;border-radius:var(--r-full);background:var(--gold);color:var(--on-acc);
+  font-family:var(--font-body);font-size:var(--fs-label);font-weight:800;cursor:pointer;box-shadow:var(--sh-glow-gold);}
+.empty.compact{padding:18px 12px;gap:4px;}
+.empty.compact .empty-ic{width:48px;height:48px;font-size:22px;margin-bottom:6px;box-shadow:none;animation:none;}
+.empty.compact .empty-t{font-size:var(--fs-label);}
+.empty.compact .empty-s{font-size:var(--fs-micro);}
+.sk{display:block;border-radius:var(--r-sm);background:linear-gradient(90deg,var(--sur2) 25%,color-mix(in srgb,var(--ink) 7%,var(--sur2)) 50%,var(--sur2) 75%);
+  background-size:200% 100%;animation:skShim 1.3s linear infinite;}
+@keyframes skShim{from{background-position:200% 0}to{background-position:-200% 0}}
+.sk-card{gap:10px;pointer-events:none;}
+.sk-ic{width:28px;height:28px;border-radius:50%;flex-shrink:0;}
+.sk-line{height:12px;width:60%;}
+.sk-row{display:flex;align-items:center;gap:12px;pointer-events:none;}
+.sk-av{width:44px;height:44px;border-radius:50%;flex-shrink:0;}
+@media (prefers-reduced-motion:reduce){.empty-ic,.sk{animation:none;}}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -9714,7 +9767,7 @@ button.pay-ck:active{transform:scale(0.88);}
     <div id="mi-saldo-card"></div>
     <div id="estuvo-cerca-banner" style="display:none;margin:8px 0 0"></div>
     <div class="slabel"><span class="ld"></span> Que tomas?</div>
-    <div class="dg" id="drinks-grid"><div class="es" style="padding:40px 0;opacity:0.5">Conectando... ☕</div></div>
+    <div class="dg" id="drinks-grid" aria-busy="true"><div class='dc sk-card' aria-hidden='true'><span class='sk sk-ic'></span><span class='sk sk-line'></span></div><div class='dc sk-card' aria-hidden='true'><span class='sk sk-ic'></span><span class='sk sk-line'></span></div><div class='dc sk-card' aria-hidden='true'><span class='sk sk-ic'></span><span class='sk sk-line'></span></div><div class='dc sk-card' aria-hidden='true'><span class='sk sk-ic'></span><span class='sk sk-line'></span></div><div class='dc sk-card' aria-hidden='true'><span class='sk sk-ic'></span><span class='sk sk-line'></span></div><div class='dc sk-card' aria-hidden='true'><span class='sk sk-ic'></span><span class='sk sk-line'></span></div></div>
     <div id="cafe-sponsors" style="display:none;margin:14px 12px 0"></div>
     <div id="pedir-bottom-space" style="height:96px"></div>
   </div>
@@ -9774,7 +9827,7 @@ button.pay-ck:active{transform:scale(0.88);}
     <div style="padding:0 14px 12px">
       <div style="background:color-mix(in srgb,var(--red) 6%,transparent);border:1px solid color-mix(in srgb,var(--red) 15%,transparent);border-radius:14px;padding:14px">
         <div style="font-size:0.6rem;font-weight:700;color:var(--t-bad);letter-spacing:0.1em;margin-bottom:10px">🐢 RANKING DE HOY — VELOCIDAD DE PEDIDO</div>
-        <div id="stats-tardones-panel"><div style="font-size:0.65rem;color:var(--mut);text-align:center;padding:8px">Nadie pidió todavía ☕</div></div>
+        <div id="stats-tardones-panel"></div>
       </div>
     </div>
     <div id="comanda-panel" style="display:none;padding:0 0 8px">
@@ -9894,7 +9947,7 @@ button.pay-ck:active{transform:scale(0.88);}
       </div>
       <!-- Panel desplegable con el resto de acciones -->
       <div id="mesa-reserva-info" style="display:none"></div>
-      <div class="mg" id="mesa-panel" style="padding-bottom:20px"><div class="es">Nadie se anoto todavia 👀</div></div>
+      <div class="mg" id="mesa-panel" style="padding-bottom:20px"><div class='att sk-row' aria-hidden='true'><span class='sk sk-av'></span><span style='flex:1;display:flex;flex-direction:column;gap:8px'><span class='sk sk-line' style='width:45%'></span><span class='sk sk-line' style='width:75%'></span></span></div><div class='att sk-row' aria-hidden='true'><span class='sk sk-av'></span><span style='flex:1;display:flex;flex-direction:column;gap:8px'><span class='sk sk-line' style='width:45%'></span><span class='sk sk-line' style='width:75%'></span></span></div><div class='att sk-row' aria-hidden='true'><span class='sk sk-av'></span><span style='flex:1;display:flex;flex-direction:column;gap:8px'><span class='sk sk-line' style='width:45%'></span><span class='sk sk-line' style='width:75%'></span></span></div></div>
     </div>
     <!-- Pagos -->
     <div id="vadmin-pagos" style="display:none">
@@ -10306,7 +10359,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.8.0";
+  var APP_VERSION="10.9.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
