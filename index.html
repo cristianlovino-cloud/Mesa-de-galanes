@@ -312,7 +312,7 @@
       renderDrinks();
       var sp=document.getElementById('splash-screen');if(sp){sp.style.opacity='0';setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},500);}
     });
-    onValue(rO,function(s){try{orders=s.exists()?s.val():{};renderDrinks();renderOrders();renderMesa();renderLista();renderConfirmBtn();maybeRenderStats();renderPagosDetail();renderPagosHeader();_refrescarAccion();if(typeof renderCampana==="function")renderCampana();if(document.getElementById("mlive")&&document.getElementById("mlive").classList.contains("open"))renderLiveModal();}catch(e){console.error("rO",e);}});
+    onValue(rO,function(s){try{orders=s.exists()?s.val():{};renderDrinks();renderOrders();renderMesa();renderLista();renderConfirmBtn();maybeRenderStats();renderPagosDetail();if(typeof renderPagosHeader==="function")renderPagosHeader();_refrescarAccion();if(typeof renderCampana==="function")renderCampana();if(document.getElementById("mlive")&&document.getElementById("mlive").classList.contains("open"))renderLiveModal();}catch(e){console.error("rO",e);}});
     onValue(rC,function(s){try{confirmed=s.exists()?s.val():{};renderConfirmBtn();renderDrinks();renderMiSaldo();renderOrders();renderMesa();renderLista();_refrescarAccion();}catch(e){console.error("rC",e);}});
     onValue(rP,function(s){try{pagos=s.exists()?s.val():{};renderOrders();renderMesa();renderLista();renderPagosDetail();renderMiSaldo();renderConfirmBtn();if(typeof calcularSaldoMP==="function")calcularSaldoMP();if(typeof renderCierreResumen==="function")renderCierreResumen();_refrescarAccion();}catch(e){console.error("rP",e);}});
 
@@ -873,7 +873,8 @@
     if(banner){
       var pills="<div style='display:flex;gap:10px;flex-wrap:wrap;margin:16px 14px 4px;'>";
       // Pill 1: estado pedido
-      if(confirmado()&&misPed.length>0){
+      var _unificada=confirmado()&&misPed.length>0;
+      if(false){
         var tsOrder=misPed[0].ts?new Date(misPed[0].ts):null;
         var horaStr=tsOrder?tsOrder.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}):"";
         var fechaStr=tsOrder?tsOrder.toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"}):"";
@@ -891,7 +892,7 @@
           +"<button onclick='window.modificarPedido&&window.modificarPedido()' style='flex:1;background:var(--sur2);border:1.5px solid var(--brd);border-radius:10px;padding:10px;color:var(--ink);font-size:0.72rem;font-weight:700;cursor:pointer'>✏️ Cambiar</button>"
           +"</div>"
           +"</div>";
-      } else if(misPed.length>0){
+      } else if(misPed.length>0&&!_unificada){
         var cargadoPor=misPed[0].loadedBy;
         var ajeno=cargadoPor==="admin"||cargadoPor==="sugerido"||cargadoPor==="reserva";
         var tituloC=cargadoPor==="admin"?"TE CARGARON ESTE PEDIDO"
@@ -915,7 +916,7 @@
           +"</div></div>";
       }
       // Pill 2: saldo (solo si el admin cargó algo)
-      if(!isAdmin()&&me){
+      if(!isAdmin()&&me&&!_unificada){
         var pg=pagos[me]||{},pagado=(pg.cash||0)+(pg.transfer||0);
         if(pagado>0){
           pills+="<div style='background:color-mix(in srgb,var(--grn) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--grn) 30%,transparent);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px'>"
@@ -935,12 +936,14 @@
           +"</div>";
       }
       pills+="</div>";
-      if(misPed.length>0||last||(pagos[me]&&((pagos[me].cash||0)+(pagos[me].transfer||0))>0)){
+      var vacio=pills.replace(/<div style='display:flex;gap:10px;flex-wrap:wrap;margin:16px 14px 4px;'><\/div>/,"")==="";
+      if(!vacio){
         banner.innerHTML=pills;banner.style.display="block";
-      } else {banner.style.display="none";}
+      } else {banner.style.display="none";banner.innerHTML="";}
     }
     if(misPed.length>0&&!confirmado()){w.style.display="flex";setTimeout(setupSwipeGesture,50);}
     else{w.style.display="none";}
+    if(typeof renderMiSaldo==="function")renderMiSaldo();
   }
   var _confirmando=false;
   // ── SANITIZER XSS ─────────────────────────────────────────────────────────
@@ -1674,20 +1677,26 @@
         return bannerRow("🎂","HOY CUMPLE "+n.toUpperCase()+"! 🎉","¡Felicitalo! 🥳",
           ";animation:pulseBanner 1.5s ease-in-out infinite alternate",botonesSaludo(n),n);
       }).join("");
-    } else if(cumplSat.length){
-      banner.style.cssText="display:block;margin:0 0 10px";
-      banner.innerHTML=cumplSat.map(function(n){
-        return bannerRow("🎂","EL SÁBADO CUMPLE "+n.toUpperCase()+"!","¡Se festeja en el café! 🥩","",botonesSaludo(n),n);
-      }).join("");
-    } else if(cumplProx.length){
-      var rows=cumplProx.map(function(n){
-        var futuro=new Date(now.getFullYear()+(cumples[n].mes<hm||(cumples[n].mes===hm&&cumples[n].dia<hd)?1:0),cumples[n].mes-1,cumples[n].dia);
-        var df=Math.ceil((futuro-now)/(1000*60*60*24));
-        var label=df===1?"mañana":"en "+df+" días";
-        return bannerRow("🎂",n.toUpperCase()+" CUMPLE "+label.toUpperCase(),"Próximamente 🎉","",botonesSaludo(n),n);
-      });
-      banner.style.cssText="display:block;margin:0 0 10px";
-      banner.innerHTML=rows.join("");
+    }
+    // Cumples que no son hoy: chip chico que abre la story
+    var chips=document.getElementById("avisos-cumple");
+    if(chips){
+      function diasA(n){var c=cumples[n];return Math.ceil((new Date(now.getFullYear()+(c.mes<hm||(c.mes===hm&&c.dia<hd)?1:0),c.mes-1,c.dia)-now)/864e5);}
+      var lista=cumplHoy.length?[]:cumplSat.concat(cumplProx.slice().sort(function(a,b){return diasA(a)-diasA(b);}));
+      chips.innerHTML=lista.slice(0,2).map(function(n){
+        var label;
+        if(cumplSat.indexOf(n)!==-1)label="el sábado";
+        else{
+          var futuro=new Date(now.getFullYear()+(cumples[n].mes<hm||(cumples[n].mes===hm&&cumples[n].dia<hd)?1:0),cumples[n].mes-1,cumples[n].dia);
+          var df=Math.ceil((futuro-now)/(1000*60*60*24));
+          label=df===1?"mañana":"en "+df+" días";
+        }
+        var nE=esc(n).replace(/'/g,"");
+        var corto=n.split(" ")[0];
+        return "<button class='aviso-chip' onclick=\"abrirStoryCumple('"+nE+"')\" aria-label='Ver story de "+nE+"'>"
+          +"<span class='st-ring xs'><span class='st-av' style='background:"+col(n)+"'>"+ini(n)+"</span></span>"
+          +esc(corto)+" · "+label+" 🎂</button>";
+      }).join("")+(lista.length>2?"<button class='aviso-chip' onclick=\"switchTab('cumples')\">+"+(lista.length-2)+" 🎂</button>":"");
     }
   }
 
@@ -4463,7 +4472,7 @@
       if(b&&b.style.display!=="none"&&b.offsetHeight>0)refEl=b;
     });
     var topPx=(refEl?refEl.getBoundingClientRect().bottom:64)+8;
-    pill.style.cssText="position:fixed;top:"+topPx+"px;right:12px;z-index:150;";
+    pill.style.cssText="";
     var fechaAsado=parseFechaAsado(fecha);
     if(!fecha||!fechaAsado){
       if(!admin){pill.style.display="none";return;}
@@ -4483,12 +4492,7 @@
     var editBtn=(admin&&!deSupabase)?"<button onclick='event.stopPropagation();abrirConfigAsado()' style='background:rgba(0,0,0,0.15);border:none;border-radius:100px;width:22px;height:22px;flex-shrink:0;color:#fff;font-size:0.7rem;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-left:4px'>✏️</button>":"";
     if(enVentana){
       var label=dias===0?"¡HOY!":dias===1?"Mañana":"En "+dias+" días";
-      pill.innerHTML="<div onclick='irAlAsado()' style='cursor:pointer;display:flex;align-items:center;gap:7px;padding:8px 10px 8px 12px;border-radius:100px;"
-        +"background:linear-gradient(135deg,#ff8c00,#ff5e00);box-shadow:0 6px 18px rgba(255,90,0,0.4);max-width:180px'>"
-        +"<span style='font-size:1.1rem;flex-shrink:0;animation:fireAnim 1s ease-in-out infinite alternate'>🔥</span>"
-        +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.78rem;letter-spacing:0.03em;color:#fff;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"+label+"<br><span style='font-size:0.52rem;font-weight:600;opacity:0.85;letter-spacing:0.04em'>ASADO →</span></span>"
-        +editBtn
-        +"</div>";
+      pill.innerHTML="<button class='aviso-chip asado' onclick='irAlAsado()'><span class='ac-fire'>🔥</span>Asado "+(dias===0?"¡hoy!":dias===1?"mañana":"en "+dias+" días")+" <b>›</b></button>"+editBtn;
     } else {
       // Solo admin, fuera de la ventana de 14 días: versión apagada, únicamente para poder editar (si es respaldo manual)
       var dd=("0"+fechaAsado.getUTCDate()).slice(-2),mm=("0"+(fechaAsado.getUTCMonth()+1)).slice(-2);
@@ -5034,7 +5038,9 @@
   function renderDrinks(){
     var grid=document.getElementById("drinks-grid");if(!grid)return;
     var slabel=document.querySelector("#v-pedir .slabel");
-    if(me&&confirmado()){
+    var _ew=document.getElementById("drinks-edit-wrap");
+    if(me&&confirmado()&&!(editMode&&isAdmin())){
+      if(_ew)_ew.style.display="none";
       grid.style.display="none";if(slabel)slabel.style.display="none";
       var rw=document.getElementById("repeat-last-wrap");if(rw)rw.style.display="none";
       return;
@@ -5107,7 +5113,7 @@
       editWrap.style.cssText="padding:8px 12px 4px;display:flex;gap:8px;";
       grid.parentNode.insertBefore(editWrap,grid.nextSibling);
     }
-    if(isAdmin()){
+    if(isAdmin()&&editMode){
       editWrap.style.display="flex";
       editWrap.innerHTML="<button onclick='toggleEditMode()' style='"
         +"background:"+(editMode?"color-mix(in srgb,var(--grn) 15%,transparent)":"var(--sur2)")+";"
@@ -5218,6 +5224,51 @@
       +"</div>";
   }
 
+  // Tarjeta única "mi pedido": qué pediste, cuánto es, cómo está el pago y las acciones
+  function tarjetaPedido(misPed,deuda,pg,pagado){
+    var ts=misPed[0].ts?new Date(misPed[0].ts):null;
+    var hora=ts?ts.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}):"";
+    var fecha=ts?ts.toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"}):"";
+    var saldo=pagado-deuda;
+    var pagoOk=pagado>0&&(deuda<=0||saldo>=-0.5);
+    var miReq=null;
+    Object.keys(pagoReqs||{}).forEach(function(k){
+      var r=pagoReqs[k];if(r&&r.player===me&&r.estado==="pendiente")miReq=Object.assign({},r,{key:k});
+    });
+    var estado;
+    if(pagoOk)estado="<span class='tp-chip ok'>✓ Pagado"+(saldo>0.5?" · sobran "+fmt$(saldo):"")+"</span>";
+    else if(miReq)estado="<span class='tp-chip wait'>⏳ Esperando confirmación</span>";
+    else if(pagado>0)estado="<span class='tp-chip warn'>Faltan "+fmt$(deuda-pagado)+"</span>";
+    else estado="<span class='tp-chip warn'>Pendiente</span>";
+    var h="<div class='tp-card"+(pagoOk?" pagado":"")+"'>";
+    h+="<div class='tp-top'><span class='tp-kick'>✓ PEDIDO ENVIADO</span>"+(hora?"<span class='tp-time'>"+fecha+" · "+hora+"</span>":"")+"</div>";
+    h+="<div class='tp-drinks'>"+misPed.map(function(o){return "<div>"+(o.icon||"☕")+" "+esc(o.drink)+"</div>";}).join("")+"</div>";
+    h+="<div class='tp-money'><div><div class='tp-lbl'>"+(pagoOk?"PAGASTE":"TOTAL")+"</div>"
+      +"<div class='tp-amt'>"+(pagoOk?fmt$(pagado):(deuda>0?fmt$(deuda):"—"))+"</div>"
+      +(deuda<=0&&!pagoOk?"<div class='tp-sub'>El admin carga el precio</div>":"")
+      +((pg.cash>0&&pg.transfer>0)?"<div class='tp-sub'>💵 "+fmt$(pg.cash)+" + 📲 "+fmt$(pg.transfer)+"</div>":"")
+      +"</div>"+estado+"</div>";
+    if(misPed.length>1)h+="<div class='tp-desg'>"+desgloseHtml(misPed)+"</div>";
+    h+=cardDeudaHtml(miDeuda());
+    if(miReq){
+      h+="<div class='tp-req'><span>Avisaste "+(miReq.tipo==="cash"?"💵 efectivo":"📲 transferencia")+" de "+fmt$(miReq.monto)+"</span>"
+        +"<button onclick='cancelarMiPago(\""+miReq.key+"\")'>cancelar</button></div>";
+    } else if(deuda>0&&pagado<deuda-0.5){
+      h+="<button class='tp-pagar' onclick='abrirPagoModal("+Math.round(deuda-pagado)+")'>💳 PAGAR "+fmt$(deuda-pagado).replace("$","$")+"</button>";
+    }
+    if(pagoOk){
+      h+="<div class='tp-fin'>Nos vemos el sábado ☕ <button onclick='agregarAcomp()'>+ agregar algo</button></div>";
+    }else{
+      h+="<div class='tp-acts'><button onclick='agregarAcomp()'>🥐 Agregar algo</button><button onclick='window.modificarPedido&&window.modificarPedido()'>✏️ Cambiar</button></div>";
+    }
+    return h+"</div>";
+  }
+
+  window.abrirEditarBebidas=function(){
+    editMode=true;switchTab("pedir");renderDrinks();
+    setTimeout(function(){var g=document.getElementById("drinks-grid");if(g)g.scrollIntoView({block:"start",behavior:"smooth"});},150);
+  };
+
   function renderMiSaldo(){
     var card=document.getElementById("mi-saldo-card");if(!card||!me)return;
     var pg=pagos[me]||{},pagado=(pg.cash||0)+(pg.transfer||0);
@@ -5238,6 +5289,7 @@
     // Calcular lo que debe según precio base + combo
     var deuda=0;
     misPed.forEach(function(o){deuda+=precioPedido(o);});
+    if(confirmado()&&misPed.length){card.innerHTML=tarjetaPedido(misPed,deuda,pg,pagado);return;}
     var html="<div class='surf' style='margin:16px 14px 6px;padding:18px 20px'>";
     html+="<div style='font-size:0.65rem;color:var(--mut);letter-spacing:0.1em;margin-bottom:12px;font-family:\"JetBrains Mono\",monospace'>TU CUENTA</div>";
     html+="<div style='display:flex;align-items:stretch;gap:12px'>";
@@ -9875,6 +9927,48 @@ button.pay-ck:active{transform:scale(0.88);}
 .ml-chip b{color:#F5D76E;}
 .ml-limpiar{margin-top:12px;background:none;border:none;color:rgba(248,250,252,0.4);font-size:11px;text-decoration:underline;cursor:pointer;font-family:var(--font-body);}
 @media (prefers-reduced-motion:reduce){.ml-bk,.ml-dot,.ml-row.nuevo{animation:none!important;}}
+/* ══ PEDIR: tarjeta única + avisos en chips ══ */
+.tp-card{margin:14px 14px 6px;padding:16px 18px;border-radius:var(--r-xl);background:var(--card);border:1.5px solid color-mix(in srgb,var(--t-ok) 35%,var(--brd));
+  box-shadow:var(--sh-card);text-transform:none;letter-spacing:0;}
+.tp-card.pagado{border-color:color-mix(in srgb,var(--t-ok) 55%,transparent);background:color-mix(in srgb,var(--t-ok) 5%,var(--card));}
+.tp-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.tp-kick{font-size:11px;font-weight:800;letter-spacing:0.14em;color:var(--t-ok);}
+.tp-time{font-size:11px;color:var(--mut);font-family:var(--font-display);white-space:nowrap;}
+.tp-drinks{margin:6px 0 12px;font-size:var(--fs-subtitle);font-weight:800;color:var(--ink);line-height:1.25;word-break:break-word;}
+.tp-money{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--brd);}
+.tp-lbl{font-size:11px;font-weight:700;letter-spacing:0.12em;color:var(--mut);}
+.tp-amt{font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:36px;line-height:1;color:var(--ink);letter-spacing:0.02em;margin-top:2px;}
+.tp-card.pagado .tp-amt{color:var(--t-ok);}
+.tp-sub{font-size:var(--fs-micro);color:var(--mut);margin-top:3px;}
+.tp-chip{display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:var(--r-full);font-size:12px;font-weight:800;white-space:nowrap;}
+.tp-chip.ok{background:color-mix(in srgb,var(--t-ok) 15%,transparent);color:var(--t-ok);}
+.tp-chip.warn{background:color-mix(in srgb,var(--t-warn) 15%,transparent);color:var(--t-warn);}
+.tp-chip.wait{background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--g2);}
+.tp-desg{margin-top:10px;font-size:var(--fs-micro);color:var(--mut);}
+.tp-req{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:var(--fs-caption);color:var(--mut);}
+.tp-req button{background:none;border:none;color:var(--mut);text-decoration:underline;font-size:var(--fs-micro);cursor:pointer;}
+.tp-pagar{width:100%;margin-top:14px;height:52px;border-radius:14px;border:none;background:#009EE3;color:#fff;font-family:var(--font-body);
+  font-size:var(--fs-body);font-weight:800;letter-spacing:0.04em;cursor:pointer;box-shadow:0 4px 14px rgba(0,158,227,0.35);}
+.tp-pagar:active{transform:scale(0.98);}
+.tp-acts{display:flex;gap:8px;margin-top:10px;}
+.tp-acts button{flex:1;height:40px;border-radius:12px;border:1px solid var(--brd);background:transparent;color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-caption);font-weight:700;cursor:pointer;}
+.tp-fin{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:var(--fs-caption);color:var(--mut);}
+.tp-fin button{background:none;border:none;color:var(--g2);font-weight:700;font-size:var(--fs-caption);cursor:pointer;font-family:var(--font-body);}
+.avisos-row{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 2px;}
+.avisos-row::-webkit-scrollbar{display:none;}
+.avisos-row:not(:has(.aviso-chip)){display:none;}
+.avisos-row #asado-pill{display:contents!important;}
+.aviso-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px 0 6px;border-radius:var(--r-full);
+  background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);color:var(--ink);font-family:var(--font-body);
+  font-size:var(--fs-caption);font-weight:700;cursor:pointer;white-space:nowrap;text-transform:none;letter-spacing:0;}
+.aviso-chip b{color:var(--mut);font-weight:700;}
+.aviso-chip.asado{padding-left:10px;background:linear-gradient(135deg,#ff8c00,#ff5e00);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(255,90,0,0.3);}
+.aviso-chip.asado b{color:rgba(255,255,255,0.8);}
+.ac-fire{font-size:16px;animation:fireAnim 1s ease-in-out infinite alternate;}
+#asado-pill>button:not(.aviso-chip){width:38px;height:38px;border-radius:50%!important;background:var(--card)!important;border:1px solid var(--brd)!important;color:var(--ink)!important;flex-shrink:0;}
+.st-ring.xs{--sz:28px;padding:2px;}
+.st-ring.xs .st-av{border-width:2px;font-size:10px;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -9926,6 +10020,7 @@ button.pay-ck:active{transform:scale(0.88);}
   </div>
 </header>
 <div id="cumple-banner" style="display:none"></div>
+<div id="avisos-row" class="avisos-row"><div id="avisos-cumple" style="display:contents"></div><div id="asado-pill" style="display:none"></div></div>
   <div id="votacion-banner" class="surf" style="display:none;margin:10px 12px 8px;overflow:hidden;border-radius:14px;border-left:3px solid #a855f7"></div>
   <div id="arg-banner" style="display:none;margin:10px 0 8px"></div>
 
@@ -9945,7 +10040,6 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 <div class="main">
   <div id="v-pedir">
-    <div id="asado-pill" style="display:none"></div>
     <div id="estado-mesa" style="display:none;margin:10px 12px 8px"></div>
     <div id="pedido-status-banner" style="display:none"></div>
     <div id="mi-saldo-card"></div>
@@ -10480,6 +10574,7 @@ button.pay-ck:active{transform:scale(0.88);}
       <button class="mas-tile primary" onclick="closeModal('mmaspagos');sortearPropina()"><span>🎲</span><b>Sortear propina</b><i>Gira la ruleta ya</i></button>
       <button class="mas-tile ws" onclick="closeModal('mmaspagos');enviarWS()"><span>💬</span><b>WhatsApp al bar</b><i>Manda el pedido armado</i></button>
       <button class="mas-tile" onclick="closeModal('mmaspagos');verHistorial()"><span>📅</span><b>Historial</b><i>Sábados anteriores</i></button>
+      <button class="mas-tile" data-solo-admin onclick="closeModal('mmaspagos');abrirEditarBebidas()"><span>✏️</span><b>Editar bebidas</b><i>Carta y precios</i></button>
       <button class="mas-tile" onclick="closeModal('mmaspagos');switchTab('resumen')"><span>🔴</span><b>Mesa en vivo</b><i>Pedidos y lista del bar</i></button>
     </div>
     <div class="mas-sec">🎲 PROPINA</div>
@@ -10546,7 +10641,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.11.0";
+  var APP_VERSION="10.12.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
