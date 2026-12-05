@@ -7247,7 +7247,7 @@
     var importBtn=document.getElementById("import-res-btn");
     if(importBtn){
       var hayReservas=Object.keys(reservas).length>0;
-      importBtn.style.display=isAdmin()&&hayReservas?"inline-block":"none";
+      importBtn.style.display=isAdmin()&&hayReservas?"flex":"none";
     }
     var po={};Object.entries(orders).forEach(function(e){var k=e[0],o=e[1];if(!po[o.player])po[o.player]=[];po[o.player].push({drink:o.drink,icon:o.icon,key:k});});
     var players=Object.keys(po).sort();
@@ -7308,49 +7308,98 @@
         :emptyState({ic:"🔒",t:"La mesa está cerrada",s:"Se reabre sola el viernes. Nos vemos el sábado a las 7:45 ☕"});
       return;
     }
+    // Estado de cada uno: enviado / pagado
+    var filas=players.map(function(pl){
+      var pg=pagos[pl]||{},env=enviado(pl),pag=pagoTotal(pg)>0;
+      var cumpl=cumples[pl],hoy=new Date(),esCumple=cumpl&&cumpl.dia===hoy.getDate()&&cumpl.mes===hoy.getMonth()+1;
+      return {pl:pl,items:po[pl],env:env,pag:pag,pg:pg,cumple:esCumple,orden:!env?0:(!pag?1:2)};
+    });
+    var nSin=filas.filter(function(f){return !f.env;}).length;
+    var nImp=filas.filter(function(f){return !f.pag;}).length;
+    var filtro=window._pedFiltro||"todos";
+    if(filtro==="sinenviar"&&!nSin)filtro="todos";
+    if(filtro==="sinpagar"&&!nImp)filtro="todos";
+    filas.sort(function(x,y){return (x.orden-y.orden)||x.pl.localeCompare(y.pl);});
+    var vis=filas.filter(function(f){return filtro==="todos"||(filtro==="sinenviar"&&!f.env)||(filtro==="sinpagar"&&!f.pag);});
     var rows2=[];
-    // Primero los que ya pidieron
-    for(var p2=0;p2<players.length;p2++){
-      var pl2=players[p2],isMe2=pl2===me,items2=po[pl2],conf2=enviado(pl2);
-      var pg2=pagos[pl2]||{},cash2=pg2.cash||0,tr2=(pg2.transfer||0)+(pg2.bar||0),pago2=(cash2+tr2)>0;
-      var row2="<div class='att"+(isMe2?" attme":"")+(conf2?" attok":"")+(conf2?"":" att-sinenviar")+"'><div class='av' style='background:"+col(pl2)+"'>"+ini(pl2)+"</div><div class='ai'><div class='an'>"+pl2+(isMe2?" <span class='ytg'>vos</span>":"")
-        +(conf2?" <span class='ctg'>✓</span>":" <span class='sintg'>SIN ENVIAR</span>");
-      if(!pago2)row2+=" <span class='falta'>⚠️</span>";
-      var cumpl2=cumples[pl2];if(cumpl2){var ahora2=new Date();if(cumpl2.dia===ahora2.getDate()&&cumpl2.mes===ahora2.getMonth()+1)row2+=" <span>🎂</span>";}
-      row2+="</div><div class='ao'>";
-      for(var k2=0;k2<items2.length;k2++){
-        row2+="<div style='display:flex;align-items:center;gap:8px;padding:6px 0"+(k2<items2.length-1?';border-bottom:1px solid var(--brd)':'')+"'>";
-        row2+="<span class='ait' style='flex:1;min-width:0'>"+items2[k2].icon+" "+items2[k2].drink+"</span>";
-        if(puedeOperar()&&items2[k2].key){
-          row2+="<button class='ped-btn ped-edit' onclick='editarPedido(\""+items2[k2].key+"\")'>✏️ Cambiar</button>";
-          row2+="<button class='ped-btn ped-del' onclick='removeOrder(\""+items2[k2].key+"\")' title='Borrar pedido'>✕</button>";
-        }
-        row2+="</div>";
-      }
-      if(puedeOperator2(items2))row2+="<button class='ped-btn' style='margin-top:6px;background:color-mix(in srgb,var(--gold) 12%,transparent);color:var(--gold);border:1.5px solid color-mix(in srgb,var(--gold) 35%,transparent)' onclick='agregarAcomp(\""+esc(pl2)+"\")'>🥐 Agregar algo</button>";
-      if(pago2)row2+="<span class='ait pg-info'>"+(cash2>0?"💵 $"+Math.round(cash2)+" ":"")+(tr2>0?"📲 $"+Math.round(tr2):"")+"</span>";
-      row2+="</div></div></div>";rows2.push(row2);
+    rows2.push("<div class='pd-sum'><b>"+players.length+"</b> galán"+(players.length===1?"":"es")
+      +" <span>·</span> <b class='ok'>"+(players.length-nSin)+"</b> enviado"+(players.length-nSin===1?"":"s")
+      +(nSin?" <span>·</span> <b class='warn'>"+nSin+"</b> sin enviar":"")+"</div>");
+    rows2.push("<div class='pd-filtros' role='tablist'>"
+      +[["todos","Todos",players.length],["sinenviar","Sin enviar",nSin],["sinpagar","Sin pagar",nImp]].map(function(f){
+        return "<button role='tab' aria-selected='"+(filtro===f[0])+"' class='pd-fil"+(filtro===f[0]?" on":"")+"'"+(f[2]||f[0]==="todos"?"":" disabled")
+          +" onclick=\"pedFiltrar('"+f[0]+"')\">"+f[1]+" <i>"+f[2]+"</i></button>";
+      }).join("")+"</div>");
+    rows2.push("<div class='pd-list'>");
+    vis.forEach(function(f){
+      var enc=encodeURIComponent(f.pl),isMe=f.pl===me;
+      var medio=((f.pg.cash||0)>0?"💵":"")+((f.pg.transfer||0)>0?"📲":"")+((f.pg.bar||0)>0?"🍽️":"");
+      var desc=f.items.map(function(it){return it.icon+" "+esc(it.drink);}).join(" · ");
+      rows2.push("<button class='pd-row"+(f.env?"":" sin")+(isMe?" me":"")+"' data-pl='"+enc+"' onclick='abrirPedidoSheet(decodeURIComponent(this.dataset.pl))'>"
+        +"<span class='pd-av' style='background:"+col(f.pl)+"'>"+ini(f.pl)+"</span>"
+        +"<span class='pd-info'><b>"+esc(f.pl)+(isMe?" <em class='pd-vos'>vos</em>":"")+(f.cumple?" 🎂":"")+"</b><span>"+desc+"</span></span>"
+        +"<span class='pd-st'>"
+          +(f.env?"<span class='pd-ic ok' title='Enviado'>✓</span>":"<span class='pd-ic sin'>sin enviar</span>")
+          +(f.pag?"<span class='pd-ic pago' title='Pagó'>"+medio+"</span>":"<span class='pd-ic nopago' title='No pagó'>$</span>")
+        +"</span><span class='pd-chev'>›</span></button>");
+    });
+    if(!vis.length)rows2.push("<div class='pd-vacio'>Nadie en este filtro 🎉</div>");
+    // Reservas que todavía no se importaron
+    if(conReserva.length&&filtro==="todos"){
+      rows2.push("<div class='pd-sec'>📋 CON RESERVA</div>");
+      conReserva.forEach(function(plR){
+        var resData=reservas[plR],peds=resData.pedidos&&resData.pedidos.length?resData.pedidos:[];
+        rows2.push("<div class='pd-row res'><span class='pd-av' style='background:"+col(plR)+"'>"+ini(plR)+"</span>"
+          +"<span class='pd-info'><b>"+esc(plR)+"</b><span>"+(peds.length?peds.map(function(p){return p.icon+" "+esc(p.drink);}).join(" · "):"Sin bebida pre-cargada")+"</span></span>"
+          +(isAdmin()?"<button class='pd-imp' data-name='"+esc(plR)+"' onclick='importarUno(this)'>▶ Importar</button>":"")+"</div>");
+      });
     }
-    // Agregar cards de galanes con reserva (sin pedido aún)
-    for(var r2=0;r2<conReserva.length;r2++){
-      var plR=conReserva[r2],resData=reservas[plR];
-      var peds2=resData.pedidos&&resData.pedidos.length?resData.pedidos:[];
-      var rowR="<div class='att att-reserva'>";
-      rowR+="<div class='av' style='background:"+col(plR)+"'>"+ini(plR)+"</div>";
-      rowR+="<div class='ai'><div class='an'>"+plR+" <span class='res-tag' style='font-size:0.65rem'>📋 RESERVA</span></div>";
-      rowR+="<div class='ao'>";
-      if(peds2.length){
-        peds2.forEach(function(p){rowR+="<span class='ait'>"+p.icon+" "+p.drink+"</span>";});
-      } else {
-        rowR+="<span class='ait' style='opacity:0.5'>Sin bebida pre-cargada</span>";
-      }
-      rowR+="</div></div>";
-      if(isAdmin())rowR+="<button class='lista-add-btn' style='font-size:0.7rem;padding:5px 8px;flex-shrink:0' data-name='"+plR+"' onclick='importarUno(this)'>▶ Importar</button>";
-      rowR+="</div>";
-      rows2.push(rowR);
-    }
+    rows2.push("</div>");
     document.getElementById("mesa-panel").innerHTML=rows2.join("");
+    if(window._pedSheetPl&&document.getElementById("mpedsheet")&&document.getElementById("mpedsheet").classList.contains("open"))abrirPedidoSheet(window._pedSheetPl,true);
+    if(typeof window.renderCierreResumen==="function")renderCierreResumen();
   }
+
+  window.pedFiltrar=function(f){window._pedFiltro=f;renderMesa();};
+  // ── Sheet de un pedido: acciones sobre la persona ──
+  window.abrirPedidoSheet=function(pl,soloRefrescar){
+    var body=document.getElementById("mpedsheet-body");if(!body)return;
+    var items=Object.entries(orders).filter(function(e){return e[1]&&e[1].player===pl;}).map(function(e){return Object.assign({key:e[0]},e[1]);});
+    if(!items.length){closeModal("mpedsheet");window._pedSheetPl=null;return;}
+    var pg=pagos[pl]||{},env=enviado(pl),pag=pagoTotal(pg),deuda=0;
+    items.forEach(function(o){deuda+=precioPedido(o);});
+    var op=puedeOperar();
+    var h="<div class='mh2'></div>";
+    h+="<div class='gs-head'><div class='gal-av' style='background:"+col(pl)+";width:52px;height:52px;font-size:17px'>"+ini(pl)+"</div>";
+    h+="<div style='min-width:0'><div class='gs-name'>"+esc(pl)+"</div>"
+      +"<span class='gs-pill "+(env?"p-pagado":"p-pidio")+"'>"+(env?"✓ Enviado":"Sin enviar")+"</span> "
+      +"<span class='gs-pill "+(pag>0?"p-pagado":"p-pendiente")+"'>"+(pag>0?"Pagó $"+Math.round(pag).toLocaleString("es-AR"):(deuda>0?"Debe $"+Math.round(deuda).toLocaleString("es-AR"):"Sin pagar"))+"</span></div></div>";
+    h+="<div class='ps-items'>";
+    items.forEach(function(o){
+      h+="<div class='ps-item'><span class='ps-d'>"+(o.icon||"☕")+" "+esc(o.drink)
+        +(o.loadedBy==="admin"?" <i>cargado por vos</i>":"")+"</span>"
+        +(op?"<button class='ps-b' onclick='pedAccion(\"editar\",\""+o.key+"\")'>✏️ Cambiar</button><button class='ps-b del' aria-label='Borrar pedido' onclick='pedAccion(\"borrar\",\""+o.key+"\")'>✕</button>":"")
+        +"</div>";
+    });
+    h+="</div>";
+    if(op){
+      var encP=encodeURIComponent(pl);
+      h+="<div class='gs-acts'>";
+      h+="<button class='gs-act' data-pl='"+encP+"' onclick='pedAccion(\"agregar\",decodeURIComponent(this.dataset.pl))'><span>🥐</span>Agregar algo</button>";
+      if(isAdmin())h+="<button class='gs-act primary' data-pl='"+encP+"' onclick='pedAccion(\"pago\",decodeURIComponent(this.dataset.pl))'><span>💳</span>"+(pag>0?"Ver pago":"Cargar pago")+"</button>";
+      h+="</div>";
+    }
+    body.innerHTML=h;
+    window._pedSheetPl=pl;
+    if(!soloRefrescar)openModal("mpedsheet");
+  };
+  window.pedAccion=function(acc,arg){
+    closeModal("mpedsheet");window._pedSheetPl=null;
+    if(acc==="editar")editarPedido(arg);
+    else if(acc==="borrar")removeOrder(arg);
+    else if(acc==="agregar")agregarAcomp(arg);
+    else if(acc==="pago")abrirGuardarPago(arg);
+  };
 
   async function limpiarHuerfanos(){
     if(!isAdmin()||!galanes.length)return;
@@ -10154,6 +10203,60 @@ button.pay-ck:active{transform:scale(0.88);}
 .tk-scroll img{max-width:100%;height:auto;border-radius:8px;cursor:zoom-in;}
 .tk-scroll img.zoom{max-width:none;width:200%;cursor:zoom-out;}
 .tk-hint{text-align:center;color:rgba(255,255,255,0.6);font-size:12px;padding:10px 0 max(14px,env(safe-area-inset-bottom));}
+/* ══ ADMIN → PEDIDOS compacto ══ */
+.pd-top{margin:10px 14px 4px;background:var(--card);border:1px solid var(--brd);border-radius:var(--r-xl);box-shadow:var(--sh-card);overflow:hidden;}
+.pd-estado{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--brd);}
+.pd-estado-t{font-size:var(--fs-caption);font-weight:800;color:var(--ink);margin-bottom:2px;text-transform:none;letter-spacing:0;}
+.pd-tools{display:flex;gap:6px;padding:10px;}
+.pd-tool{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border-radius:var(--r-md);
+  background:var(--sur2);border:1px solid var(--brd);color:var(--ink);font-family:var(--font-body);font-size:11px;font-weight:700;cursor:pointer;
+  text-transform:none;letter-spacing:0;white-space:nowrap;}
+.pd-tool span{font-size:19px;line-height:1;}
+.pd-tool.ws{color:var(--t-ok);}
+.pd-tool#ws-btn{background:var(--sur2);color:var(--t-ok);border:1px solid var(--brd);border-radius:var(--r-md);padding:9px 4px;font-size:11px;box-shadow:none;}
+.pd-tool.pur{color:var(--t-pur);}
+.pd-tool.gold{color:var(--g2);}
+.pd-tool:active{transform:scale(0.95);}
+.pd-sum{padding:14px 16px 8px;font-size:var(--fs-caption);color:var(--mut);text-transform:none;letter-spacing:0;}
+.pd-sum b{color:var(--ink);font-weight:800;}
+.pd-sum b.ok{color:var(--t-ok);}
+.pd-sum b.warn{color:var(--t-warn);}
+.pd-sum span{opacity:0.5;margin:0 3px;}
+.pd-filtros{display:flex;gap:6px;padding:0 14px 10px;}
+.pd-fil{height:32px;padding:0 12px;border-radius:var(--r-full);border:1px solid var(--brd);background:var(--card);color:var(--ink);
+  font-family:var(--font-body);font-size:var(--fs-caption);font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;}
+.pd-fil i{font-style:normal;color:var(--mut);margin-left:3px;}
+.pd-fil.on{background:var(--ink);color:var(--bg);border-color:transparent;}
+.pd-fil.on i{color:var(--bg);opacity:0.7;}
+.pd-fil:disabled{opacity:0.4;cursor:default;}
+.pd-list{display:flex;flex-direction:column;gap:6px;padding:0 14px;}
+.pd-row{display:flex;align-items:center;gap:11px;width:100%;padding:10px 10px 10px 12px;border-radius:var(--r-lg);background:var(--card);
+  border:1px solid var(--brd);border-left:3px solid var(--t-ok);box-shadow:var(--sh-card);cursor:pointer;text-align:left;
+  font-family:var(--font-body);color:var(--ink);text-transform:none;letter-spacing:0;}
+.pd-row.sin{border-left-color:var(--t-warn);}
+.pd-row.res{border-left-color:var(--b2);cursor:default;}
+.pd-row:active{transform:scale(0.985);}
+.pd-av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;}
+.pd-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.pd-info b{font-size:var(--fs-caption);font-weight:800;text-transform:uppercase;letter-spacing:0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pd-info>span{font-size:var(--fs-micro);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pd-vos{font-style:normal;font-size:10px;font-weight:800;color:var(--g2);background:color-mix(in srgb,var(--gold) 14%,transparent);padding:1px 6px;border-radius:6px;margin-left:2px;}
+.pd-st{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+.pd-ic{display:inline-flex;align-items:center;justify-content:center;height:24px;min-width:24px;padding:0 6px;border-radius:var(--r-full);font-size:12px;font-weight:800;box-sizing:border-box;}
+.pd-ic.ok{background:color-mix(in srgb,var(--t-ok) 14%,transparent);color:var(--t-ok);}
+.pd-ic.sin{background:color-mix(in srgb,var(--t-warn) 14%,transparent);color:var(--t-warn);font-size:10px;}
+.pd-ic.pago{background:color-mix(in srgb,var(--t-ok) 10%,transparent);font-size:12px;}
+.pd-ic.nopago{border:1.5px dashed var(--b2);color:var(--mut);}
+.pd-chev{color:var(--mut);font-size:18px;line-height:1;}
+.pd-imp{height:32px;padding:0 10px;border-radius:var(--r-full);border:1px solid var(--brd);background:var(--sur2);color:var(--t-ok);font-family:var(--font-body);font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;}
+.pd-sec{font-size:11px;font-weight:800;color:var(--mut);letter-spacing:0.12em;padding:12px 2px 4px;}
+.pd-vacio{text-align:center;color:var(--mut);font-size:var(--fs-caption);padding:20px;}
+.ps-items{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.ps-item{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--sur2);border:1px solid var(--brd);border-radius:var(--r-md);}
+.ps-d{flex:1;min-width:0;font-size:var(--fs-label);font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0;}
+.ps-d i{font-style:normal;font-size:11px;font-weight:600;color:var(--mut);}
+.ps-b{height:32px;padding:0 11px;border-radius:var(--r-full);border:1px solid var(--b2);background:var(--card);color:var(--ink);font-family:var(--font-body);font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;}
+.ps-b.del{width:32px;padding:0;color:var(--t-bad);}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -10519,30 +10622,25 @@ button.pay-ck:active{transform:scale(0.88);}
 
     <!-- Pedidos -->
     <div id="vadmin-pedidos" style="display:none">
-      <div data-solo-admin style="padding:10px 14px 0">
-          <!-- Paso 1: tomar pedidos o no -->
-          <div class="surf mesa-estado-card" style="padding:13px 15px;margin-bottom:6px">
-            <div style="display:flex;align-items:center;gap:10px">
-              <div style="flex:1;min-width:0">
-                <div style="font-size:0.7rem;font-weight:700;color:var(--ink);margin-bottom:3px">Estado</div>
-                <div id="estado-mesa-label" style="font-size:0.62rem"></div>
-              </div>
-              <button id="btn-mesa-toggle" onclick="toggleMesa()" style="border:1.5px solid var(--brd);border-radius:11px;
-                padding:9px 15px;font-family:var(--font-body);font-size:0.72rem;font-weight:800;cursor:pointer;
-                white-space:nowrap;flex-shrink:0"></button>
-            </div>
+      <div class="pd-top">
+        <div class="pd-estado" data-solo-admin>
+          <div style="flex:1;min-width:0">
+            <div class="pd-estado-t">Estado de la mesa</div>
+            <div id="estado-mesa-label" style="font-size:0.62rem"></div>
           </div>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 14px 10px;flex-wrap:wrap;gap:8px">
-        <span id="mesa-count" style="font-size:0.78rem;font-weight:700;color:var(--mut);background:var(--brd);padding:4px 12px;border-radius:100px;letter-spacing:0.06em">0 galanes</span>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <button class="admin-action-btn" onclick="openTimerModal()">⏱ Timer</button>
-          <button class="admin-action-btn" id="ws-btn" onclick="enviarWS()" style="display:none;background:color-mix(in srgb,var(--grn) 15%,transparent);color:var(--t-ok);border-color:color-mix(in srgb,var(--grn) 30%,transparent)">💬 WS</button>
-          <button class="admin-action-btn" id="propina-ws-btn" onclick="sortearPropina()" style="display:none;background:color-mix(in srgb,var(--t-pur) 15%,transparent);color:var(--t-pur);border-color:color-mix(in srgb,var(--t-pur) 30%,transparent)">🎲 Propina</button>
-          <button class="admin-action-btn" id="sugerir-btn" onclick="abrirMesaSugerida()" style="background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--gold);border-color:color-mix(in srgb,var(--gold) 35%,transparent)">✨ Armar mesa</button>
-          <button class="admin-action-btn" id="import-res-btn" onclick="importarReservas()" style="display:none;background:color-mix(in srgb,var(--grn) 15%,transparent);color:var(--t-ok);border-color:color-mix(in srgb,var(--grn) 30%,transparent)">📋 Importar</button>
+          <button id="btn-mesa-toggle" onclick="toggleMesa()" style="border:1.5px solid var(--brd);border-radius:11px;
+            padding:9px 15px;font-family:var(--font-body);font-size:0.72rem;font-weight:800;cursor:pointer;
+            white-space:nowrap;flex-shrink:0"></button>
+        </div>
+        <div class="pd-tools">
+          <button class="pd-tool" onclick="openTimerModal()"><span>⏱</span>Timer</button>
+          <button class="pd-tool ws" id="ws-btn" onclick="enviarWS()" style="display:none"><span>💬</span>WS bar</button>
+          <button class="pd-tool pur" id="propina-ws-btn" onclick="sortearPropina()" style="display:none"><span>🎲</span>Propina</button>
+          <button class="pd-tool gold" id="sugerir-btn" onclick="abrirMesaSugerida()"><span>✨</span>Armar</button>
+          <button class="pd-tool ws" id="import-res-btn" onclick="importarReservas()" style="display:none"><span>📋</span>Importar</button>
         </div>
       </div>
+      <span id="mesa-count" style="display:none">0 galanes</span>
       <!-- Panel desplegable con el resto de acciones -->
       <div id="mesa-reserva-info" style="display:none"></div>
       <div class="mg" id="mesa-panel" style="padding-bottom:8px"><div class='att sk-row' aria-hidden='true'><span class='sk sk-av'></span><span style='flex:1;display:flex;flex-direction:column;gap:8px'><span class='sk sk-line' style='width:45%'></span><span class='sk sk-line' style='width:75%'></span></span></div><div class='att sk-row' aria-hidden='true'><span class='sk sk-av'></span><span style='flex:1;display:flex;flex-direction:column;gap:8px'><span class='sk sk-line' style='width:45%'></span><span class='sk sk-line' style='width:75%'></span></span></div><div class='att sk-row' aria-hidden='true'><span class='sk sk-av'></span><span style='flex:1;display:flex;flex-direction:column;gap:8px'><span class='sk sk-line' style='width:45%'></span><span class='sk sk-line' style='width:75%'></span></span></div></div>
@@ -10922,6 +11020,7 @@ button.pay-ck:active{transform:scale(0.88);}
         </div>
   </div>
 </div>
+<div class="modal-overlay" id="mpedsheet" onclick="if(event.target===this){closeModal('mpedsheet');window._pedSheetPl=null;}"><div class="modal" id="mpedsheet-body"></div></div>
 <div class="modal-overlay" id="mguardarpago" onclick="if(event.target===this)closeModal('mguardarpago')"><div class="modal" id="mguardarpago-body"></div></div>
 <div class="modal-overlay" id="mgalansheet" onclick="if(event.target===this){closeModal('mgalansheet');window._galSheetAbierto=null;}"><div class="modal" id="mgalansheet-body"></div></div>
 <div class="modal-overlay" id="mmerge" onclick="if(event.target===this)closeModal('mmerge')">
@@ -10952,7 +11051,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.15.0";
+  var APP_VERSION="10.16.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
