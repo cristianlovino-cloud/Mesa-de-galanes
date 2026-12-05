@@ -778,7 +778,7 @@
       if(hayPedidos&&totalBar){
         var sinPagar=Object.values(orders).map(function(o){return o.player;})
           .filter(function(p,i,a){return p&&a.indexOf(p)===i;})
-          .filter(function(p){var pg=(pagos||{})[p]||{};return !((pg.cash||0)+(pg.transfer||0));});
+          .filter(function(p){var pg=(pagos||{})[p]||{};return !(pagoTotal(pg));});
         if(sinPagar.length)
           return {txt:"💸 Faltan "+sinPagar.length+" por pagar",color:"#ea580c",fn:function(){switchTab("admin");switchAdminTab("pagos");}};
         return {txt:"🔒 Cerrar la mesa",color:"#16a34a",fn:function(){switchTab("admin");switchAdminTab("pedidos");setTimeout(function(){var b=document.getElementById("cierre-resumen");if(b)b.scrollIntoView({block:"center"});},250);}};
@@ -917,7 +917,7 @@
       }
       // Pill 2: saldo (solo si el admin cargó algo)
       if(!isAdmin()&&me&&!_unificada){
-        var pg=pagos[me]||{},pagado=(pg.cash||0)+(pg.transfer||0);
+        var pg=pagos[me]||{},pagado=pagoTotal(pg);
         if(pagado>0){
           pills+="<div style='background:color-mix(in srgb,var(--grn) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--grn) 30%,transparent);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px'>"
             +"<span style='font-size:1.4rem'>💰</span>"
@@ -950,6 +950,14 @@
   // Usar esc() en TODA interpolación de datos de usuario dentro de innerHTML
   // ── Empty state (componente del design system) ──
   // o = {ic, t, s, cta, fn, compact}. fn es código onclick (string), solo strings propios.
+  // Total pagado por una persona: efectivo + transferencias + lo que pagó directo al bar
+  function pagoTotal(p){p=p||{};return (p.cash||0)+(p.transfer||0)+(p.bar||0);}
+  window.pagoTotal=pagoTotal;
+  // "Enviado": lo confirmó él, o se lo cargó el admin (no tiene que enviar nada)
+  function enviado(pl){
+    if(confirmed[pl])return true;
+    return Object.values(orders||{}).some(function(o){return o&&o.player===pl&&o.loadedBy==="admin";});
+  }
   function emptyState(o){
     return "<div class='empty"+(o.compact?" compact":"")+"' role='status'>"
       +"<div class='empty-ic' aria-hidden='true'>"+o.ic+"</div>"
@@ -1096,7 +1104,7 @@
     if(btn){btn.disabled=false;btn.textContent="Guardar";}
     try{
       await set(ref(db,"pedido/pagos/"+pk),cur);
-      var monto=(cur.cash||0)+(cur.transfer||0);
+      var monto=pagoTotal(cur);
       await enviarNotif(pk,"💸 Tu pago fue registrado"+(monto>0?" ($"+Math.round(monto).toLocaleString("es-AR")+")":" ")+" · ¡Nos vemos el próximo sábado! ☕","pago");
     }catch(e){
       console.error("savePago",e);
@@ -1993,7 +2001,7 @@
     if(pagos[origen]){
       var pgD=pagos[destino]||{cash:0,transfer:0};
       pgD.cash=(pgD.cash||0)+(pagos[origen].cash||0);
-      pgD.transfer=(pgD.transfer||0)+(pagos[origen].transfer||0);
+      pgD.transfer=(pgD.transfer||0)+(pagos[origen].transfer||0);if(pagos[origen].bar)pgD.bar=(pgD.bar||0)+pagos[origen].bar;
       await set(ref(db,"pedido/pagos/"+destino),pgD);
       await set(ref(db,"pedido/pagos/"+origen),null);
     }
@@ -2030,7 +2038,7 @@
           if(dia.pagos&&dia.pagos[origen]){
             var pgHD=dia.pagos[destino]||{cash:0,transfer:0};
             pgHD.cash=(pgHD.cash||0)+(dia.pagos[origen].cash||0);
-            pgHD.transfer=(pgHD.transfer||0)+(dia.pagos[origen].transfer||0);
+            pgHD.transfer=(pgHD.transfer||0)+(dia.pagos[origen].transfer||0);if(dia.pagos[origen].bar)pgHD.bar=(pgHD.bar||0)+dia.pagos[origen].bar;
             await set(ref(db,"historial/"+fecha+"/pagos/"+destino),pgHD);
             await set(ref(db,"historial/"+fecha+"/pagos/"+origen),null);
             changed=true;
@@ -2133,7 +2141,8 @@
       var pSnapC=await get(ref(db,"pedido/propina"));
       if(pSnapC.exists()&&pSnapC.val().nombre)propinaNombre=pSnapC.val().nombre;
     }catch(e){}
-    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,precios:precios,propina:propinaNombre});
+    var _dirBar=0;Object.values(pagos).forEach(function(pg){_dirBar+=(pg.bar||0);});
+    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,directoBar:_dirBar,precios:precios,propina:propinaNombre});
 
     // ── Lo que quedó debiendo cada uno se arrastra al próximo sábado ──
     try{
@@ -2147,7 +2156,7 @@
       var saldosDia={};
       Object.keys(porPlayer).forEach(function(pl){
         var pgx=pagos[pl]||{};
-        var pagx=(pgx.cash||0)+(pgx.transfer||0);
+        var pagx=pagoTotal(pgx);
         saldosDia[pl]={consumo:Math.round(porPlayer[pl]),pagado:Math.round(pagx),
                        saldo:Math.round(porPlayer[pl]-pagx)};
       });
@@ -2158,7 +2167,7 @@
       var fechaCta=(+fecha.slice(8,10))+"/"+(+fecha.slice(5,7));
       Object.keys(porPlayer).forEach(function(pl){
         var pg=pagos[pl]||{};
-        var pagado=(pg.cash||0)+(pg.transfer||0);
+        var pagado=pagoTotal(pg);
         var saldo=Math.round(porPlayer[pl]-pagado);     // >0 debe, <0 pagó de más
         if(Math.abs(saldo)<1)return;
         var k=normName(pl).replace(/[.#$/\[\]]/g,"_");
@@ -2617,7 +2626,7 @@
     var snap=await get(ref(db,"historial/"+fecha));if(!snap.exists())return;
     var d=snap.val(),by={};Object.values(d.pedidos||{}).forEach(function(o){if(!by[o.player])by[o.player]=[];by[o.player].push(o.drink);});
     var h="<div class='mh2'></div><h3>"+satLabel(fecha)+"</h3><div style='max-height:320px;overflow-y:auto;margin-top:10px'>";
-    Object.keys(by).sort().forEach(function(pl){var pg=d.pagos&&d.pagos[pl]?d.pagos[pl]:{},pago=(pg.cash||0)+(pg.transfer||0);h+="<div class='lista-row lista-pidio' style='margin-bottom:6px'><div class='lista-av' style='background:"+col(pl)+"'>"+ini(pl)+"</div><div class='lista-info'><div class='lista-name'>"+pl+(pago>0?" <span class='pago-ok' style='font-size:0.6rem'>$"+Math.round(pago)+"</span>":"")+"</div><div class='lista-drinks'>"+by[pl].join(" · ")+"</div></div></div>";});
+    Object.keys(by).sort().forEach(function(pl){var pg=d.pagos&&d.pagos[pl]?d.pagos[pl]:{},pago=pagoTotal(pg);h+="<div class='lista-row lista-pidio' style='margin-bottom:6px'><div class='lista-av' style='background:"+col(pl)+"'>"+ini(pl)+"</div><div class='lista-info'><div class='lista-name'>"+pl+(pago>0?" <span class='pago-ok' style='font-size:0.6rem'>$"+Math.round(pago)+"</span>":"")+"</div><div class='lista-drinks'>"+by[pl].join(" · ")+"</div></div></div>";});
     if(d.totalBar>0)h+="<div style='margin-top:8px;background:var(--hbg);border-radius:10px;padding:10px 14px;color:#f5ead6;font-size:0.82rem'>Total bar: <b>$"+Math.round(d.totalBar)+"</b> · Recaudado: <b>$"+Math.round(d.recaudado)+"</b></div>";
     h+="</div><div class='ma' style='margin-top:12px'><button class='bs' style='flex:0.5' onclick='verHistorial()'>← Volver</button><button class='bs' onclick='closeModal(\"mhistorial\")'>Cerrar</button></div>";
     document.getElementById("hist-content").innerHTML=h;
@@ -2649,7 +2658,7 @@
       var pgOrig=pagos[orig];
       var pgNuevo=pagos[nuevo]||{cash:0,transfer:0};
       pgNuevo.cash=(pgNuevo.cash||0)+(pgOrig.cash||0);
-      pgNuevo.transfer=(pgNuevo.transfer||0)+(pgOrig.transfer||0);
+      pgNuevo.transfer=(pgNuevo.transfer||0)+(pgOrig.transfer||0);if(pgOrig.bar)pgNuevo.bar=(pgNuevo.bar||0)+pgOrig.bar;
       await set(ref(db,"pedido/pagos/"+nuevo),pgNuevo);
       await set(ref(db,"pedido/pagos/"+orig),null);
     }
@@ -2986,7 +2995,7 @@
     var cambios=[];
     Object.keys(consumo).forEach(function(pl){
       var pg=(dia.pagos||{})[pl]||{};
-      var pagado=(pg.cash||0)+(pg.transfer||0);
+      var pagado=pagoTotal(pg);
       var nuevoSaldo=Math.round(consumo[pl]-pagado);
       var k=normName(pl).replace(/[.#$/\[\]]/g,"_");
       var dInfo=(deudas&&deudas[k])||null;
@@ -3007,7 +3016,7 @@
     if(!cambios.length){
       var fl=Object.keys(consumo).sort().map(function(pl){
         var pg=(dia.pagos||{})[pl]||{};
-        var pagado=(pg.cash||0)+(pg.transfer||0);
+        var pagado=pagoTotal(pg);
         var sal=Math.round(consumo[pl]-pagado);
         var det=(dia.pedidos?Object.keys(dia.pedidos).filter(function(i){
           return dia.pedidos[i]&&dia.pedidos[i].player===pl;
@@ -3050,7 +3059,7 @@
     var saldosDia={};
     Object.keys(consumo).forEach(function(pl){
       var pg=(dia.pagos||{})[pl]||{};
-      var pagado=(pg.cash||0)+(pg.transfer||0);
+      var pagado=pagoTotal(pg);
       saldosDia[pl]={consumo:Math.round(consumo[pl]),pagado:Math.round(pagado),
                      saldo:Math.round(consumo[pl]-pagado)};
     });
@@ -3928,9 +3937,10 @@
     var pagueBarConMP=(document.getElementById("mp-pague-bar")||{}).checked;
 
     // ── ENTRADAS: transfers de OTROS galanes (no las tuyas propias) ──────────
-    var transfersOtros=0,miTransfer=0,efectivoJuntado=0;
+    var transfersOtros=0,miTransfer=0,efectivoJuntado=0,directoBar=0;
     Object.keys(pagos).forEach(function(k){
       var p=pagos[k]||{};
+      directoBar+=(p.bar||0);
       var t=p.transfer||0;
       efectivoJuntado+=(p.cash||0); // el efectivo lo tenés en la mano, no en MP
       if(!t)return;
@@ -3939,10 +3949,11 @@
     });
 
     // ── SALIDAS: el efectivo que juntaste se usa primero, el resto sale de MP ──
+    var barNeto=Math.max(0,(totalBar||0)-directoBar); // lo que te toca pagar a vos
     var barCubiertoEnEfectivo=0,salidaBar=0;
-    if(pagueBarConMP&&totalBar>0){
-      barCubiertoEnEfectivo=Math.min(efectivoJuntado,totalBar);
-      salidaBar=totalBar-barCubiertoEnEfectivo;
+    if(pagueBarConMP&&barNeto>0){
+      barCubiertoEnEfectivo=Math.min(efectivoJuntado,barNeto);
+      salidaBar=barNeto-barCubiertoEnEfectivo;
     }
 
     var esperado=inicio+transfersOtros-salidaBar;
@@ -3963,16 +3974,17 @@
       +"<input type='checkbox' id='mp-pague-bar' "+(pagueBarConMP?"checked":"")+" onchange='calcularSaldoMP()' style='width:16px;height:16px;accent-color:var(--gold)'>"
       +"<span style='flex:1;font-size:0.66rem;color:var(--ink)'>Ya pagué el bar</span>"
       +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;color:"+(pagueBarConMP?"var(--t-bad)":"var(--mut)")+"'>"
-      +(totalBar>0?(pagueBarConMP?"−$"+Math.round(salidaBar).toLocaleString("es-AR"):"$"+Math.round(totalBar).toLocaleString("es-AR")):"sin cargar")+"</span>"
+      +(totalBar>0?(pagueBarConMP?"−$"+Math.round(salidaBar).toLocaleString("es-AR"):"$"+Math.round(barNeto).toLocaleString("es-AR")):"sin cargar")+"</span>"
       +"</label>";
     // Desglose de cómo se cubrió el bar
     if(pagueBarConMP&&totalBar>0){
       html+="<div style='margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);font-size:0.6rem;color:var(--mut);line-height:1.7'>"
         +"Bar: <b style='color:var(--ink)'>$"+Math.round(totalBar).toLocaleString("es-AR")+"</b><br>"
+        +(directoBar>0?"🍽️ Ya le pagaron directo: <b style='color:var(--ink)'>$"+Math.round(directoBar).toLocaleString("es-AR")+"</b><br>":"")
         +"💵 Con el efectivo juntado: <b style='color:var(--grn)'>$"+Math.round(barCubiertoEnEfectivo).toLocaleString("es-AR")+"</b><br>"
         +"📲 Sale de tu MP: <b style='color:var(--t-bad)'>$"+Math.round(salidaBar).toLocaleString("es-AR")+"</b>";
-      if(efectivoJuntado>totalBar){
-        html+="<br>💰 Te sobra en efectivo: <b style='color:var(--gold)'>$"+Math.round(efectivoJuntado-totalBar).toLocaleString("es-AR")+"</b>";
+      if(efectivoJuntado>barNeto){
+        html+="<br>💰 Te sobra en efectivo: <b style='color:var(--gold)'>$"+Math.round(efectivoJuntado-barNeto).toLocaleString("es-AR")+"</b>";
       }
       html+="</div>";
     }
@@ -5272,7 +5284,7 @@
 
   function renderMiSaldo(){
     var card=document.getElementById("mi-saldo-card");if(!card||!me)return;
-    var pg=pagos[me]||{},pagado=(pg.cash||0)+(pg.transfer||0);
+    var pg=pagos[me]||{},pagado=pagoTotal(pg);
     var misPed=Object.values(orders).filter(function(o){return o.player===me;});
     // Mostrar solo si confirmó o ya pagó
     // Aunque no haya pedido ni mesa abierta, la deuda se muestra igual:
@@ -5415,9 +5427,9 @@
     var players=Object.keys(Object.values(orders).reduce(function(a,o){if(o.player)a[o.player]=1;return a;},{}));
     if(!players.length){el.innerHTML="<span style='opacity:0.6'>No hay pedidos para archivar</span>";return;}
     var sinPagar=players.filter(function(pl){
-      var p=pagos[pl]||{};return ((p.cash||0)+(p.transfer||0))<=0;
+      var p=pagos[pl]||{};return (pagoTotal(p))<=0;
     });
-    var sinEnviar=players.filter(function(pl){return !confirmed[pl];});
+    var sinEnviar=players.filter(function(pl){return !enviado(pl);});
     var avisos=[];
     if(sinEnviar.length)avisos.push("📤 <b style='color:var(--t-warn)'>"+sinEnviar.length+" sin enviar</b>: <span style='opacity:0.85'>"+esc(sinEnviar.join(", "))+"</span>");
     if(sinPagar.length)avisos.push("⚠️ <b style='color:var(--t-warn)'>"+sinPagar.length+" sin pagar</b>: <span style='opacity:0.85'>"+esc(sinPagar.join(", "))+"</span>");
@@ -6607,7 +6619,7 @@
     });
     var nombres=Object.keys(porGalan).sort(),pagosDia=d.pagos||{};
     var filas=nombres.map(function(n){
-      var pg=pagosDia[n]||{},tot=(pg.cash||0)+(pg.transfer||0);
+      var pg=pagosDia[n]||{},tot=pagoTotal(pg);
       var esProp=ganadorProp&&normName(ganadorProp)===normName(n);
       return "<div style='display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--brd)"
         +(esProp?";background:color-mix(in srgb,var(--t-pur) 7%,transparent);border-radius:9px;padding-left:6px;padding-right:6px":"")+"'>"
@@ -6954,7 +6966,7 @@
     var galSet={},confSet=0;
     lista.forEach(function(o){galSet[o.player]=1;});
     var gals=Object.keys(galSet);
-    gals.forEach(function(g){if(confirmed[g])confSet++;});
+    gals.forEach(function(g){if(enviado(g))confSet++;});
     var pct2=gals.length?Math.round(confSet/gals.length*100):0;
     var primeraVez=_liveVistos===null;
     if(primeraVez)_liveVistos={};
@@ -6965,7 +6977,7 @@
       feed+="<div class='ml-row"+(nuevo?" nuevo":"")+"'>"
         +"<div class='ml-av' style='background:"+col(o.player)+"'>"+ini(o.player)+"</div>"
         +"<div class='ml-who'><b>"+esc(o.player)+"</b><span>"+(o.icon||"☕")+" "+esc(o.drink||"")+"</span></div>"
-        +(confirmed[o.player]?"<em class='ml-ok'>✓</em>":"<em class='ml-pend'>sin enviar</em>")
+        +(enviado(o.player)?"<em class='ml-ok'>✓</em>":"<em class='ml-pend'>sin enviar</em>")
         +"<time>"+haceTxt(o.ts)+"</time></div>";
     });
     lista.forEach(function(o){_liveVistos[o.key]=1;});
@@ -7159,9 +7171,10 @@
     var pb=document.getElementById("pago-resumen");if(!pb){pb={innerHTML:"",style:{display:"none"}};}
     if(players.length>0){
       var sumC=0,sumT=0;players.forEach(function(pl){var pg=pagos[pl]||{};sumC+=(pg.cash||0);sumT+=(pg.transfer||0);});
-      var rec=sumC+sumT,dif=rec-totalBar,difStr=totalBar>0?(dif===0?"✓ Cuadra!":(dif>0?"Sobran $"+Math.round(dif):"Faltan $"+Math.round(Math.abs(dif)))):"";
+      var sumBarD=0;players.forEach(function(pl){sumBarD+=((pagos[pl]||{}).bar||0);});
+      var rec=sumC+sumT,dif=rec+sumBarD-totalBar,difStr=totalBar>0?(dif===0?"✓ Cuadra!":(dif>0?"Sobran $"+Math.round(dif):"Faltan $"+Math.round(Math.abs(dif)))):"";
       var difColor=dif===0?"#4aaa6a":dif>0?"#b8820a":"#e74c3c";
-      var faltan=players.filter(function(pl){var pg=pagos[pl]||{};return(pg.cash||0)+(pg.transfer||0)===0;}).length;
+      var faltan=players.filter(function(pl){var pg=pagos[pl]||{};return pagoTotal(pg)===0;}).length;
       // Desglose pagos
       var pagArr=players.map(function(pl){return pagos[pl]||{};});
       var sumCash=0,sumTrModo=0,sumTrMP=0;
@@ -7185,6 +7198,11 @@
       // Total recaudado vs total bar
       h+="<div style='display:flex;align-items:center;justify-content:space-between;padding:4px 0'>";
       h+="<span style='font-size:0.65rem;color:var(--mut)'>TOTAL RECAUDADO</span><span style='font-size:1rem;font-weight:800;color:var(--ink)'>$"+Math.round(rec)+"</span></div>";
+      if(sumBarD>0){
+        var quienes=players.filter(function(pl){return (pagos[pl]||{}).bar>0;});
+        h+="<div style='display:flex;align-items:center;justify-content:space-between;padding:4px 0'><span style='font-size:0.65rem;color:var(--mut)'>🍽️ PAGARON DIRECTO AL BAR <span style='opacity:0.8'>("+esc(quienes.join(", "))+")</span></span><span style='font-size:1rem;font-weight:800;color:var(--ink)'>$"+Math.round(sumBarD)+"</span></div>";
+        if(totalBar>0)h+="<div style='display:flex;align-items:center;justify-content:space-between;padding:4px 0'><span style='font-size:0.65rem;color:var(--mut)'>LO QUE VOS LE PAGÁS AL BAR</span><span style='font-size:1rem;font-weight:800;color:var(--g2)'>$"+Math.round(Math.max(0,totalBar-sumBarD))+"</span></div>";
+      }
       if(puedeOperar())h+="<div class='pres-row' style='margin-top:6px'><span class='pres-item' style='flex:1'>🧾 Total del bar:</span><button onclick='openTotalBar()' class='bar-total-btn'>"+(totalBar>0?"$"+Math.round(totalBar):"Ingresar →")+"</button></div>";
       if(totalBar>0)h+="<div class='pres-dif' style='color:"+difColor+"'>"+difStr+"</div>";
       h+=faltan>0?"<div class='pres-falta'>⚠️ "+faltan+" sin pagar</div>":"<div class='pres-ok'>✓ Todos pagaron</div>";
@@ -7206,8 +7224,8 @@
     var rows2=[];
     // Primero los que ya pidieron
     for(var p2=0;p2<players.length;p2++){
-      var pl2=players[p2],isMe2=pl2===me,items2=po[pl2],conf2=confirmed[pl2];
-      var pg2=pagos[pl2]||{},cash2=pg2.cash||0,tr2=pg2.transfer||0,pago2=(cash2+tr2)>0;
+      var pl2=players[p2],isMe2=pl2===me,items2=po[pl2],conf2=enviado(pl2);
+      var pg2=pagos[pl2]||{},cash2=pg2.cash||0,tr2=(pg2.transfer||0)+(pg2.bar||0),pago2=(cash2+tr2)>0;
       var row2="<div class='att"+(isMe2?" attme":"")+(conf2?" attok":"")+(conf2?"":" att-sinenviar")+"'><div class='av' style='background:"+col(pl2)+"'>"+ini(pl2)+"</div><div class='ai'><div class='an'>"+pl2+(isMe2?" <span class='ytg'>vos</span>":"")
         +(conf2?" <span class='ctg'>✓</span>":" <span class='sintg'>SIN ENVIAR</span>");
       if(!pago2)row2+=" <span class='falta'>⚠️</span>";
@@ -7306,11 +7324,11 @@
     if(!players.length){panel.innerHTML=emptyState({ic:"💸",t:"Todavía no hay pagos",s:"Cuando alguien pida, aparece acá para marcarle el pago."});return;}
     // Estado de cada galán: lo que debe según precios vs lo que pagó
     var info=players.map(function(pl){
-      var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0,total=cash+tr;
+      var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0,bar=pg.bar||0,total=cash+tr+bar;
       var misPed=Object.values(orders).filter(function(o){return o.player===pl;});
       var deuda=0;misPed.forEach(function(o){deuda+=precioPedido(o);});
       var st=total===0?"nada":(deuda>0&&total<deuda?"parcial":"ok");
-      return {pl:pl,pg:pg,cash:cash,tr:tr,total:total,deuda:deuda,peds:misPed,st:st};
+      return {pl:pl,pg:pg,cash:cash,tr:tr,bar:bar,total:total,deuda:deuda,peds:misPed,st:st};
     });
     // Primero los que faltan pagar, después parciales, al final los que ya están
     var ordenSt={nada:0,parcial:1,ok:2};
@@ -7330,7 +7348,7 @@
         else if(saldo>0)estado="<span class='pay-chip c-sobra'>↑ Sobran $"+Math.round(saldo).toLocaleString("es-AR")+"</span>";
         else estado="<span class='pay-chip c-parcial'>↓ Faltan $"+Math.round(-saldo).toLocaleString("es-AR")+"</span>";
       }else if(i.total>0)estado="<span class='pay-chip c-ok'>Pagó sin pedido</span>";
-      var medio=(i.cash>0?"💵":"")+(i.tr>0?"📲":"");
+      var medio=(i.cash>0?"💵":"")+(i.tr>0?"📲":"")+(i.bar>0?"🍽️":"");
       var ped=i.peds.length?i.peds.map(function(o){return o.icon;}).join(" "):"";
       var row="<div class='pay-card st-"+i.st+"'>";
       row+="<div class='pay-av' style='background:"+col(i.pl)+"'>"+ini(i.pl)+"</div>";
@@ -7353,9 +7371,9 @@
 
   // ── FLOW: Guardar pago (bottom sheet) ──────────────────────
   function gpEstado(pl){
-    var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0;
+    var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0,bar=pg.bar||0;
     var deuda=0;Object.values(orders).forEach(function(o){if(o.player===pl)deuda+=precioPedido(o);});
-    return {pg:pg,cash:cash,tr:tr,total:cash+tr,deuda:deuda,falta:Math.max(0,deuda-(cash+tr))};
+    return {pg:pg,cash:cash,tr:tr,bar:bar,total:cash+tr+bar,deuda:deuda,falta:Math.max(0,deuda-(cash+tr+bar))};
   }
   function gpMedioGuardado(){try{return localStorage.getItem("pagoMedio")||"cash";}catch(e){return "cash";}}
   window.abrirGuardarPago=function(pl){
@@ -7375,14 +7393,16 @@
       if(modo>0)h+="<div class='gs-row'><span>🏦 MODO</span><b>"+fmt(modo)+"</b></div>";
       if(mp>0)h+="<div class='gs-row'><span>💚 Mercado Pago</span><b>"+fmt(mp)+"</b></div>";
       if(otro>0)h+="<div class='gs-row'><span>📲 Transferencia</span><b>"+fmt(otro)+"</b></div>";
+      if(e.bar>0)h+="<div class='gs-row'><span>🍽️ Directo al bar</span><b>"+fmt(e.bar)+"</b></div>";
       h+="</div>";
     }
     h+="<div class='gp-lbl'>"+(e.total>0?"AGREGAR PAGO":"¿CÓMO PAGÓ?")+"</div>";
     h+="<div class='gp-seg' role='radiogroup'>";
-    [["cash","💵","Efectivo"],["modo","🏦","MODO"],["mp","💚","Mercado Pago"]].forEach(function(m){
+    [["cash","💵","Efectivo"],["modo","🏦","MODO"],["mp","💚","Mercado Pago"],["bar","🍽️","Al bar"]].forEach(function(m){
       h+="<button role='radio' class='gp-opt"+(window._gpMedio===m[0]?" on":"")+"' data-m='"+m[0]+"' aria-checked='"+(window._gpMedio===m[0])+"' onclick='gpMedio(this)'><span>"+m[1]+"</span>"+m[2]+"</button>";
     });
     h+="</div>";
+    h+="<div class='gp-nota' id='gp-nota' style='display:"+(window._gpMedio==="bar"?"block":"none")+"'>Le pagó directo al bar: queda pagado, pero no entra en tu caja ni en tu MP, y se descuenta de lo que vos le pagás al bar.</div>";
     h+="<div class='gp-monto'><span>$</span><input type='number' id='gp-input' inputmode='numeric' min='0' step='100' placeholder='0' value='"+(sug||"")+"'></div>";
     if(sug>0){
       h+="<div class='gp-chips'><button class='gp-chip' onclick='gpSet("+sug+")'>Exacto "+fmt(sug)+"</button>";
@@ -7395,6 +7415,7 @@
       h+="<div class='gs-acts' style='margin-top:10px'>";
       h+="<button class='gs-act' data-pl='"+encP+"' onclick='gpCorregir(\"cash\",decodeURIComponent(this.dataset.pl))'><span>✏️</span>Efectivo</button>";
       h+="<button class='gs-act' data-pl='"+encP+"' onclick='gpCorregir(\"transfer\",decodeURIComponent(this.dataset.pl))'><span>✏️</span>Transfer</button>";
+      if(e.bar>0)h+="<button class='gs-act' data-pl='"+encP+"' onclick='gpCorregir(\"bar\",decodeURIComponent(this.dataset.pl))'><span>✕</span>Quitar bar</button>";
       h+="<button class='gs-act danger' data-pl='"+encP+"' onclick='gpCorregir(\"borrar\",decodeURIComponent(this.dataset.pl))'><span>🗑</span>Borrar</button>";
       h+="</div>";
     }
@@ -7405,12 +7426,18 @@
     window._gpMedio=el.getAttribute("data-m");
     try{localStorage.setItem("pagoMedio",window._gpMedio);}catch(e){}
     document.querySelectorAll("#mguardarpago .gp-opt").forEach(function(b){var on=b===el;b.classList.toggle("on",on);b.setAttribute("aria-checked",on);});
+    var nota=document.getElementById("gp-nota");if(nota)nota.style.display=window._gpMedio==="bar"?"block":"none";
   };
   window.gpSet=function(n){var i=document.getElementById("gp-input");if(i){i.value=n;i.focus();}};
   window.gpCorregir=function(acc,pl){
     closeModal("mguardarpago");
     if(acc==="cash")openPago(pl,"cash");
     else if(acc==="transfer")openPagoTransfer(pl);
+    else if(acc==="bar"){
+      var cur=Object.assign({},pagos[pl]||{});delete cur.bar;
+      pagos[pl]=cur;renderMesa();renderPagosDetail();
+      set(ref(db,"pedido/pagos/"+pl),cur).then(function(){showToast("Quitado el pago al bar de "+pl);});
+    }
     else resetPago(pl);
   };
   window.guardarPagoSheet=async function(){
@@ -7421,6 +7448,7 @@
     if(btn){btn.disabled=true;btn.textContent="Guardando…";}
     var cur=Object.assign({cash:0,transfer:0},pagos[pl]||{});
     if(m==="cash")cur.cash=(cur.cash||0)+monto;
+    else if(m==="bar")cur.bar=(cur.bar||0)+monto;
     else{
       var modo=cur.transferModo||0,mp=cur.transferMP||0,otro=Math.max(0,(cur.transfer||0)-modo-mp);
       if(m==="modo")modo+=monto;else mp+=monto;
@@ -7433,8 +7461,8 @@
     renderMesa();renderPagosDetail();
     try{
       await set(ref(db,"pedido/pagos/"+pl),cur);
-      var total=(cur.cash||0)+(cur.transfer||0);
-      await enviarNotif(pl,"💸 Tu pago fue registrado"+(total>0?" ($"+Math.round(total).toLocaleString("es-AR")+")":" ")+" · ¡Nos vemos el próximo sábado! ☕","pago");
+      var total=pagoTotal(cur);
+      await enviarNotif(pl,(m==="bar"?"🍽️ Quedó registrado que le pagaste directo al bar":"💸 Tu pago fue registrado")+(total>0?" ($"+Math.round(total).toLocaleString("es-AR")+")":" ")+" · ¡Nos vemos el próximo sábado! ☕","pago");
     }catch(e){
       console.error("guardarPagoSheet",e);
       showToast("⚠ No se pudo sincronizar, revisá la conexión");
@@ -7458,7 +7486,7 @@
     if(statsEl){statsEl.innerHTML="<span class='lstat lstat-ok'>"+(pidieron+extras.length)+" pidieron</span><span class='lstat lstat-warn'>"+(lista.length-pidieron<=0?0:lista.length-pidieron)+" pendientes</span><span class='lstat lstat-total'>"+lista.length+" total</span>";}
 
     function makeRow(pl,esExtra){
-      var peds=byPlayer[pl]||[],conf=confirmed[pl],pg=pagos[pl]||{},pago=(pg.cash||0)+(pg.transfer||0)>0;
+      var peds=byPlayer[pl]||[],conf=confirmed[pl],pg=pagos[pl]||{},pago=pagoTotal(pg)>0;
       var res=reservas[pl],cumpl=cumples[pl];
       var presente=presentes[pl]||(conf&&peds.length>0)||false;
       var estado=pago?"pagado":(peds.length>0?"pidio":"pendiente");
@@ -7537,7 +7565,7 @@
   function galEstado(pl){
     var bp=(window._galLista&&window._galLista.byPlayer)||{};
     var peds=bp[pl]||[],pg=pagos[pl]||{};
-    var pago=(pg.cash||0)+(pg.transfer||0)>0;
+    var pago=pagoTotal(pg)>0;
     return {peds:peds,pg:pg,pago:pago,estado:pago?"pagado":(peds.length?"pidio":"pendiente")};
   }
   function cumpleHoy(pl){
@@ -7704,7 +7732,7 @@
         var estuvo=!!(mapa[g]&&mapa[g][f]);
         var pedidosF=hist[f]&&hist[f].pedidos?Object.values(hist[f].pedidos).filter(function(o){return o.player&&o.player.toUpperCase()===g.toUpperCase();}):[];
         var bebida=pedidosF.length?pedidosF[0].drink:"";
-        var pagadoF=hist[f]&&hist[f].pagos&&hist[f].pagos[g]?((hist[f].pagos[g].cash||0)+(hist[f].pagos[g].transfer||0)):0;
+        var pagadoF=hist[f]&&hist[f].pagos&&hist[f].pagos[g]?(pagoTotal(hist[f].pagos[g])):0;
         var p=f.split("-");var label=p[2]+"/"+p[1];
         html+="<div style='display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--brd)'>";
         html+="<span style='font-size:1rem;flex-shrink:0'>"+(estuvo?"✅":"❌")+"</span>";
@@ -7837,7 +7865,7 @@
             // Acumular top bebidas solo si pidió
             if(miPed){var dk=miPed.drink||"?";if(!miTops[dk])miTops[dk]={icon:miPed.icon||"☕",count:0};miTops[dk].count++;}
             var pg=h.pagos&&h.pagos[me]?h.pagos[me]:{};
-            var pagado=(pg.cash||0)+(pg.transfer||0);
+            var pagado=pagoTotal(pg);
             return {fecha:f,drink:miPed?miPed.drink:null,icon:miPed?miPed.icon||"☕":null,pagado:pagado,faltó:!miPed};
           });
 
@@ -9750,7 +9778,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .pay-amt span{font-family:var(--font-body);font-size:11px;}
 /* Sheet Guardar pago */
 .gp-lbl{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:0.1em;margin:4px 0 8px;}
-.gp-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;}
+.gp-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;}
 .gp-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:var(--r-md);
   background:var(--sur2);border:1.5px solid var(--brd);color:var(--ink);font-family:var(--font-body);font-size:11px;font-weight:700;cursor:pointer;letter-spacing:0.02em;}
 .gp-opt span{font-size:20px;line-height:1;}
@@ -10010,6 +10038,8 @@ button.pay-ck:active{transform:scale(0.88);}
 .sp-dots{display:flex;justify-content:center;gap:5px;padding-top:4px;}
 .sp-dots i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--b2);transition:all var(--d-normal) var(--e-default);}
 .sp-dots i.sp-on{width:16px;border-radius:3px;background:var(--gold);}
+.gp-nota{font-size:var(--fs-micro);color:var(--mut);background:var(--sur2);border:1px dashed var(--b2);border-radius:var(--r-md);padding:8px 10px;margin:-4px 0 10px;line-height:1.4;text-transform:none;letter-spacing:0;}
+.gp-opt{min-width:0;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -10806,7 +10836,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.13.0";
+  var APP_VERSION="10.14.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
