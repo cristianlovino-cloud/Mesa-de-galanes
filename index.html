@@ -928,7 +928,7 @@
         }
       }
       // Pill 3: repetir (solo si no tiene pedido aún)
-      if(last&&!confirmado()&&!misPed.length){
+      if(false){
         var ld=JSON.parse(last);
         pills+="<div style='background:color-mix(in srgb,var(--gold) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer' onclick='repetirUltimo()'>"
           +"<span style='font-size:1.4rem'>🔁</span>"
@@ -5166,6 +5166,13 @@
       var rw=document.getElementById("repeat-last-wrap");if(rw)rw.style.display="none";
       return;
     }
+    var _cerrada=(typeof mesaAbierta==="function")&&!mesaAbierta();
+    if(_cerrada&&!isAdmin()&&!window._verCartaCerrada){
+      if(_ew)_ew.style.display="none";
+      grid.style.display="none";if(slabel)slabel.style.display="none";
+      var rw0=document.getElementById("repeat-last-wrap");if(rw0)rw0.style.display="none";
+      return;
+    }
     grid.style.display="";if(slabel)slabel.style.display="";
     if(!drinks||!drinks.length){grid.innerHTML="<div style='grid-column:1/-1'>"+emptyState(isAdmin()?{ic:"☕",t:"No hay bebidas cargadas",s:"Cargá la primera para que la mesa pueda pedir.",cta:"+ Agregar bebida",fn:"openModal('mdrink')"}:{ic:"☕",t:"Todavía no hay carta",s:"En cuanto se carguen las bebidas, pedís desde acá."})+"</div>";return;}
     var myOrders=Object.values(orders).filter(function(o){return o.player===me;});
@@ -5260,11 +5267,12 @@
     miHabitual().then(function(hab){
       if(!repWrap)return;
       var last=me?localStorage.getItem("last_order_"+me):null;
-      if(confirmado()||myOrders.length){repWrap.style.display="none";return;}
+      if(confirmado()||myOrders.length||((typeof mesaAbierta==="function")&&!mesaAbierta())){repWrap.style.display="none";return;}
       if(hab){
         var favs=hab.items;
         var desc=favs.map(function(f){return (f.icon||"☕")+" "+f.drink;}).join(" + ");
-        repWrap.innerHTML="<button onclick='mostrarLoDeSimepre()' style=\""
+        repWrap.innerHTML="<button class='qk fav' onclick='mostrarLoDeSimepre()'><span class='qk-ic'>⭐</span><span class='qk-tx'><i>LO DE SIEMPRE</i><b>"+esc(desc)+"</b></span><span class='qk-go'>Pedir →</span></button>";
+        if(false)repWrap.innerHTML="<button onclick='mostrarLoDeSimepre()' style=\""
           +"width:100%;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,transparent),color-mix(in srgb,var(--gold) 4%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 40%,transparent);"
           +"border-radius:100px;padding:8px 14px;display:flex;align-items:center;gap:8px;"
           +"cursor:pointer;transition:all 0.15s;\">"
@@ -5277,7 +5285,8 @@
         repWrap.style.display="block";
       } else if(last){
         var ld=JSON.parse(last);
-        repWrap.innerHTML="<button onclick='repetirUltimo()' style='"
+        repWrap.innerHTML="<button class='qk' onclick='repetirUltimo()'><span class='qk-ic'>🔁</span><span class='qk-tx'><i>REPETIR EL ÚLTIMO</i><b>"+(ld.icon||"☕")+" "+esc(ld.drink)+"</b></span><span class='qk-go'>Pedir →</span></button>";
+        if(false)repWrap.innerHTML="<button onclick='repetirUltimo()' style='"
           +"width:100%;background:var(--card);border:1px solid var(--brd);"
           +"border-radius:100px;padding:8px 14px;display:flex;align-items:center;gap:8px;"
           +"cursor:pointer;transition:all 0.15s;'>"
@@ -5655,6 +5664,7 @@
       showToast("✅ Mesa abierta — ya pueden pedir");
     }
   };
+  window.toggleCartaCerrada=function(){window._verCartaCerrada=!window._verCartaCerrada;renderEstadoMesa();renderDrinks();};
   // Aviso visible arriba de la pantalla Pedir cuando está cerrada
   window.renderEstadoMesa=function(){
     var el=document.getElementById("estado-mesa");
@@ -5663,13 +5673,18 @@
       if(abierta){el.style.display="none";}
       else{
         el.style.display="block";
-        el.innerHTML="<div style='background:color-mix(in srgb,var(--red) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--red) 30%,transparent);"
-          +"border-radius:14px;padding:13px 15px;display:flex;align-items:center;gap:11px'>"
-          +"<span style='font-size:1.4rem'>🔒</span>"
-          +"<div style='flex:1'>"
-          +"<div style='font-size:0.78rem;font-weight:800;color:var(--t-bad)'>MESA CERRADA</div>"
-          +"<div style='font-size:0.64rem;color:var(--mut);margin-top:2px'>Abre sola el viernes a las 7:00</div>"
-          +"</div></div>";
+        // Próximo viernes 7:00
+        var ahora=new Date(),ab=new Date(ahora);ab.setHours(7,0,0,0);
+        ab.setDate(ab.getDate()+((5-ahora.getDay()+7)%7));
+        if(ab<=ahora)ab.setDate(ab.getDate()+7);
+        var ms=ab-ahora,dd=Math.floor(ms/864e5),hh=Math.floor(ms%864e5/36e5),mm=Math.floor(ms%36e5/6e4);
+        var falta=dd>0?dd+" día"+(dd===1?"":"s")+" "+hh+" h":(hh>0?hh+" h "+mm+" min":mm+" min");
+        var verCarta=window._verCartaCerrada;
+        el.innerHTML="<div class='mc-card'>"
+          +"<div class='mc-ic'>🔒</div>"
+          +"<div class='mc-tx'><div class='mc-t'>La mesa está cerrada</div>"
+          +"<div class='mc-s'>Abre el <b>viernes a las 7:00</b> · faltan "+falta+"</div></div></div>"
+          +(isAdmin()?"":"<button class='mc-carta' onclick='toggleCartaCerrada()'>"+(verCarta?"Ocultar la carta ▴":"👀 Ver la carta ▾")+"</button>");
       }
     }
     // Botón del panel admin
@@ -6601,11 +6616,17 @@
         +"</div>";
     }
     var ultima=fechas[fechas.length-1].split("-");
-    el.innerHTML="<div class='kgrid'>"
-      +tile(fechas.length,"SÁBADOS","último "+(+ultima[2])+"/"+(+ultima[1]))
-      +tile(promG,"GALANES PROMEDIO","por sábado")
-      +tile(fmt$(promGasto),"MESA PROMEDIO",conGasto<fechas.length?("sobre "+conGasto+" con total"):"por sábado","var(--gold)")
-      +tile(miAsist+"<span style='font-size:1.1rem;opacity:0.5'>/"+fechas.length+"</span>","TU ASISTENCIA",miPct+"% de los sábados",miPct>=70?"var(--grn)":(miPct>=40?"var(--gold)":"var(--mut)"))
+    var colA=miPct>=70?"var(--t-ok)":(miPct>=40?"var(--g2)":"var(--mut)");
+    var frase=miPct>=90?"Fijo en la mesa 🏆":miPct>=70?"Habitué de la casa ☕":miPct>=40?"Vas y venís 😄":"Te extrañamos 👀";
+    el.innerHTML=(me?"<div class='k-hero'>"
+        +"<div class='k-ring' style='--p:"+miPct+";--c:"+colA+"'><b>"+miPct+"<small>%</small></b></div>"
+        +"<div class='k-hero-tx'><div class='k-hero-l'>TU ASISTENCIA</div>"
+        +"<div class='k-hero-v'>"+miAsist+" <span>de "+fechas.length+" sábados</span></div>"
+        +"<div class='k-hero-s'>"+frase+"</div></div></div>":"")
+      +"<div class='k-row'>"
+      +"<div class='k-mini'><b>"+fechas.length+"</b><span>Sábados</span><i>último "+(+ultima[2])+"/"+(+ultima[1])+"</i></div>"
+      +"<div class='k-mini'><b>"+promG+"</b><span>Galanes</span><i>promedio</i></div>"
+      +"<div class='k-mini'><b style='color:var(--g2)'>"+fmt$(promGasto)+"</b><span>Mesa</span><i>promedio</i></div>"
       +"</div>";
    }catch(e){console.error("renderKPIs",e);}
   };
@@ -8080,16 +8101,16 @@
               +"</details>";
           }
 
-          miHistHtml="<div style='padding:16px;margin-bottom:12px' class='surf'>"
-            +"<div style='font-size:0.62rem;font-weight:700;color:var(--gold);letter-spacing:0.08em;margin-bottom:14px;font-family:\"JetBrains Mono\",monospace'>📊 TU HISTORIAL · "+me.toUpperCase()+"</div>"
-            +top3Html
+          miHistHtml="<div style='padding:2px 0 4px'>"
+            +(top3Html?"<div class='k-sub-t'>TUS MÁS PEDIDOS</div>"+top3Html:"")
+            +"<div class='k-sub-t'>ÚLTIMOS SÁBADOS</div>"
             +filasHtml
             +"</div>";
         }
       }catch(e){console.error("hist",e);}
     }
 
-    panel.innerHTML=cdHtml+(miHistHtml);
+    panel.innerHTML=miHistHtml||emptyState({ic:"☕",t:"Todavía no tenés historial",s:"Aparece cuando cierre el primer sábado en que pediste.",compact:true});
 
     renderMesaStats();
     renderAsistencia();
@@ -10302,6 +10323,39 @@ button.pay-ck:active{transform:scale(0.88);}
 .cr-mas{width:34px;height:34px;flex-shrink:0;border-radius:50%;border:1px solid var(--brd);background:transparent;color:var(--mut);font-size:18px;line-height:1;cursor:pointer;}
 .cr-add{display:block;width:100%;margin:6px 0 10px;padding:12px;border-radius:var(--r-lg);border:1.5px dashed var(--b2);background:transparent;
   color:var(--mut);font-family:var(--font-body);font-size:var(--fs-caption);font-weight:700;cursor:pointer;}
+/* ══ PEDIR: mesa cerrada + atajo rápido + cards más compactas ══ */
+.mc-card{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);text-transform:none;letter-spacing:0;}
+.mc-ic{width:44px;height:44px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--sur2);}
+.mc-t{font-size:var(--fs-body);font-weight:800;color:var(--ink);}
+.mc-s{font-size:var(--fs-caption);color:var(--mut);margin-top:2px;}
+.mc-s b{color:var(--ink);}
+.mc-carta{display:block;margin:10px auto 0;background:none;border:none;color:var(--g2);font-family:var(--font-body);font-size:var(--fs-caption);font-weight:700;cursor:pointer;}
+.qk{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--brd);
+  box-shadow:var(--sh-card);cursor:pointer;text-align:left;font-family:var(--font-body);text-transform:none;letter-spacing:0;}
+.qk.fav{border-color:color-mix(in srgb,var(--gold) 40%,var(--brd));background:color-mix(in srgb,var(--gold) 6%,var(--card));}
+.qk-ic{width:40px;height:40px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--sur2);}
+.qk-tx{flex:1;min-width:0;display:flex;flex-direction:column;}
+.qk-tx i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:0.12em;color:var(--g2);}
+.qk-tx b{font-size:var(--fs-label);font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.qk-go{flex-shrink:0;height:34px;padding:0 13px;border-radius:var(--r-full);background:var(--gold);color:var(--on-acc);font-size:12px;font-weight:800;display:flex;align-items:center;}
+#v-pedir .dc .cn{font-size:0.9rem!important;}
+#v-pedir .dc{min-height:60px;}
+/* ══ STATS ══ */
+.k-hero{display:flex;align-items:center;gap:16px;padding:16px;margin-bottom:10px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);text-transform:none;letter-spacing:0;}
+.k-ring{--p:0;--c:var(--t-ok);width:84px;height:84px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--c) calc(var(--p)*1%),var(--sur2) 0);}
+.k-ring b{font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:30px;line-height:1;color:var(--ink);}
+.k-ring small{font-size:15px;opacity:0.6;}
+.k-hero-l{font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--mut);}
+.k-hero-v{font-size:var(--fs-title);font-weight:800;color:var(--ink);line-height:1.15;margin-top:2px;}
+.k-hero-v span{font-size:var(--fs-caption);font-weight:600;color:var(--mut);}
+.k-hero-s{font-size:var(--fs-caption);color:var(--g2);font-weight:700;margin-top:3px;}
+.k-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px;}
+.k-mini{display:flex;flex-direction:column;padding:12px 10px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);min-width:0;text-transform:none;letter-spacing:0;}
+.k-mini b{font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:28px;line-height:1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.k-mini span{font-size:12px;font-weight:800;color:var(--ink);margin-top:4px;}
+.k-mini i{font-style:normal;font-size:11px;color:var(--mut);}
+.k-sub-t{font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--mut);margin:2px 0 10px;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -10526,7 +10580,7 @@ button.pay-ck:active{transform:scale(0.88);}
     <div id="stats-kpis" style="padding:14px 14px 6px"></div>
 
     <details class="stsec" open>
-      <summary><span>📊 ESTE SÁBADO</span><span class="stchev">▾</span></summary>
+      <summary><span>☕ TU HISTORIAL</span><span class="stchev">▾</span></summary>
       <div id="stats-content" style="padding:4px 0 2px">
         <div class="es" style="padding:24px 0;opacity:0.5">Cargando stats... 📊</div>
       </div>
@@ -11097,7 +11151,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.17.0";
+  var APP_VERSION="10.18.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
