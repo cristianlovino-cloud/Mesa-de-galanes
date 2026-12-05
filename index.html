@@ -1824,20 +1824,15 @@
 
     // Siempre mostrar el botón de acción para el usuario propio
     var miBtn=me
-      ?("<div style='padding:0 0 12px'>"
+      ?("<div style='padding:0 0 "+(tieneCumple?"0":"12px")+"'>"
         +(tieneCumple
-          ?"<button onclick='editarMiCumple()' style='width:100%;background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:12px;display:flex;align-items:center;gap:10px;cursor:pointer'>"
-            +"<span style='font-size:1.2rem'>✏️</span>"
-            +"<div style='text-align:left'><div style='font-size:0.72rem;font-weight:700;color:var(--ink)'>Mi cumpleaños</div>"
-            +"<div style='font-size:0.62rem;color:var(--mut)'>"+cumples[me].dia+" de "+MESES[cumples[me].mes-1]+(cumples[me].msg?" · "+cumples[me].msg:"")+"</div></div>"
-            +"</button>"
+          ?""
           :"<button onclick='editarMiCumple()' style='width:100%;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 10%,transparent),color-mix(in srgb,var(--gold) 5%,transparent));border:1.5px dashed color-mix(in srgb,var(--gold) 50%,transparent);border-radius:12px;padding:14px;display:flex;align-items:center;gap:10px;cursor:pointer'>"
             +"<span style='font-size:1.3rem'>🎂</span>"
             +"<div style='text-align:left'><div style='font-size:0.75rem;font-weight:700;color:var(--gold)'>Agregar mi cumpleaños</div>"
             +"<div style='font-size:0.62rem;color:var(--mut)'>¡Lo celebramos en el asado!</div></div>"
             +"<span style='margin-left:auto;font-size:0.8rem;color:var(--gold)'>→</span>"
             +"</button>")
-        +(isAdmin()?"<button onclick='adminAgregarCumple()' style='width:100%;background:none;border:none;color:var(--mut);font-size:0.62rem;cursor:pointer;padding:6px 0;text-decoration:underline'>+ Cargar cumpleaños de otro galan</button>":"")
         +"</div>")
       :"";
 
@@ -1853,27 +1848,56 @@
     var byMes={};sorted.forEach(function(c){if(!byMes[c.mes])byMes[c.mes]=[];byMes[c.mes].push(c);});
     var mesOrder=Object.keys(byMes).sort(function(a,b){return((parseInt(a)-hm+12)%12)-((parseInt(b)-hm+12)%12);});
     var rows=[muro,miBtn];
+    var DIAS_C=["DOM","LUN","MAR","MIÉ","JUE","VIE","SÁB"];
     mesOrder.forEach(function(m){
       rows.push("<div class='cumple-mes-title'>"+MESES[parseInt(m)-1]+"</div>");
       byMes[m].forEach(function(c){
-        var esHoy=c.dia===hd&&c.mes===hm,esMio=c.name===me;
+        var esHoy=c.dia===hd&&c.mes===hm,esMio=me&&ckey(c.name)===ckey(me);
         var futuro=new Date(now.getFullYear()+(c.mes<hm||(c.mes===hm&&c.dia<hd)?1:0),c.mes-1,c.dia);
-        var df=Math.ceil((futuro-now)/(1000*60*60*24));
-        var badge=esHoy?"<span class='cumple-hoy-tag'>🎉 HOY!</span>":df<=7?"<span class='cumple-pronto-tag'>en "+df+"d</span>":"<span class='cumple-fecha-tag'>"+c.dia+"/"+c.mes+"</span>";
-        var row="<div class='cumple-row"+(esHoy?" cumple-row-hoy":"")+(esMio?" cumple-row-mio":"")+"'>";
-        row+="<div class='lista-av' style='background:"+col(c.name)+"'>"+ini(c.name)+"</div>";
-        row+="<div class='cumple-info'><div class='cumple-name'>"+esc(c.name)+(esMio?" <span class='ytg'>vos</span>":"")+"</div>";
-        row+="<div class='cumple-detalle'>"+c.dia+" de "+MESES[c.mes-1]+"</div></div>";
-        row+=badge;
-        if(esMio)row+="<button class='lista-add-btn' style='background:var(--mut);font-size:0.68rem;padding:5px 8px' onclick='editarMiCumple()'>✏️</button>";
-        if(isAdmin()&&!esMio)row+="<button class='lista-add-btn' style='background:var(--red);font-size:0.68rem;padding:5px 8px' data-name='"+esc(c.name)+"' onclick='borrarCumpleEl(this)'>🗑️</button>";
+        var hoy0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+        var df=Math.round((futuro-hoy0)/864e5);
+        var cuando=esHoy?"🎉 ¡Hoy!":df===1?"Mañana":"En "+df+" días";
+        var nE=esc(c.name).replace(/'/g,"");
+        var accion=esMio?"editarMiCumple()":"abrirStoryCumple('"+nE+"')";
+        var row="<div class='cr"+(esHoy?" hoy":df<=7?" pronto":"")+(esMio?" mio":"")+"' role='button' tabindex='0' onclick=\""+accion+"\" aria-label='"+esc(c.name)+", "+c.dia+" de "+MESES[c.mes-1]+"'>";
+        row+="<div class='cr-cal'><span>"+DIAS_C[futuro.getDay()]+"</span><b>"+c.dia+"</b></div>";
+        row+="<div class='cr-info'><b>"+esc(c.name)+(esMio?" <em class='pd-vos'>vos</em>":"")+"</b>"
+          +"<span>"+cuando+(esMio?" · tocá para editar":"")+"</span></div>";
+        row+="<span class='cr-av' style='background:"+col(c.name)+"'>"+ini(c.name)+"</span>";
+        if(isAdmin()&&!esMio)row+="<button class='cr-mas' aria-label='Opciones de "+esc(c.name)+"' onclick=\"event.stopPropagation();cumpleOpciones('"+nE+"')\">⋯</button>";
         row+="</div>";
         rows.push(row);
       });
     });
+    if(isAdmin())rows.push("<button class='cr-add' onclick='adminAgregarCumple()'>+ Cargar el cumple de otro galán</button>");
     panel.innerHTML=rows.join("");
   }
 
+  window.cumpleOpciones=function(n){
+    var body=document.getElementById("mcumpleopc-body");if(!body)return;
+    var c=cumples[n]||{},nE=esc(n).replace(/'/g,"");
+    body.innerHTML="<div class='mh2'></div>"
+      +"<div class='gs-head'><div class='cr-cal lg'><span>"+(MESES[(c.mes||1)-1]||"").slice(0,3).toUpperCase()+"</span><b>"+(c.dia||"?")+"</b></div>"
+      +"<div style='min-width:0'><div class='gs-name'>"+esc(n)+"</div><div class='pay-sub'>"+(c.dia?c.dia+" de "+MESES[c.mes-1]:"")+(c.msg?" · “"+esc(c.msg)+"”":"")+"</div></div></div>"
+      +"<div class='gs-acts'>"
+      +"<button class='gs-act' onclick=\"closeModal('mcumpleopc');abrirStoryCumple('"+nE+"')\"><span>🎂</span>Story</button>"
+      +"<button class='gs-act' onclick=\"closeModal('mcumpleopc');adminEditarCumple('"+nE+"')\"><span>✏️</span>Editar fecha</button>"
+      +"<button class='gs-act danger' data-name='"+esc(n)+"' onclick=\"closeModal('mcumpleopc');borrarCumpleEl(this)\"><span>🗑</span>Borrar</button>"
+      +"</div>";
+    openModal("mcumpleopc");
+  };
+  window.adminEditarCumple=function(nombre){
+    if(!isAdmin())return;
+    window._cumpleParaGalan=nombre;
+    var c=cumples[nombre];
+    setTimeout(function(){
+      if(c){
+        var d=document.getElementById("cumple-dia"),m=document.getElementById("cumple-mes"),msg=document.getElementById("cumple-msg");
+        if(d)d.value=c.dia;if(m)m.value=c.mes;if(msg)msg.value=c.msg||"";
+      }
+      openModal("mcumple");
+    },100);
+  };
   // Admin puede cargar cumpleaños de otro galan
   window.adminAgregarCumple=async function(){
     if(!isAdmin())return;
@@ -10257,6 +10281,27 @@ button.pay-ck:active{transform:scale(0.88);}
 .ps-d i{font-style:normal;font-size:11px;font-weight:600;color:var(--mut);}
 .ps-b{height:32px;padding:0 11px;border-radius:var(--r-full);border:1px solid var(--b2);background:var(--card);color:var(--ink);font-family:var(--font-body);font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;}
 .ps-b.del{width:32px;padding:0;color:var(--t-bad);}
+/* ══ CUMPLEAÑOS: fecha grande ══ */
+.cr{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:var(--r-lg);background:var(--card);
+  border:1px solid var(--brd);box-shadow:var(--sh-card);cursor:pointer;text-transform:none;letter-spacing:0;}
+.cr:active{transform:scale(0.985);}
+.cr.pronto{border-color:color-mix(in srgb,var(--gold) 35%,var(--brd));}
+.cr.hoy{border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:color-mix(in srgb,var(--gold) 8%,var(--card));}
+.cr.mio{border-style:dashed;border-color:color-mix(in srgb,var(--gold) 45%,transparent);}
+.cr-cal{width:56px;flex-shrink:0;border-radius:12px;overflow:hidden;background:var(--sur2);border:1px solid var(--brd);text-align:center;display:flex;flex-direction:column;}
+.cr-cal span{display:block;background:var(--gold);color:var(--on-acc);font-size:10px;font-weight:800;letter-spacing:0.12em;padding:3px 0;}
+.cr-cal b{display:block;font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:32px;line-height:1;padding:5px 0 4px;color:var(--ink);}
+.cr.hoy .cr-cal b,.cr.pronto .cr-cal b{color:var(--g2);}
+.cr-cal.lg{width:64px;}
+.cr-cal.lg b{font-size:38px;}
+.cr-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.cr-info b{font-size:var(--fs-label);font-weight:800;color:var(--ink);text-transform:uppercase;letter-spacing:0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cr-info>span{font-size:var(--fs-caption);color:var(--mut);font-weight:600;}
+.cr.hoy .cr-info>span,.cr.pronto .cr-info>span{color:var(--g2);font-weight:800;}
+.cr-av{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;}
+.cr-mas{width:34px;height:34px;flex-shrink:0;border-radius:50%;border:1px solid var(--brd);background:transparent;color:var(--mut);font-size:18px;line-height:1;cursor:pointer;}
+.cr-add{display:block;width:100%;margin:6px 0 10px;padding:12px;border-radius:var(--r-lg);border:1.5px dashed var(--b2);background:transparent;
+  color:var(--mut);font-family:var(--font-body);font-size:var(--fs-caption);font-weight:700;cursor:pointer;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -11020,6 +11065,7 @@ button.pay-ck:active{transform:scale(0.88);}
         </div>
   </div>
 </div>
+<div class="modal-overlay" id="mcumpleopc" onclick="if(event.target===this)closeModal('mcumpleopc')"><div class="modal" id="mcumpleopc-body"></div></div>
 <div class="modal-overlay" id="mpedsheet" onclick="if(event.target===this){closeModal('mpedsheet');window._pedSheetPl=null;}"><div class="modal" id="mpedsheet-body"></div></div>
 <div class="modal-overlay" id="mguardarpago" onclick="if(event.target===this)closeModal('mguardarpago')"><div class="modal" id="mguardarpago-body"></div></div>
 <div class="modal-overlay" id="mgalansheet" onclick="if(event.target===this){closeModal('mgalansheet');window._galSheetAbierto=null;}"><div class="modal" id="mgalansheet-body"></div></div>
@@ -11051,7 +11097,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.16.0";
+  var APP_VERSION="10.17.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
