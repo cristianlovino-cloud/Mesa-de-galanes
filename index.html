@@ -3552,6 +3552,7 @@
   // ── SPONSORS del Asado ──────────────────────────────────────────────────
   var _spCafeIdx=0,_spCafeTimer=null;
   window.renderSponsorsCafe=function(){
+    if(window.renderSponsorsTodos){renderSponsorsTodos();return;}
     var el=document.getElementById("cafe-sponsors");if(!el)return;
     if(!window._sbSponsors.length){el.style.display="none";return;}
     el.style.display="block";
@@ -6936,7 +6937,8 @@
         else{big=String(Math.max(1,mm));unidad="MIN";det="";}
       }
       var semana=7*864e5,pct=Math.max(0,Math.min(100,Math.round((1-ms/semana)*100)));
-      h+="<div class='ml-card'>"+bokeh
+      var spCol=(window.spTabTop&&spTabTop()!=="resumen"&&window.spTilesHtml)?spTilesHtml(4,"col"):"";
+      h+="<div class='ml-card"+(spCol?" con-sp":"")+"'>"+bokeh+spCol
         +"<div class='ml-kick'>"+(abierta?"<span class='ml-dot ok'></span> MESA ABIERTA · FALTAN":"☕ FALTAN")+"</div>"
         +"<div class='ml-big'>"+big+"</div>"
         +"<div class='ml-unit'>"+unidad+(det?" <span>·</span> "+det:"")+"</div>"
@@ -6986,9 +6988,11 @@
       +(!miPedido&&me&&abierta?"<button class='ml-cta"+(puedeOperar()?" ghost":"")+"' onclick=\"switchTab('pedir')\">☕ Pedir lo mío</button>":"")
       +"</div>"
       +(puedeOperar()?"<button class='ml-limpiar' onclick='clearAll()'>limpiar pedidos</button>":"")
+      +((window.spTabTop&&spTabTop()!=="resumen"&&window.spTilesHtml)?spTilesHtml(6,"fila oscuro"):"")
       +"</div>";
     el.innerHTML=h;
   }
+  window.renderMesaLiveExt=renderMesaLive;
   // Refresco del countdown y de los "hace Xm"
   setInterval(function(){
     var v=document.getElementById("v-resumen");
@@ -9969,6 +9973,43 @@ button.pay-ck:active{transform:scale(0.88);}
 #asado-pill>button:not(.aviso-chip){width:38px;height:38px;border-radius:50%!important;background:var(--card)!important;border:1px solid var(--brd)!important;color:var(--ink)!important;flex-shrink:0;}
 .st-ring.xs{--sz:28px;padding:2px;}
 .st-ring.xs .st-av{border-width:2px;font-size:10px;}
+/* ══ SPONSORS ══ */
+.sp-lbl{font-size:11px;font-weight:800;letter-spacing:0.24em;color:var(--mut);text-align:center;margin-bottom:10px;text-transform:uppercase;}
+.sp-tile{width:64px;height:64px;border-radius:16px;background:#fff;border:1px solid rgba(15,23,42,0.08);box-shadow:0 4px 14px rgba(0,0,0,0.12);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;text-decoration:none;transition:transform var(--d-fast) var(--e-spring);}
+.sp-tile:active{transform:scale(0.94);}
+.sp-tile img{width:100%;height:100%;object-fit:contain;padding:5px;box-sizing:border-box;}
+.sp-tile b{font-family:var(--font-body);font-size:20px;font-weight:800;color:#0F172A;}
+.sp-tile.sm{width:46px;height:46px;border-radius:12px;animation:splashFadeIn 0.5s ease both;}
+.sp-tile.sm b{font-size:15px;}
+.sp-tile.lg{width:60px;height:60px;}
+.sp-tiles-in{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.sp-tiles.fila{padding:22px 14px 8px;}
+.sp-tiles.col{position:absolute;right:14px;top:50%;transform:translateY(-50%);z-index:1;}
+.sp-tiles.col .sp-tiles-in{flex-direction:column;gap:10px;}
+.sp-tiles.col .sp-tile{width:62px;height:62px;}
+.ml-card.con-sp{padding-right:96px;}
+.ml-card .sp-lbl{color:rgba(248,250,252,0.6);}
+.sp-tiles.fila.oscuro{padding:22px 0 0;}
+.sp-tiles.fila.oscuro .sp-tile{width:52px;height:52px;border-radius:14px;}
+.sp-slot:empty{display:none;}
+.sp-slot{padding-bottom:12px;}
+
+.sp-splash{margin-top:34px;min-height:60px;}
+.sp-splash .sp-lbl{font-size:10px;margin-bottom:10px;opacity:0.8;animation:splashFadeIn 0.5s ease 0.3s both;}
+.sp-car-wrap{padding:18px 0 4px;}
+.sp-car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 14px 8px;scrollbar-width:none;}
+.sp-car::-webkit-scrollbar{display:none;}
+.sp-cc{flex:0 0 86%;scroll-snap-align:center;display:flex;align-items:center;gap:13px;padding:14px 16px;border-radius:var(--r-xl);text-decoration:none;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--spc) 14%,var(--card)),var(--card));border:1px solid var(--brd);border-left:3px solid var(--spc);
+  box-shadow:var(--sh-card);color:var(--ink);text-transform:none;letter-spacing:0;}
+.sp-cc-tx{flex:1;min-width:0;display:flex;flex-direction:column;}
+.sp-cc-tx b{font-size:var(--fs-body);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sp-cc-tx i{font-style:normal;font-size:var(--fs-micro);color:var(--mut);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.sp-cc-go{font-size:11px;font-weight:800;color:var(--spc);white-space:nowrap;}
+.sp-dots{display:flex;justify-content:center;gap:5px;padding-top:4px;}
+.sp-dots i{flex:none;width:6px;height:6px;border-radius:50%;background:var(--b2);transition:all var(--d-normal) var(--e-default);}
+.sp-dots i.sp-on{width:16px;border-radius:3px;background:var(--gold);}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -10002,9 +10043,133 @@ button.pay-ck:active{transform:scale(0.88);}
     <button onclick="loginConfirmarNombre()" style="width:100%;box-sizing:border-box;background:linear-gradient(135deg,var(--club-cel),var(--club-ama));color:#0a1810;border:none;border-radius:14px;padding:16px;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;font-weight:400;cursor:pointer;letter-spacing:0.1em">ENTRAR →</button>
   </div>
 </div>
+<script>
+// ══ SPONSORS en toda la app ══════════════════════════════════════════
+// - Cache local para que los logos aparezcan ya en el splash, antes de que responda Supabase
+// - Carrusel en el tab donde este dispositivo pasa más tiempo; tiles en el resto
+(function(){
+  var KEY="sp_cache_v1",DWELL="tabDwell_v1",TABS=["pedir","resumen","cumples","stats","mundial","admin"];
+  function escA(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function urlOk(u){return /^https?:\/\//i.test(u||"")?u:"";}
+  function lista(){
+    var l=(window._sbSponsors&&window._sbSponsors.length)?window._sbSponsors:null;
+    if(!l){try{l=JSON.parse(localStorage.getItem(KEY)||"[]");}catch(e){l=[];}}
+    return (l||[]).filter(function(sp){return sp&&sp.nombre;});
+  }
+  window.spGuardarCache=function(arr){
+    try{localStorage.setItem(KEY,JSON.stringify((arr||[]).map(function(sp){return {nombre:sp.nombre,logo_url:sp.logo_url,url:sp.url,color:sp.color,tagline:sp.tagline};})));}catch(e){}
+  };
+  function color(sp){
+    if(sp.color&&/^#[0-9a-f]{6}$/i.test(sp.color))return sp.color;
+    var h=0,s=String(sp.nombre||"");for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;
+    return "hsl("+(Math.abs(h)%360)+",58%,45%)";
+  }
+  function iniSp(n){return String(n||"?").split(/\s+/).map(function(w){return w[0]||"";}).join("").slice(0,2).toUpperCase();}
+  // Rotación: cada minuto arranca por otro sponsor, así todos pasan por el primer lugar
+  function rotada(){
+    var l=lista();if(l.length<2)return l;
+    var k=Math.floor(Date.now()/60000)%l.length;
+    return l.slice(k).concat(l.slice(0,k));
+  }
+  window.spTile=function(sp,cls,sinLink){
+    var u=sinLink?"":urlOk(sp.url),tag=u?"a":"div";
+    var inner=sp.logo_url
+      ?"<img src='"+escA(sp.logo_url)+"' alt='"+escA(sp.nombre)+"' loading='lazy' onerror=\"this.replaceWith(Object.assign(document.createElement('b'),{textContent:'"+escA(iniSp(sp.nombre))+"'}))\">"
+      :"<b style='color:"+color(sp)+"'>"+escA(iniSp(sp.nombre))+"</b>";
+    return "<"+tag+" class='sp-tile "+(cls||"")+"'"+(u?" href='"+escA(u)+"' target='_blank' rel='noopener'":"")+" title='"+escA(sp.nombre)+"' aria-label='Sponsor: "+escA(sp.nombre)+"'>"+inner+"</"+tag+">";
+  };
+  window.spTilesHtml=function(max,modo){
+    var l=rotada();if(!l.length)return "";
+    return "<div class='sp-tiles "+modo+"'><div class='sp-lbl'>SPONSORS</div><div class='sp-tiles-in'>"
+      +l.slice(0,max||l.length).map(function(sp){return spTile(sp);}).join("")+"</div></div>";
+  };
+  function carrusel(){
+    var l=rotada();if(!l.length)return "";
+    var h="<div class='sp-car-wrap'><div class='sp-lbl'>⭐ SPONSORS OFICIALES</div><div class='sp-car' tabindex='0' aria-label='Sponsors'>";
+    l.forEach(function(sp){
+      var u=urlOk(sp.url),c=color(sp);
+      h+="<"+(u?"a href='"+escA(u)+"' target='_blank' rel='noopener'":"div")+" class='sp-cc' style='--spc:"+c+"'>"
+        +spTile(sp,"lg",true)
+        +"<span class='sp-cc-tx'><b>"+escA(sp.nombre)+"</b>"+(sp.tagline?"<i>"+escA(sp.tagline)+"</i>":"")+"</span>"
+        +(u?"<span class='sp-cc-go'>VER ↗</span>":"")
+        +"</"+(u?"a":"div")+">";
+    });
+    h+="</div>";
+    if(l.length>1)h+="<div class='sp-dots'>"+l.map(function(_,i){return "<i"+(i===0?" class='sp-on'":"")+"></i>";}).join("")+"</div>";
+    return h+"</div>";
+  }
+  // Tab donde más tiempo pasa este dispositivo (arranca en Pedir)
+  window.spTabTop=function(){
+    var d={};try{d=JSON.parse(localStorage.getItem(DWELL)||"{}");}catch(e){}
+    var top="pedir",max=0;
+    Object.keys(d).forEach(function(t){if(TABS.indexOf(t)!==-1&&d[t]>max){max=d[t];top=t;}});
+    return top;
+  };
+  var _top=null;
+  window.renderSponsorsTodos=function(){
+    var l=lista();
+    var old=document.getElementById("cafe-sponsors");if(old)old.style.display="none";
+    _top=spTabTop();
+    TABS.forEach(function(t){
+      var v=document.getElementById("v-"+t);if(!v)return;
+      var slot=document.getElementById("sp-slot-"+t);
+      if(!slot){slot=document.createElement("div");slot.id="sp-slot-"+t;slot.className="sp-slot";v.appendChild(slot);}
+      if(!l.length){slot.innerHTML="";return;}
+      if(t===_top)slot.innerHTML=carrusel();
+      else if(t==="resumen")slot.innerHTML=""; // en Mesa van dentro de la tarjeta en vivo
+      else slot.innerHTML=spTilesHtml(6,"fila");
+    });
+    if(typeof window.renderMesaLiveExt==="function")window.renderMesaLiveExt();
+    spArrancarCarrusel();
+  };
+  // Autoplay del carrusel: avanza cada 4.5s, se frena si el usuario lo toca
+  var _carT=null,_tocado=0;
+  function spArrancarCarrusel(){
+    if(_carT)clearInterval(_carT);
+    document.querySelectorAll(".sp-car").forEach(function(car){
+      if(car._spInit)return;car._spInit=1;
+      ["pointerdown","wheel","touchstart"].forEach(function(ev){car.addEventListener(ev,function(){_tocado=Date.now();},{passive:true});});
+      car.addEventListener("scroll",function(){
+        var i=Math.round(car.scrollLeft/(car.firstElementChild?car.firstElementChild.offsetWidth+10:1));
+        var dots=car.parentNode.querySelectorAll(".sp-dots i");
+        dots.forEach(function(d,k){d.classList.toggle("sp-on",k===i);});
+      },{passive:true});
+    });
+    _carT=setInterval(function(){
+      if(document.hidden||Date.now()-_tocado<8000)return;
+      if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+      document.querySelectorAll(".sp-car").forEach(function(car){
+        if(!car.offsetParent)return;
+        var w=car.firstElementChild?car.firstElementChild.offsetWidth+10:car.clientWidth;
+        var fin=car.scrollLeft+car.clientWidth>=car.scrollWidth-4;
+        car.scrollTo({left:fin?0:car.scrollLeft+w,behavior:"smooth"});
+      });
+    },4500);
+  }
+  // Medición de tiempo por tab (solo en este dispositivo)
+  setInterval(function(){
+    if(document.hidden)return;
+    var t=null;TABS.forEach(function(x){var v=document.getElementById("v-"+x);if(v&&v.style.display!=="none"&&v.offsetParent!==null)t=x;});
+    if(!t)return;
+    var d={};try{d=JSON.parse(localStorage.getItem(DWELL)||"{}");}catch(e){}
+    d[t]=(d[t]||0)+5;
+    try{localStorage.setItem(DWELL,JSON.stringify(d));}catch(e){}
+    if(spTabTop()!==_top&&_top!==null)renderSponsorsTodos();
+  },5000);
+  // Splash: logos debajo de "Cargando..."
+  window.spSplash=function(){
+    var el=document.getElementById("splash-sponsors");if(!el)return;
+    var l=lista();if(!l.length){el.innerHTML="";return;}
+    el.innerHTML="<div class='sp-lbl'>CON EL APOYO DE</div><div class='sp-tiles-in'>"
+      +l.slice(0,6).map(function(sp,i){return spTile(sp,"sm' style='animation-delay:"+(0.35+i*0.08)+"s");}).join("")+"</div>";
+  };
+})();
+</script>
 <div id="splash-screen" style="position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.5s ease">
   <img src="icon-transparent.png" style="width:150px;height:150px;object-fit:contain;animation:splashPulse 1.4s ease-in-out infinite;filter:drop-shadow(0 0 28px rgba(100,174,220,0.7));margin-bottom:28px">
   <div style="font-family:'Playfair Display',serif;font-size:0.75rem;color:var(--mut);letter-spacing:0.18em;text-transform:uppercase;animation:splashFadeIn 0.6s ease 0.2s both">Cargando...</div>
+  <div id="splash-sponsors" class="sp-splash"></div>
+  <script>spSplash();</script>
 </div>
 <header>
   <div class="htop">
@@ -10641,7 +10806,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.12.0";
+  var APP_VERSION="10.13.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
@@ -10852,6 +11017,7 @@ window.modificarPedido=function(){
 // ── SUPABASE conexión con App Asado ──────────────────────────────────────────
 window._sb=null;window._sbSponsors=[];window._sbVotaciones=[];window._sbEvento=null;
 window.addEventListener("load",function(){
+  try{if(window.renderSponsorsTodos)renderSponsorsTodos();}catch(e){}
   try{
     if(window.supabase&&window.supabase.createClient){
       window._sb=window.supabase.createClient("https://tppffkngfncybwkmmbjc.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwcGZma25nZm5jeWJ3a21tYmpjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUyMjIyMTIsImV4cCI6MjA5MDc5ODIxMn0.8yBlL6vDqIuKGlcbuPW_emziMg88ZknFqargEXIdlU0");
@@ -10861,6 +11027,8 @@ window.addEventListener("load",function(){
         window._sb.from("events").select("*").eq("archived",false).order("created_at",{ascending:false}).limit(1)
       ]).then(function(res){
         window._sbSponsors=(res[0].data)||[];
+        if(window.spGuardarCache)spGuardarCache(window._sbSponsors);
+        if(window.spSplash)spSplash();
         window._sbVotaciones=(res[1].data)||[];
         window._sbEvento=(res[2].data&&res[2].data[0])||null;
         if(window.renderSponsorsCafe)window.renderSponsorsCafe();
