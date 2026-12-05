@@ -161,7 +161,7 @@
     await set(ref(db,"config/notif/"+key),{msg:msg,tipo:tipo||"info",ts:Date.now()});
   }
 
-  const rP=ref(db,"pedido/pagos"),rB=ref(db,"pedido/totalBar");
+  const rP=ref(db,"pedido/pagos"),rB=ref(db,"pedido/totalBar"),rTicket=ref(db,"pedido/ticketFoto");
   const rG=ref(db,"config/galanes"),rR=ref(db,"reserva"),rH=ref(db,"historial");
   const rA=ref(db,"config/accesos"),rCump=ref(db,"config/cumples"),rPend=ref(db,"config/pendientes"),rPres=ref(db,"pedido/presentes");
   // Saludos de cumple: config/saludos/{nombre_mes_dia}/{quien} = {de,texto,ts}
@@ -372,6 +372,7 @@
     }
 
     suscribirNotif();
+    onValue(rTicket,function(s){try{window._ticketFoto=s.exists()?s.val():null;renderMesa();renderTicketZona();}catch(e){console.error("rTicket",e);}});
     onValue(rB,function(s){try{totalBar=s.exists()?s.val():0;renderMesa();if(typeof calcularSaldoMP==="function")calcularSaldoMP();}catch(e){console.error("rB",e);}});
     onValue(rT,function(s){timerD=s.exists()?s.val():null;renderTimer();});
     onValue(rR,function(s){try{reservas=s.exists()?s.val():{};renderReserva();renderMesa();renderLista();if(document.getElementById("v-stats")&&document.getElementById("v-stats").style.display!=="none")renderStats();}catch(e){console.error("rR",e);}});
@@ -1111,8 +1112,90 @@
       showToast("⚠ No se pudo sincronizar, revisá la conexión");
     }
   };
-  window.openTotalBar=function(){document.getElementById("total-bar-input").value=totalBar>0?totalBar:"";openModal("mtotalbar");};
-  window.saveTotalBar=async function(){var val=parseFloat(document.getElementById("total-bar-input").value)||0;await set(rB,val);closeModal("mtotalbar");};
+  // ── TOTAL DEL BAR + FOTO DEL TICKET ──
+  // La foto se comprime en el celu (≈1280px, JPEG) y se guarda en pedido/ticketFoto
+  var _ticketPend=undefined; // undefined = sin cambios · null = quitar · objeto = nueva foto
+  window.openTotalBar=function(){
+    _ticketPend=undefined;
+    document.getElementById("total-bar-input").value=totalBar>0?totalBar:"";
+    renderTicketZona();openModal("mtotalbar");
+  };
+  function ticketActual(){return _ticketPend===undefined?window._ticketFoto:_ticketPend;}
+  function renderTicketZona(){
+    var z=document.getElementById("ticket-zona");if(!z)return;
+    var t=ticketActual();
+    if(t&&t.img){
+      var cuando=t.ts?new Date(t.ts).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}):"";
+      z.innerHTML="<div class='tk-foto'><img src='"+t.img+"' alt='Foto del ticket' onclick='verTicket()'>"
+        +"<div class='tk-meta'><b>📸 Ticket cargado</b><span>"+(cuando?"a las "+cuando:"")+(t.por?" · "+esc(t.por):"")+(_ticketPend?" · sin guardar":"")+"</span>"
+        +"<div class='tk-btns'><button onclick='verTicket()'>Ver</button><button onclick=\"document.getElementById('ticket-file').click()\">Cambiar</button><button class='q' onclick='quitarTicket()'>Quitar</button></div></div></div>";
+    }else{
+      z.innerHTML="<button class='tk-add' onclick=\"document.getElementById('ticket-file').click()\"><span>📸</span><b>Sacar foto del ticket</b><i>Queda como respaldo para la cuenta</i></button>";
+    }
+  }
+  window.renderTicketZona=renderTicketZona;
+  window.quitarTicket=function(){_ticketPend=null;renderTicketZona();};
+  function comprimirFoto(file){
+    return new Promise(function(res,rej){
+      var fr=new FileReader();
+      fr.onerror=rej;
+      fr.onload=function(){
+        var im=new Image();
+        im.onerror=rej;
+        im.onload=function(){
+          var max=1280,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,max/Math.max(w,h));
+          var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);
+          var ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);
+          var q=0.7,url=c.toDataURL("image/jpeg",q);
+          while(url.length>420000&&q>0.35){q-=0.1;url=c.toDataURL("image/jpeg",q);}
+          res(url);
+        };
+        im.src=fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  window.ticketElegido=async function(inp){
+    var f=inp.files&&inp.files[0];inp.value="";if(!f)return;
+    var z=document.getElementById("ticket-zona");if(z)z.innerHTML="<div class='tk-add'><span>⏳</span><b>Procesando foto…</b></div>";
+    try{
+      var img=await comprimirFoto(f);
+      _ticketPend={img:img,ts:Date.now(),por:me||""};
+      renderTicketZona();
+      var i=document.getElementById("total-bar-input");if(i&&!i.value)i.focus();
+    }catch(e){console.error("ticket",e);showToast("No se pudo leer la foto");renderTicketZona();}
+  };
+  window.saveTotalBar=async function(){
+    var b=document.getElementById("tb-save");if(b&&b.disabled)return;
+    var val=parseFloat(document.getElementById("total-bar-input").value)||0;
+    if(val>0&&!ticketActual()&&!await confirmar("Sin la foto no hay cómo revisar el ticket si después no cuadra.",{titulo:"¿Guardar sin foto?",icono:"📸",okTxt:"Guardar igual",cancelTxt:"Sacar foto"})){
+      var tz=document.querySelector("#ticket-zona .tk-add");if(tz){tz.classList.remove("pulse");void tz.offsetWidth;tz.classList.add("pulse");}
+      return;
+    }
+    if(b){b.disabled=true;b.textContent="Guardando…";}
+    try{
+      await set(rB,val);
+      if(_ticketPend!==undefined)await set(rTicket,_ticketPend);
+      _ticketPend=undefined;
+      closeModal("mtotalbar");
+      showToast(val>0?"✓ Total del bar guardado"+(ticketActual()?" con foto":""):"Total del bar borrado");
+    }catch(e){console.error("saveTotalBar",e);showToast("⚠ No se pudo guardar, revisá la conexión");}
+    finally{if(b){b.disabled=false;b.textContent="Guardar";}}
+  };
+  // Visor a pantalla completa (tocá para acercar)
+  window.verTicket=function(img){
+    var src=img||(ticketActual()&&ticketActual().img);if(!src)return;
+    var ov=document.createElement("div");ov.className="tk-viewer";
+    ov.innerHTML="<button class='tk-x' aria-label='Cerrar'>✕</button><div class='tk-scroll'><img src='"+src+"' alt='Ticket del bar'></div><div class='tk-hint'>Tocá la foto para acercar</div>";
+    ov.querySelector(".tk-x").onclick=function(){ov.remove();};
+    var im=ov.querySelector("img");im.onclick=function(){im.classList.toggle("zoom");};
+    document.body.appendChild(ov);
+  };
+  window.verTicketDia=function(fecha){
+    get(ref(db,"historial/"+fecha+"/ticketFoto")).then(function(s){
+      if(s.exists()&&s.val().img)verTicket(s.val().img);else showToast("Ese sábado no tiene foto del ticket");
+    });
+  };
 
   // ── CUMPLEAÑOS ────────────────────────────────────────────
   window.guardarCumple=async function(){
@@ -2142,7 +2225,7 @@
       if(pSnapC.exists()&&pSnapC.val().nombre)propinaNombre=pSnapC.val().nombre;
     }catch(e){}
     var _dirBar=0;Object.values(pagos).forEach(function(pg){_dirBar+=(pg.bar||0);});
-    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,directoBar:_dirBar,precios:precios,propina:propinaNombre});
+    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,directoBar:_dirBar,ticketFoto:window._ticketFoto||null,precios:precios,propina:propinaNombre});
 
     // ── Lo que quedó debiendo cada uno se arrastra al próximo sábado ──
     try{
@@ -2200,7 +2283,7 @@
         await set(rPropina,Object.assign({},pfVal,{historial:pfHh}));
       }
     }
-    await Promise.all([set(rO,null),set(rC,null),set(rP,null),set(rT,null),set(rB,0),set(rPres,null),set(rR,null),
+    await Promise.all([set(rO,null),set(rC,null),set(rP,null),set(rT,null),set(rB,0),set(rTicket,null),set(rPres,null),set(rR,null),
       set(ref(db,"pedido/propina"),null),set(ref(db,"config/nuevos"),null),
       set(rS,Object.assign({},mesaState,{cerradaTs:Date.now()}))]);
     // Notificar a todos los que tenían pedido hoy
@@ -2627,7 +2710,8 @@
     var d=snap.val(),by={};Object.values(d.pedidos||{}).forEach(function(o){if(!by[o.player])by[o.player]=[];by[o.player].push(o.drink);});
     var h="<div class='mh2'></div><h3>"+satLabel(fecha)+"</h3><div style='max-height:320px;overflow-y:auto;margin-top:10px'>";
     Object.keys(by).sort().forEach(function(pl){var pg=d.pagos&&d.pagos[pl]?d.pagos[pl]:{},pago=pagoTotal(pg);h+="<div class='lista-row lista-pidio' style='margin-bottom:6px'><div class='lista-av' style='background:"+col(pl)+"'>"+ini(pl)+"</div><div class='lista-info'><div class='lista-name'>"+pl+(pago>0?" <span class='pago-ok' style='font-size:0.6rem'>$"+Math.round(pago)+"</span>":"")+"</div><div class='lista-drinks'>"+by[pl].join(" · ")+"</div></div></div>";});
-    if(d.totalBar>0)h+="<div style='margin-top:8px;background:var(--hbg);border-radius:10px;padding:10px 14px;color:#f5ead6;font-size:0.82rem'>Total bar: <b>$"+Math.round(d.totalBar)+"</b> · Recaudado: <b>$"+Math.round(d.recaudado)+"</b></div>";
+    if(d.totalBar>0)h+="<div style='margin-top:8px;background:var(--hbg);border-radius:10px;padding:10px 14px;color:#f5ead6;font-size:0.82rem'>Total bar: <b>$"+Math.round(d.totalBar)+"</b> · Recaudado: <b>$"+Math.round(d.recaudado)+"</b>"
+      +(d.ticketFoto?" · <a href='#' style='color:var(--gold);font-weight:700' onclick='event.preventDefault();verTicketDia(\""+d.fecha+"\")'>🧾 ver ticket</a>":"")+"</div>";
     h+="</div><div class='ma' style='margin-top:12px'><button class='bs' style='flex:0.5' onclick='verHistorial()'>← Volver</button><button class='bs' onclick='closeModal(\"mhistorial\")'>Cerrar</button></div>";
     document.getElementById("hist-content").innerHTML=h;
   };
@@ -7203,7 +7287,10 @@
         h+="<div style='display:flex;align-items:center;justify-content:space-between;padding:4px 0'><span style='font-size:0.65rem;color:var(--mut)'>🍽️ PAGARON DIRECTO AL BAR <span style='opacity:0.8'>("+esc(quienes.join(", "))+")</span></span><span style='font-size:1rem;font-weight:800;color:var(--ink)'>$"+Math.round(sumBarD)+"</span></div>";
         if(totalBar>0)h+="<div style='display:flex;align-items:center;justify-content:space-between;padding:4px 0'><span style='font-size:0.65rem;color:var(--mut)'>LO QUE VOS LE PAGÁS AL BAR</span><span style='font-size:1rem;font-weight:800;color:var(--g2)'>$"+Math.round(Math.max(0,totalBar-sumBarD))+"</span></div>";
       }
-      if(puedeOperar())h+="<div class='pres-row' style='margin-top:6px'><span class='pres-item' style='flex:1'>🧾 Total del bar:</span><button onclick='openTotalBar()' class='bar-total-btn'>"+(totalBar>0?"$"+Math.round(totalBar):"Ingresar →")+"</button></div>";
+      if(puedeOperar())h+="<div class='pres-row' style='margin-top:6px'><span class='pres-item' style='flex:1'>🧾 Total del bar:</span><button onclick='openTotalBar()' class='bar-total-btn'>"+(totalBar>0?"$"+Math.round(totalBar):"Ingresar →")+"</button></div>"
+        +(totalBar>0?(window._ticketFoto&&window._ticketFoto.img
+          ?"<button class='tk-chip' onclick='verTicket()'>🧾 Ver foto del ticket</button>"
+          :"<button class='tk-chip warn' onclick='openTotalBar()'>📸 Falta la foto del ticket</button>"):"");
       if(totalBar>0)h+="<div class='pres-dif' style='color:"+difColor+"'>"+difStr+"</div>";
       h+=faltan>0?"<div class='pres-falta'>⚠️ "+faltan+" sin pagar</div>":"<div class='pres-ok'>✓ Todos pagaron</div>";
       pb.innerHTML=h;pb.style.display="block";
@@ -10040,6 +10127,33 @@ button.pay-ck:active{transform:scale(0.88);}
 .sp-dots i.sp-on{width:16px;border-radius:3px;background:var(--gold);}
 .gp-nota{font-size:var(--fs-micro);color:var(--mut);background:var(--sur2);border:1px dashed var(--b2);border-radius:var(--r-md);padding:8px 10px;margin:-4px 0 10px;line-height:1.4;text-transform:none;letter-spacing:0;}
 .gp-opt{min-width:0;}
+/* ══ Foto del ticket ══ */
+.tk-add{width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px;margin:4px 0 12px;border-radius:var(--r-lg);
+  border:1.5px dashed color-mix(in srgb,var(--gold) 50%,transparent);background:color-mix(in srgb,var(--gold) 7%,var(--sur2));cursor:pointer;
+  font-family:var(--font-body);color:var(--ink);text-transform:none;letter-spacing:0;box-sizing:border-box;}
+.tk-add span{font-size:26px;line-height:1;}
+#mtotalbar #total-bar-input{width:100%;box-sizing:border-box;}
+.tk-add.pulse{animation:tkPulse 0.9s ease 2;}
+@keyframes tkPulse{50%{transform:scale(1.03);box-shadow:0 0 0 6px color-mix(in srgb,var(--gold) 25%,transparent);}}
+.tk-add b{font-size:var(--fs-label);font-weight:800;}
+.tk-add i{font-style:normal;font-size:var(--fs-micro);color:var(--mut);}
+.tk-foto{display:flex;gap:12px;align-items:center;margin:4px 0 12px;padding:8px;border-radius:var(--r-lg);background:var(--sur2);border:1px solid var(--brd);text-align:left;}
+.tk-foto img{width:72px;height:96px;object-fit:cover;border-radius:10px;flex-shrink:0;cursor:zoom-in;background:#fff;}
+.tk-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-transform:none;letter-spacing:0;}
+.tk-meta b{font-size:var(--fs-label);color:var(--t-ok);}
+.tk-meta span{font-size:var(--fs-micro);color:var(--mut);}
+.tk-btns{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;}
+.tk-btns button{height:30px;padding:0 11px;border-radius:var(--r-full);border:1px solid var(--b2);background:var(--card);color:var(--ink);font-family:var(--font-body);font-size:12px;font-weight:700;cursor:pointer;}
+.tk-btns button.q{color:var(--t-bad);}
+.tk-chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;margin-top:6px;border-radius:var(--r-full);border:1px solid var(--brd);
+  background:var(--sur2);color:var(--g2);font-family:var(--font-body);font-size:12px;font-weight:700;cursor:pointer;}
+.tk-chip.warn{color:var(--t-warn);border-color:color-mix(in srgb,var(--t-warn) 40%,transparent);background:color-mix(in srgb,var(--t-warn) 8%,transparent);}
+.tk-viewer{position:fixed;inset:0;z-index:100004;background:rgba(2,6,23,0.94);display:flex;flex-direction:column;animation:stIn var(--d-normal) var(--e-out);}
+.tk-x{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:none;background:rgba(255,255,255,0.12);color:#fff;font-size:20px;z-index:2;cursor:pointer;}
+.tk-scroll{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:64px 12px 12px;}
+.tk-scroll img{max-width:100%;height:auto;border-radius:8px;cursor:zoom-in;}
+.tk-scroll img.zoom{max-width:none;width:200%;cursor:zoom-out;}
+.tk-hint{text-align:center;color:rgba(255,255,255,0.6);font-size:12px;padding:10px 0 max(14px,env(safe-area-inset-bottom));}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -10646,9 +10760,11 @@ button.pay-ck:active{transform:scale(0.88);}
   </div>
 </div>
 <div class="modal-overlay mc" id="mtotalbar" onclick="if(event.target===this)closeModal('mtotalbar')">
-  <div class="modal"><h3>🧾 Total del bar</h3><p class="msub">Monto que informa el bar</p>
-    <input type="number" id="total-bar-input" placeholder="Monto total ($)" min="0" step="100" style="font-size:1.2rem;text-align:center;padding:14px">
-    <div class="ma"><button class="bs" onclick="closeModal('mtotalbar')">Cancelar</button><button class="bp" onclick="saveTotalBar()">Guardar</button></div>
+  <div class="modal"><h3>🧾 Total del bar</h3><p class="msub">Monto del ticket · sacale foto así queda el respaldo</p>
+    <div id="ticket-zona"></div>
+    <input type="file" id="ticket-file" accept="image/*" capture="environment" style="display:none" onchange="ticketElegido(this)">
+    <input type="number" id="total-bar-input" placeholder="Monto total ($)" min="0" step="100" inputmode="numeric" style="font-size:1.2rem;text-align:center;padding:14px">
+    <div class="ma"><button class="bs" onclick="closeModal('mtotalbar')">Cancelar</button><button class="bp" id="tb-save" onclick="saveTotalBar()">Guardar</button></div>
   </div>
 </div>
 <div class="modal-overlay mc" id="mgalan" onclick="if(event.target===this)closeModal('mgalan')">
@@ -10836,7 +10952,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.14.0";
+  var APP_VERSION="10.15.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
