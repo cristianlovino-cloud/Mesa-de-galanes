@@ -885,7 +885,7 @@
           +"<div style='flex:1;min-width:0'>"
           +"<div style='font-size:0.58rem;font-weight:700;color:var(--t-ok);letter-spacing:0.12em;text-transform:uppercase'>✓ Pedido enviado</div>"
           +"<div style='font-size:0.88rem;font-weight:700;color:var(--ink);margin-top:3px;white-space:normal;word-break:break-word;line-height:1.3'>"+misPed[0].drink+"</div>"
-          +(horaStr?"<div style='font-size:0.58rem;color:var(--mut);margin-top:2px;font-family:\"JetBrains Mono\",monospace'>"+fechaStr+" · "+horaStr+"</div>":"")
+          +(horaStr?"<div style='font-size:0.58rem;color:var(--mut);margin-top:2px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>"+fechaStr+" · "+horaStr+"</div>":"")
           +"</div>"
           +"</div>"
           +"<div style='display:flex;gap:7px;margin-top:11px'>"
@@ -923,7 +923,7 @@
           pills+="<div style='background:color-mix(in srgb,var(--grn) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--grn) 30%,transparent);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px'>"
             +"<span style='font-size:1.4rem'>💰</span>"
             +"<div><div style='font-size:0.68rem;font-weight:700;color:var(--t-ok);letter-spacing:0.06em'>PAGASTE</div>"
-            +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.3rem;color:var(--t-ok);line-height:1.1'>$"+Math.round(pagado)+"</div></div>"
+            +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.3rem;color:var(--t-ok);line-height:1.1'>$"+Math.round(pagado)+"</div></div>"
             +"</div>";
         }
       }
@@ -1362,7 +1362,7 @@
     ov.innerHTML="<div class='modal' style='max-width:360px;max-height:84vh;overflow-y:auto;box-sizing:border-box'>"
       +"<div style='display:flex;align-items:center;gap:9px;margin-bottom:12px'>"
       +"<span style='font-size:1.3rem'>\uD83D\uDD14</span>"
-      +"<span style='flex:1;font-family:\"Bebas Neue\",sans-serif;font-size:1.25rem;color:var(--ink);letter-spacing:0.05em'>AVISOS</span>"
+      +"<span style='flex:1;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.25rem;color:var(--ink);letter-spacing:0.05em'>AVISOS</span>"
       +"<button onclick='cerrarAvisos()' style='background:var(--sur2);border:1.5px solid var(--brd);border-radius:10px;width:32px;height:32px;color:var(--mut);font-size:0.9rem;cursor:pointer'>\u2715</button>"
       +"</div>"+cuerpo+"</div>";
     ov.onclick=function(e){if(e.target===ov)cerrarAvisos();};
@@ -1415,7 +1415,7 @@
     var ov=document.createElement("div");
     ov.id="saludar-ov";ov.className="modal-overlay mc";ov.style.zIndex="100003";
     ov.innerHTML="<div class='modal' style='max-width:340px;box-sizing:border-box'>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>\uD83C\uDF89 SALUDAR A "+esc(nombre.toUpperCase())+"</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>\uD83C\uDF89 SALUDAR A "+esc(nombre.toUpperCase())+"</div>"
 
       // Si ya saludo: lo que mando, y de ahi sale o lo cambia
       +(previo
@@ -1511,7 +1511,7 @@
     var ov=document.createElement("div");
     ov.className="modal-overlay mc";ov.style.zIndex="100001";
     ov.innerHTML="<div class='modal' style='max-width:340px;max-height:82vh;overflow-y:auto;box-sizing:border-box'>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>\uD83C\uDF82 SALUDOS PARA "+esc(nombre.toUpperCase())+"</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>\uD83C\uDF82 SALUDOS PARA "+esc(nombre.toUpperCase())+"</div>"
       +"<div style='font-size:0.62rem;color:var(--mut);margin-bottom:10px'>"+lista.length+" saludo"+(lista.length===1?"":"s")+"</div>"
       +cuerpo
       +"<div style='display:flex;gap:8px;margin-top:14px'>"
@@ -1756,7 +1756,7 @@
         :"<div style='font-size:2rem;flex-shrink:0'>"+emoji+"</div>";
       return "<div"+abre+" style='cursor:"+(nombre?"pointer":"default")+";display:flex;align-items:center;gap:14px;padding:14px 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 15%,transparent),color-mix(in srgb,var(--t-warn) 10%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 40%,transparent);border-radius:16px"+ea+"'>"        +ico
         +"<div style='flex:1'>"
-        +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.1rem;letter-spacing:0.06em;color:var(--g2);line-height:1.1'>"+titulo+"</div>"
+        +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.1rem;letter-spacing:0.06em;color:var(--g2);line-height:1.1'>"+titulo+"</div>"
         +"<div style='font-size:0.7rem;color:var(--ink);margin-top:3px;letter-spacing:0.04em'>"+subtitulo+(nombre?" <span style='color:var(--g2);font-weight:700'>· Ver story ›</span>":"")+"</div>"
         +(botones||"")
         +"</div></div>";
@@ -2170,7 +2170,7 @@
     var h="<div class='res-pending-title'>🔔 Nuevos (no registrados)</div>";
     keys.forEach(function(n){
       h+="<div class='res-pending-item'>";
-      h+="<span style='background:#666;display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;font-size:0.75rem;color:white;font-family:Bebas Neue,sans-serif'>"+n.slice(0,2).toUpperCase()+"</span>";
+      h+="<span style='background:#666;display:inline-flex;width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;font-size:0.75rem;color:white;font-family:Titillium Web,sans-serif;font-weight:700;text-transform:uppercase'>"+n.slice(0,2).toUpperCase()+"</span>";
       h+=" <b>"+n+"</b> quiere unirse";
       h+=" <button class='lista-add-btn' style='padding:4px 10px;font-size:0.72rem' data-name='"+n+"' onclick='aceptarPendiente(this)'>✓ Aceptar</button>";
       h+=" <button class='lista-add-btn' style='background:var(--red);padding:4px 10px;font-size:0.72rem' data-name='"+n+"' onclick='rechazarPendiente(this)'>✗ Rechazar</button>";
@@ -2498,7 +2498,7 @@
       +"<div style='text-align:center;padding:12px 0'>"
       +"<div style='font-size:3rem;margin-bottom:6px'>"+(esYo?"😬":"🎲")+"</div>"
       +"<div style='font-size:0.6rem;color:var(--mut);letter-spacing:0.1em;margin-bottom:8px'>PROPINA DE HOY</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:2.6rem;color:"+(esYo?"var(--t-bad)":"var(--g2)")+";letter-spacing:0.06em;line-height:1'>"+nombre.toUpperCase()+"</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2.6rem;color:"+(esYo?"var(--t-bad)":"var(--g2)")+";letter-spacing:0.06em;line-height:1'>"+nombre.toUpperCase()+"</div>"
       +(esYo?"<div style='margin-top:8px;font-size:0.78rem;color:var(--t-bad);font-weight:600'>Te toco! Hoy pones la propina 😅</div>":"")
       +(totalStr?"<div style='margin-top:10px;font-size:0.62rem;color:var(--mut)'>Total mesa: <b style='color:var(--ink);font-size:0.85rem'>"+totalStr+"</b></div>":"")
       +"<div style='font-size:0.6rem;color:var(--mut);margin-top:6px'>Quedan <b style='color:var(--ink)'>"+restantes+"</b> en la ronda</div>"
@@ -2578,7 +2578,7 @@
     ov.innerHTML="<div class='modal' style='max-width:340px;max-height:84vh;overflow-y:auto;box-sizing:border-box'>"
       +"<div style='text-align:center;margin-bottom:13px'>"
       +"<div style='font-size:2rem;line-height:1;margin-bottom:6px'>🎲</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>AGREGAR AL HISTORIAL</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>AGREGAR AL HISTORIAL</div>"
       +"<div style='font-size:0.64rem;color:var(--mut);margin-top:4px'>¿Quién pagó esa propina?</div></div>"
       +"<label style='display:block;font-size:0.6rem;color:var(--mut);letter-spacing:0.07em;margin-bottom:5px'>FECHA</label>"
       +"<input id='prop-fecha' type='date' class='inp' style='width:100%;margin-bottom:12px'>"
@@ -3035,10 +3035,10 @@
     var filas=movs.map(function(m){
       var debe=m.saldo>0;
       return "<div style='display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
-        +"<span style='font-family:\"JetBrains Mono\",monospace;font-size:0.62rem;color:var(--mut);flex-shrink:0;width:42px'>"+esc(m.fecha)+"</span>"
+        +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.62rem;color:var(--mut);flex-shrink:0;width:42px'>"+esc(m.fecha)+"</span>"
         +"<span style='flex:1;min-width:0;font-size:0.65rem;color:var(--mut);line-height:1.4'>"
         +"pidio "+fmt$(m.consumo)+"<br>pago "+fmt$(m.pagado)+"</span>"
-        +"<b style='font-family:\"Bebas Neue\",sans-serif;font-size:1.05rem;letter-spacing:0.03em;flex-shrink:0;"
+        +"<b style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.05rem;letter-spacing:0.03em;flex-shrink:0;"
         +"color:"+(debe?"#ea580c":"var(--grn)")+"'>"+(debe?"":"+")+fmt$(Math.abs(m.saldo))+"</b>"
         +"</div>";
     }).join("");
@@ -3046,9 +3046,9 @@
     // No es un ajuste: es saldo real sin desglose, y se dice asi.
     if(Math.abs(ajuste)>=1){
       filas="<div style='display:flex;align-items:baseline;gap:8px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
-        +"<span style='font-family:\"JetBrains Mono\",monospace;font-size:0.62rem;color:var(--mut);flex-shrink:0;width:42px'>antes</span>"
+        +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.62rem;color:var(--mut);flex-shrink:0;width:42px'>antes</span>"
         +"<span style='flex:1;font-size:0.65rem;color:var(--mut);line-height:1.4'>arrastre anterior<br><span style='opacity:0.75'>sin detalle por sabado</span></span>"
-        +"<b style='font-family:\"Bebas Neue\",sans-serif;font-size:1.05rem;flex-shrink:0;color:"+(ajuste>0?"#ea580c":"var(--grn)")+"'>"
+        +"<b style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.05rem;flex-shrink:0;color:"+(ajuste>0?"#ea580c":"var(--grn)")+"'>"
         +(ajuste>0?"":"+")+fmt$(Math.abs(ajuste))+"</b></div>"+filas;
     }
     if(!filas)filas="<div style='font-size:0.68rem;color:var(--mut);padding:10px 0'>Todavia no hay saldo registrado.</div>";
@@ -3057,12 +3057,12 @@
     var ov=document.createElement("div");
     ov.className="modal-overlay mc";ov.style.zIndex="100001";
     ov.innerHTML="<div class='modal' style='max-width:340px;max-height:82vh;overflow-y:auto;box-sizing:border-box'>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.15rem;color:var(--ink);letter-spacing:0.04em'>DE DONDE SALE</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.04em'>DE DONDE SALE</div>"
       +"<div style='font-size:0.68rem;color:var(--mut);margin-bottom:14px'>"+esc(nombre)+"</div>"
       +filas
       +"<div style='display:flex;align-items:baseline;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:2px solid var(--brd)'>"
       +"<span style='font-size:0.68rem;font-weight:800;color:var(--ink)'>"+(debeTot?"Debe":"A favor")+"</span>"
-      +"<b style='font-family:\"Bebas Neue\",sans-serif;font-size:1.5rem;letter-spacing:0.03em;color:"+(debeTot?"#ea580c":"var(--grn)")+"'>"
+      +"<b style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.5rem;letter-spacing:0.03em;color:"+(debeTot?"#ea580c":"var(--grn)")+"'>"
       +fmt$(Math.abs(total))+"</b></div>"
       +"<div style='font-size:0.56rem;color:var(--mut);margin-top:8px;line-height:1.45'>Cada renglon es un sabado, con los precios de ese dia. Cambiar precios hoy no toca lo de atras.</div>"
       +"<button onclick=\"this.closest('.modal-overlay').remove()\" style='width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--mut);font-size:0.76rem;font-weight:700;cursor:pointer'>Cerrar</button>"
@@ -3135,7 +3135,7 @@
         return "<div style='padding:9px 0;border-bottom:1px solid var(--brd)'>"
           +"<div style='display:flex;align-items:baseline;gap:8px'>"
           +"<span style='flex:1;font-size:0.72rem;font-weight:700;color:var(--ink)'>"+esc(pl)+"</span>"
-          +"<b style='font-family:\"Bebas Neue\",sans-serif;font-size:1.05rem;color:"+(sal>0?"#ea580c":"var(--grn)")+"'>"
+          +"<b style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.05rem;color:"+(sal>0?"#ea580c":"var(--grn)")+"'>"
           +(sal>0?"":"+")+fmt$(Math.abs(sal))+"</b></div>"
           +"<div style='font-size:0.62rem;color:var(--mut);line-height:1.5;margin-top:3px'>"+det
           +"<br>pago "+fmt$(pagado)+"</div></div>";
@@ -3143,7 +3143,7 @@
       var ov2=document.createElement("div");
       ov2.className="modal-overlay mc";ov2.style.zIndex="100001";
       ov2.innerHTML="<div class='modal' style='max-width:340px;max-height:82vh;overflow-y:auto;box-sizing:border-box'>"
-        +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.15rem;color:var(--ink);letter-spacing:0.04em'>SIN CAMBIOS</div>"
+        +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.04em'>SIN CAMBIOS</div>"
         +"<div style='font-size:0.64rem;color:var(--mut);margin-bottom:12px;line-height:1.45'>Con los precios que hay <b>ahora</b> en la lista, el "
         +fCorta+" da lo mismo que ya estaba guardado. Si algun precio de abajo esta mal, corregilo en Precios y volve a recalcular.</div>"
         +fl
@@ -3220,7 +3220,7 @@
 
     var h="<div style='display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px'>"
       +"<span style='font-size:0.58rem;font-weight:800;color:#ea580c;letter-spacing:0.09em'>⏳ VIENE DE ANTES</span>"
-      +(totalDeben>0?"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:1.1rem;color:#ea580c'>"+fmt$(totalDeben)+"</span>":"")
+      +(totalDeben>0?"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.1rem;color:#ea580c'>"+fmt$(totalDeben)+"</span>":"")
       +"</div>";
     h+=items.map(function(d){
       var debe=d.monto>0;
@@ -3229,7 +3229,7 @@
         +"<div style='flex:1;min-width:0'>"
         +"<div style='font-size:0.74rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(d.nombre)+"</div>"
         +"<div style='font-size:0.58rem;color:var(--mut)'>desde el "+esc(d.desde||"?")+" \u00b7 <span style='color:var(--gold);font-weight:700'>ver detalle</span></div></div>"
-        +"<span onclick='verDetalleDeuda(\""+esc(d.nombre).replace(/"/g,"")+"\")' style='cursor:pointer;font-family:\"Bebas Neue\",sans-serif;font-size:1.05rem;color:"+(debe?"#ea580c":"var(--grn)")+";flex-shrink:0'>"
+        +"<span onclick='verDetalleDeuda(\""+esc(d.nombre).replace(/"/g,"")+"\")' style='cursor:pointer;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.05rem;color:"+(debe?"#ea580c":"var(--grn)")+";flex-shrink:0'>"
         +(debe?"":"+")+fmt$(Math.abs(d.monto))+"</span>"
         +(puedeOperar()?"<button onclick='saldarDeuda(\""+d.key+"\")' style='flex-shrink:0;background:color-mix(in srgb,var(--grn) 12%,transparent);border:1.5px solid color-mix(in srgb,var(--grn) 35%,transparent);border-radius:9px;padding:6px 9px;color:var(--grn);font-size:0.62rem;font-weight:800;cursor:pointer'>✓</button>":"")
         +"</div>";
@@ -3489,7 +3489,7 @@
         +"<span style='position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:0.72rem;color:var(--mut);pointer-events:none'>$</span>"
         +"<input type='number' inputmode='numeric' "+attrs+" placeholder='0' min='0' step='100' value='"+(val||"")+"' "
         +"style='width:100%;box-sizing:border-box;background:var(--sur2);border:1px solid "+(destacado?"var(--gold)":"var(--brd)")+";border-radius:9px;"
-        +"padding:8px 10px 8px 21px;font-family:\"Bebas Neue\",sans-serif;font-size:1rem;color:"+(destacado?"var(--gold)":"var(--ink)")+";"
+        +"padding:8px 10px 8px 21px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:"+(destacado?"var(--gold)":"var(--ink)")+";"
         +"text-align:right;outline:none;letter-spacing:0.03em'></div>";
     }
 
@@ -3513,7 +3513,7 @@
         +"<span style='position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:0.72rem;color:var(--mut);pointer-events:none'>$</span>"
         +"<input type='number' inputmode='numeric' data-linea='"+x.key+"' placeholder='0' min='0' step='100' value='"+(x.precio||"")+"' "
         +"style='width:100%;box-sizing:border-box;background:var(--sur2);border:1px solid "+(cargado?"var(--brd)":"#fb923c")+";border-radius:9px;"
-        +"padding:8px 10px 8px 21px;font-family:\"Bebas Neue\",sans-serif;font-size:1rem;color:var(--ink);"
+        +"padding:8px 10px 8px 21px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:var(--ink);"
         +"text-align:right;outline:none;letter-spacing:0.03em'></div>"
         +"</div>";
     }
@@ -3618,7 +3618,7 @@
     var ov=document.createElement("div");
     ov.className="modal-overlay mc";ov.style.zIndex="100001";
     ov.innerHTML="<div class='modal' style='max-width:340px;max-height:82vh;overflow-y:auto;box-sizing:border-box'>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.1rem;color:var(--ink);letter-spacing:0.04em;margin-bottom:4px'>\uD83D\uDD0E LA LISTA GUARDADA</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.1rem;color:var(--ink);letter-spacing:0.04em;margin-bottom:4px'>\uD83D\uDD0E LA LISTA GUARDADA</div>"
       +"<div style='font-size:0.6rem;color:var(--mut);margin-bottom:12px'>Leido de Firebase ahora mismo \u00b7 "+ks.length+" renglones</div>"
       +"<div style='font-size:0.66rem;line-height:1.5'>"+txt+"</div>"
       +"<button onclick=\"this.closest('.modal-overlay').remove()\" style='width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--mut);font-size:0.76rem;font-weight:700;cursor:pointer'>Cerrar</button>"
@@ -4070,10 +4070,10 @@
     var html="<div style='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px'>";
     html+="<div style='text-align:center;background:var(--sur2);border-radius:10px;padding:9px'>"
       +"<div style='font-size:0.52rem;color:var(--mut);margin-bottom:2px'>SALDO INICIO</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1rem;color:var(--ink)'>$"+Math.round(inicio).toLocaleString("es-AR")+"</div></div>";
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:var(--ink)'>$"+Math.round(inicio).toLocaleString("es-AR")+"</div></div>";
     html+="<div style='text-align:center;background:color-mix(in srgb,var(--grn) 8%,transparent);border-radius:10px;padding:9px'>"
       +"<div style='font-size:0.52rem;color:var(--mut);margin-bottom:2px'>TE TRANSFIRIERON</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1rem;color:var(--grn)'>+$"+Math.round(transfersOtros).toLocaleString("es-AR")+"</div></div>";
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:var(--grn)'>+$"+Math.round(transfersOtros).toLocaleString("es-AR")+"</div></div>";
     html+="</div>";
 
     // Salida del bar
@@ -4081,7 +4081,7 @@
       +"<label style='display:flex;align-items:center;gap:8px;cursor:pointer'>"
       +"<input type='checkbox' id='mp-pague-bar' "+(pagueBarConMP?"checked":"")+" onchange='calcularSaldoMP()' style='width:16px;height:16px;accent-color:var(--gold)'>"
       +"<span style='flex:1;font-size:0.66rem;color:var(--ink)'>Ya pagué el bar</span>"
-      +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;color:"+(pagueBarConMP?"var(--t-bad)":"var(--mut)")+"'>"
+      +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;color:"+(pagueBarConMP?"var(--t-bad)":"var(--mut)")+"'>"
       +(totalBar>0?(pagueBarConMP?"−$"+Math.round(salidaBar).toLocaleString("es-AR"):"$"+Math.round(barNeto).toLocaleString("es-AR")):"sin cargar")+"</span>"
       +"</label>";
     // Desglose de cómo se cubrió el bar
@@ -4101,7 +4101,7 @@
     // Resultado esperado — destacado
     html+="<div style='margin-top:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 12%,transparent),color-mix(in srgb,var(--gold) 4%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 30%,transparent);border-radius:12px;padding:12px;text-align:center'>"
       +"<div style='font-size:0.55rem;color:var(--mut);letter-spacing:0.08em;margin-bottom:3px'>TU MP DEBERÍA TENER</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.8rem;color:var(--gold);line-height:1'>$"+Math.round(esperado).toLocaleString("es-AR")+"</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.8rem;color:var(--gold);line-height:1'>$"+Math.round(esperado).toLocaleString("es-AR")+"</div>"
       +"</div>";
 
     // Verificación contra saldo real (el input vive en el HTML estático)
@@ -4160,15 +4160,15 @@
       var on=desig.some(function(d){return normName(d)===normName(g);});
       return "<label style='display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--brd);cursor:pointer'>"
         +"<input type='checkbox' class='mozo-check' data-nombre='"+esc(g)+"' "+(on?"checked":"")+" style='width:18px;height:18px;accent-color:var(--grn)'>"
-        +"<div style='width:28px;height:28px;border-radius:50%;background:"+col(g)+";display:flex;align-items:center;justify-content:center;font-family:\"Bebas Neue\",sans-serif;font-size:0.7rem;color:#fff;flex-shrink:0'>"+ini(g)+"</div>"
+        +"<div style='width:28px;height:28px;border-radius:50%;background:"+col(g)+";display:flex;align-items:center;justify-content:center;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.7rem;color:#fff;flex-shrink:0'>"+ini(g)+"</div>"
         +"<span style='flex:1;font-size:0.78rem;color:var(--ink)'>"+esc(g)+"</span>"
         +"</label>";
     }).join("");
     m.innerHTML="<div style='background:var(--sur);border-radius:20px;padding:18px;width:100%;max-width:400px;max-height:80vh;display:flex;flex-direction:column'>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.15rem;color:var(--ink);letter-spacing:0.06em;text-align:center;margin-bottom:4px'>🏖️ ¿QUIÉN OPERA LA MESA?</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.06em;text-align:center;margin-bottom:4px'>🏖️ ¿QUIÉN OPERA LA MESA?</div>"
       +"<div style='font-size:0.62rem;color:var(--mut);text-align:center;margin-bottom:12px'>Solo los tildados van a poder cargar pedidos y marcar pagos</div>"
       +"<div style='flex:1;overflow-y:auto;background:var(--sur2);border-radius:12px;margin-bottom:12px'>"+filas+"</div>"
-      +"<button onclick='guardarMozos()' style='width:100%;background:var(--gold);color:var(--on-acc);border:none;border-radius:12px;padding:12px;font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;letter-spacing:0.06em;cursor:pointer;margin-bottom:6px'>💾 Guardar</button>"
+      +"<button onclick='guardarMozos()' style='width:100%;background:var(--gold);color:var(--on-acc);border:none;border-radius:12px;padding:12px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;letter-spacing:0.06em;cursor:pointer;margin-bottom:6px'>💾 Guardar</button>"
       +"<button onclick='cerrarMozosModal()' style='width:100%;background:var(--sur2);border:1px solid var(--brd);border-radius:10px;padding:9px;color:var(--mut);font-size:0.72rem;cursor:pointer'>Cancelar</button>"
       +"</div>";
     document.body.appendChild(m);
@@ -4333,7 +4333,7 @@
       +"<div style='position:relative;z-index:2;padding:16px 20px 12px;text-align:center'>"
       // Bandera grande
       +"<div style='font-size:5rem;line-height:1;margin-bottom:6px;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.12))'>🇦🇷</div>"
-      +"<div class='arg-texto' style='font-family:\"Bebas Neue\",sans-serif;font-size:1.8rem;"
+      +"<div class='arg-texto' style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.8rem;"
         +"letter-spacing:0.12em;color:#1a5fa8;line-height:1.1;animation:argTxt 2.5s ease-in-out infinite'>"
         +esc(texto)+"</div>"
       +"<div style='font-size:0.6rem;color:#74ACDF;margin-top:4px;letter-spacing:0.06em;animation:argSub 2s ease-in-out infinite'>"+tapHint+"</div>"
@@ -4405,7 +4405,7 @@
       +"display:flex;align-items:flex-end;justify-content:center;padding:16px";
     modal.innerHTML="<div style='background:var(--sur);border-radius:20px;padding:20px;width:100%;max-width:380px;"
       +"box-shadow:0 -8px 32px rgba(0,0,0,0.3)'>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.1rem;color:var(--ink);letter-spacing:0.06em;margin-bottom:16px;text-align:center'>🎵 ELEGIR MÚSICA</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.1rem;color:var(--ink);letter-spacing:0.06em;margin-bottom:16px;text-align:center'>🎵 ELEGIR MÚSICA</div>"
       // Opción 1: Grito de gol
       +"<button onclick='elegirMusicaBanner(\"gol\")' style='width:100%;background:rgba(74,222,128,0.08);border:1.5px solid rgba(74,222,128,0.3);border-radius:12px;padding:14px;margin-bottom:8px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px'>"
         +"<span style='font-size:1.6rem'>🥅</span>"
@@ -4807,7 +4807,7 @@
       ov.innerHTML="<div class='modal' style='max-width:330px;box-sizing:border-box'>"
         +"<div style='text-align:center;margin-bottom:14px'>"
         +"<div style='font-size:2.2rem;line-height:1;margin-bottom:8px'>⚠️</div>"
-        +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.15rem;color:var(--ink);letter-spacing:0.05em'>YA TENÉS UN PEDIDO</div>"
+        +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.05em'>YA TENÉS UN PEDIDO</div>"
         +"<div style='font-size:0.66rem;color:var(--mut);margin-top:5px'>"+quien+"</div></div>"
         +"<div style='background:var(--sur2);border:1.5px solid var(--brd);border-radius:12px;padding:13px;text-align:center;margin-bottom:14px'>"
         +"<div style='font-size:0.85rem;font-weight:700;color:var(--ink)'>"+esc((o.icon||"☕")+" "+(o.drink||""))+"</div>"
@@ -4869,7 +4869,7 @@
         +"border:1.5px solid var(--brd);border-radius:12px;padding:12px 14px;margin-bottom:7px;cursor:pointer;text-align:left'>"
         +"<span style='font-size:1.2rem;flex-shrink:0'>"+(x.icon||"☕")+"</span>"
         +"<span style='flex:1;min-width:0;font-size:0.8rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(x.nombre)+"</span>"
-        +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:1rem;color:"+(x.precio?"var(--gold)":"var(--mut)")+";flex-shrink:0'>"+(x.precio?fmt$(x.precio):"—")+"</span>"
+        +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:"+(x.precio?"var(--gold)":"var(--mut)")+";flex-shrink:0'>"+(x.precio?fmt$(x.precio):"—")+"</span>"
         +"</button>";
     }
     function titulo(t,sub){
@@ -4899,7 +4899,7 @@
     ov.innerHTML="<div class='modal' style='max-width:340px;max-height:84vh;overflow-y:auto;box-sizing:border-box'>"
       +"<div style='text-align:center;margin-bottom:14px'>"
       +"<div style='font-size:2rem;line-height:1;margin-bottom:6px'>➕</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>AGREGAR ALGO</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>AGREGAR ALGO</div>"
       +"<div style='font-size:0.65rem;color:var(--mut);margin-top:4px'>"+(pl!==me?("al pedido de "+esc(pl)):"a tu pedido")+"</div></div>"
       +cuerpo
       +"<button id='ac-cancel' style='width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--mut);font-size:0.76rem;font-weight:700;cursor:pointer'>Cancelar</button>"
@@ -5410,7 +5410,7 @@
       var md=miDeuda();
       if(!md){card.innerHTML="";return true;}
       card.innerHTML="<div class='surf' style='margin:16px 14px 6px;padding:16px 18px'>"
-        +"<div style='font-size:0.65rem;color:var(--mut);letter-spacing:0.1em;font-family:\"JetBrains Mono\",monospace'>TU CUENTA</div>"
+        +"<div style='font-size:0.65rem;color:var(--mut);letter-spacing:0.1em;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>TU CUENTA</div>"
         +cardDeudaHtml(md)+"</div>";
       return true;
     }
@@ -5421,14 +5421,14 @@
     misPed.forEach(function(o){deuda+=precioPedido(o);});
     if(confirmado()&&misPed.length){card.innerHTML=tarjetaPedido(misPed,deuda,pg,pagado);return;}
     var html="<div class='surf' style='margin:16px 14px 6px;padding:18px 20px'>";
-    html+="<div style='font-size:0.65rem;color:var(--mut);letter-spacing:0.1em;margin-bottom:12px;font-family:\"JetBrains Mono\",monospace'>TU CUENTA</div>";
+    html+="<div style='font-size:0.65rem;color:var(--mut);letter-spacing:0.1em;margin-bottom:12px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>TU CUENTA</div>";
     html+="<div style='display:flex;align-items:stretch;gap:12px'>";
     // Pedido
     if(misPed.length){
       html+="<div style='flex:1'>"
         +"<div style='font-size:0.6rem;color:var(--mut);letter-spacing:0.06em;margin-bottom:4px'>PEDISTE</div>"
         +"<div style='font-size:0.8rem;font-weight:600;color:var(--ink);line-height:1.3'>"+misPed[0].icon+" "+misPed[0].drink+"</div>"
-        +(deuda>0?"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1rem;color:var(--gold);margin-top:4px;letter-spacing:0.04em'>Precio: $"+Math.round(deuda)+"</div>":"")
+        +(deuda>0?"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:var(--gold);margin-top:4px;letter-spacing:0.04em'>Precio: $"+Math.round(deuda)+"</div>":"")
         +desgloseHtml(misPed)
         +cardDeudaHtml(miDeuda())
         +"</div>";
@@ -5438,7 +5438,7 @@
     if(pagado>0){
       var saldo=deuda>0?pagado-deuda:0;
       html+="<div style='font-size:0.6rem;color:var(--mut);letter-spacing:0.06em;margin-bottom:2px'>PAGASTE</div>"
-        +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:2rem;color:var(--grn);letter-spacing:0.04em;line-height:1'>$"+Math.round(pagado)+"</div>";
+        +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2rem;color:var(--grn);letter-spacing:0.04em;line-height:1'>$"+Math.round(pagado)+"</div>";
       if(deuda>0){
         if(saldo===0)html+="<div style='font-size:0.65rem;color:var(--grn);margin-top:4px'>✓ Cuadra!</div>";
         else if(saldo>0)html+="<div style='font-size:0.65rem;color:#d97706;margin-top:4px'>Sobran $"+Math.round(saldo)+"</div>";
@@ -5448,7 +5448,7 @@
     } else {
       html+="<div style='font-size:0.6rem;color:#ea580c;letter-spacing:0.06em;margin-bottom:4px'>PENDIENTE</div>";
       if(deuda>0){
-        html+="<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.8rem;color:#ea580c;letter-spacing:0.04em;line-height:1'>$"+Math.round(deuda)+"</div>"
+        html+="<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.8rem;color:#ea580c;letter-spacing:0.04em;line-height:1'>$"+Math.round(deuda)+"</div>"
           +"<div style='font-size:0.6rem;color:var(--mut);margin-top:2px'>a pagar</div>";
       } else {
         html+="<div style='font-size:0.75rem;font-weight:600;color:#ea580c'>—</div>"
@@ -5586,7 +5586,7 @@
         +"<span style='font-size:0.58rem;font-weight:800;padding:2px 8px;border-radius:100px;letter-spacing:0.05em;"
         +(r.tipo==="cash"?"background:color-mix(in srgb,var(--grn) 15%,transparent);color:var(--t-ok);border:1px solid color-mix(in srgb,var(--grn) 40%,transparent)":"background:color-mix(in srgb,var(--t-tr) 15%,transparent);color:var(--t-tr);border:1px solid color-mix(in srgb,var(--t-tr) 40%,transparent)")
         +"'>"+(r.tipo==="cash"?"💵 EFECTIVO":"📲 TRANSFER")+"</span>"
-        +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;color:var(--ink)'>$"+Math.round(r.monto).toLocaleString("es-AR")+"</span>"
+        +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;color:var(--ink)'>$"+Math.round(r.monto).toLocaleString("es-AR")+"</span>"
         +(r.nota?"<span style='font-size:0.6rem;color:var(--mut)'>· "+esc(r.nota)+"</span>":"")
         +"</div>"
         +"</div>"
@@ -5845,7 +5845,7 @@
     // ── Saldo del fondo ──
     h+="<div class='surf' style='padding:16px;margin-bottom:12px;text-align:center;border-left:3px solid var(--grn)'>"
       +"<div style='font-size:0.55rem;color:var(--mut);letter-spacing:0.1em;font-weight:800;margin-bottom:5px'>💰 FONDO ACUMULADO</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:2.4rem;color:var(--grn);line-height:1'>"+fmt$(saldo)+"</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2.4rem;color:var(--grn);line-height:1'>"+fmt$(saldo)+"</div>"
       +"<div style='display:flex;justify-content:center;gap:16px;margin-top:9px;font-size:0.62rem'>"
       +"<span style='color:var(--mut)'>↑ entró <b style='color:var(--grn)'>"+fmt$(totIn)+"</b></span>"
       +"<span style='color:var(--mut)'>↓ salió <b style='color:#ef4444'>"+fmt$(totOut)+"</b></span>"
@@ -5899,7 +5899,7 @@
         // Barra de progreso
         +"<div style='display:flex;justify-content:space-between;font-size:0.66rem;margin-bottom:5px'>"
         +"<span style='color:var(--mut)'>"+pagaron.length+" de "+deben.length+" pagaron</span>"
-        +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;color:var(--grn)'>"+fmt$(juntado)+" / "+fmt$(objetivo)+"</span>"
+        +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;color:var(--grn)'>"+fmt$(juntado)+" / "+fmt$(objetivo)+"</span>"
         +"</div>"
         +"<div style='height:8px;background:var(--sur2);border-radius:100px;overflow:hidden;margin-bottom:12px'>"
         +"<div style='height:100%;width:"+pct+"%;background:linear-gradient(90deg,var(--grn),var(--gold));border-radius:100px;transition:width .4s'></div></div>";
@@ -5970,7 +5970,7 @@
         +"<div style='font-size:0.55rem;color:var(--mut);letter-spacing:0.1em;font-weight:800;margin-bottom:10px'>⚙️ CONFIGURACIÓN</div>"
         +"<div style='display:flex;justify-content:space-between;align-items:center;padding:6px 0'>"
         +"<span style='font-size:0.7rem;color:var(--mut)'>Aporte por cumple</span>"
-        +"<button onclick='editarMontoFondo()' style='background:var(--sur2);border:1px solid var(--brd);border-radius:8px;padding:5px 11px;color:var(--gold);font-family:\"Bebas Neue\",sans-serif;font-size:0.92rem;cursor:pointer'>"+(monto?fmt$(monto):"definir")+"</button></div>"
+        +"<button onclick='editarMontoFondo()' style='background:var(--sur2);border:1px solid var(--brd);border-radius:8px;padding:5px 11px;color:var(--gold);font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.92rem;cursor:pointer'>"+(monto?fmt$(monto):"definir")+"</button></div>"
         +"<div style='display:flex;justify-content:space-between;align-items:center;padding:6px 0'>"
         +"<span style='font-size:0.7rem;color:var(--mut)'>Alias del fondo</span>"
         +"<button onclick='editarAliasFondo()' style='background:var(--sur2);border:1px solid var(--brd);border-radius:8px;padding:5px 11px;color:var(--gold);font-size:0.72rem;font-weight:700;cursor:pointer'>"+(alias?esc(alias):"definir")+"</button></div>"
@@ -5996,7 +5996,7 @@
           +"<div style='font-size:0.71rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(m.concepto||(esOut?"Retiro":"Ingreso"))+"</div>"
           +"<div style='font-size:0.58rem;color:var(--mut)'>"+fechaCorta(m.ts)+(m.por?" · "+esc(m.por):"")+"</div>"
           +"</div>"
-          +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:1rem;letter-spacing:0.03em;color:"+(esOut?"#ef4444":"var(--grn)")+"'>"+(esOut?"−":"+")+fmt$(m.monto)+"</span>"
+          +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;letter-spacing:0.03em;color:"+(esOut?"#ef4444":"var(--grn)")+"'>"+(esOut?"−":"+")+fmt$(m.monto)+"</span>"
           +(isAdmin()?"<button onclick='borrarMovimiento(\""+m.key+"\")' style='background:none;border:none;color:var(--mut);font-size:0.75rem;cursor:pointer;padding:0 2px;opacity:0.5'>✕</button>":"")
           +"</div>";
       });
@@ -6024,7 +6024,7 @@
           +"<div class='lista-av' style='width:28px;height:28px;font-size:0.62rem;background:"+col(p.cumpleanero)+"'>"+ini(p.cumpleanero)+"</div>"
           +"<div style='flex:1;min-width:0'><div style='font-size:0.7rem;font-weight:700;color:var(--ink);text-transform:uppercase'>"+esc(p.cumpleanero)+"</div>"
           +"<div style='font-size:0.58rem;color:var(--mut)'>"+esc(p.fechaCumple||"")+" · "+cant+" de "+debieron.length+" aportes · ver quiénes ▾</div></div>"
-          +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;color:var(--grn)'>"+fmt$(cant*(p.monto||0))+"</span>"
+          +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;color:var(--grn)'>"+fmt$(cant*(p.monto||0))+"</span>"
           +(isAdmin()&&!cant?"<button onclick='event.stopPropagation();borrarPozo(\""+p.key+"\")' style='background:none;border:none;color:var(--mut);font-size:0.75rem;cursor:pointer;padding:0 2px;opacity:0.5'>✕</button>":"")
           +"</div>"
           +"<div id='"+pid+"' style='display:none;padding:0 0 10px 37px;font-size:0.62rem;line-height:1.6'>"
@@ -6210,14 +6210,14 @@
       y+=sz+42;
     } else y+=30;
 
-    ctr("MESA DE GALANES",y,"700 74px 'Bebas Neue', sans-serif","#ffffff",4);y+=50;
+    ctr("MESA DE GALANES",y,"700 74px 'Titillium Web', sans-serif","#ffffff",4);y+=50;
     ctr(fechaTxt.toUpperCase(),y,"600 26px Inter, sans-serif","#f5c518",3);y+=35;
     x.strokeStyle="rgba(245,197,24,0.35)";x.lineWidth=3;
     x.beginPath();x.moveTo(W/2-110,y);x.lineTo(W/2+110,y);x.stroke();
     y+=110;
 
     function bloque(cx,cy,num,lbl,color){
-      x.font="700 110px 'Bebas Neue', sans-serif";x.fillStyle=color;x.textAlign="center";
+      x.font="700 110px 'Titillium Web', sans-serif";x.fillStyle=color;x.textAlign="center";
       x.fillText(num,cx,cy);
       x.font="600 22px Inter, sans-serif";x.fillStyle="rgba(255,255,255,0.45)";
       x.fillText(lbl,cx,cy+38);
@@ -6232,7 +6232,7 @@
     if(x.roundRect){x.beginPath();x.roundRect(90,y,W-180,150,26);x.fill();x.stroke();}
     else x.fillRect(90,y,W-180,150);
     ctr("LA CUENTA DEL BAR",y+52,"600 22px Inter, sans-serif","rgba(255,255,255,0.45)",3);
-    ctr(fmt$(d.bar||d.recaudado),y+118,"700 76px 'Bebas Neue', sans-serif","#f5c518",2);
+    ctr(fmt$(d.bar||d.recaudado),y+118,"700 76px 'Titillium Web', sans-serif","#f5c518",2);
     y+=215;
 
     ctr("LO MÁS PEDIDO",y,"600 22px Inter, sans-serif","rgba(255,255,255,0.4)",4);
@@ -6248,7 +6248,7 @@
       x.font=r.font;
       x.fillStyle=idx===0?"#ffffff":"rgba(255,255,255,0.62)";
       x.fillText(r.txt,225,y+12);
-      x.font="700 44px 'Bebas Neue', sans-serif";
+      x.font="700 44px 'Titillium Web', sans-serif";
       x.fillStyle=idx===0?"#f5c518":"rgba(255,255,255,0.45)";
       x.textAlign="right";x.fillText(dd.count+"x",W-150,y+14);
       y+=92;
@@ -6257,7 +6257,7 @@
     if(d.propina){
       y+=45;
       ctr("🎲 LA PROPINA LA PUSO",y,"600 22px Inter, sans-serif","rgba(255,255,255,0.4)",3);
-      ctr(String(d.propina).toUpperCase(),y+62,"700 58px 'Bebas Neue', sans-serif","#a855f7",3);
+      ctr(String(d.propina).toUpperCase(),y+62,"700 58px 'Titillium Web', sans-serif","#a855f7",3);
       y+=105;
     }
 
@@ -6349,7 +6349,7 @@
     ov.innerHTML="<div class='modal' style='max-width:360px;max-height:84vh;overflow-y:auto;box-sizing:border-box'>"
       +"<div style='text-align:center;margin-bottom:13px'>"
       +"<div style='font-size:2rem;line-height:1;margin-bottom:6px'>✨</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>ARMAR LA MESA</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>ARMAR LA MESA</div>"
       +"<div style='font-size:0.64rem;color:var(--mut);margin-top:4px;line-height:1.4'>Según los últimos "+sg.ventana+" sábados.<br>Destildá al que no venga.</div></div>"
       +filas
       +"<button id='sug-ok' style='width:100%;margin-top:10px;padding:14px;border-radius:13px;border:none;background:var(--gold);color:#0a0805;font-size:0.82rem;font-weight:800;letter-spacing:0.03em;cursor:pointer'></button>"
@@ -6516,8 +6516,8 @@
 
     var y=80;
     if(escudo){x.save();x.globalAlpha=0.95;x.shadowColor="rgba(126,231,135,0.3)";x.shadowBlur=22;x.drawImage(escudo,W/2-55,y,110,110);x.restore();y+=150;}
-    ctr("MI AÑO EN LA MESA",y,"700 46px 'Bebas Neue', sans-serif","rgba(255,255,255,0.55)",6);y+=78;
-    ctr(String(w.nombre).toUpperCase(),y,"700 86px 'Bebas Neue', sans-serif","#f5c518",2);y+=40;
+    ctr("MI AÑO EN LA MESA",y,"700 46px 'Titillium Web', sans-serif","rgba(255,255,255,0.55)",6);y+=78;
+    ctr(String(w.nombre).toUpperCase(),y,"700 86px 'Titillium Web', sans-serif","#f5c518",2);y+=40;
     ctr(w.anio,y+22,"600 26px Inter, sans-serif","rgba(255,255,255,0.3)",8);y+=90;
 
     y=bloque(y,"☕","SÁBADOS EN LA MESA",w.fue+" de "+w.de,
@@ -6712,7 +6712,7 @@
         +"<div style='flex:1;min-width:0'>"
         +"<div style='font-size:0.74rem;font-weight:700;color:var(--ink)'>"+lbl+"</div>"
         +"<div style='font-size:0.58rem;color:var(--mut)'>"+Object.keys(pls).length+" galanes · "+Object.keys(d.pedidos||{}).length+" pedidos</div></div>"
-        +"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;color:var(--grn);flex-shrink:0'>"+fmt$(d.totalBar||d.recaudado||0)+"</span>"
+        +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;color:var(--grn);flex-shrink:0'>"+fmt$(d.totalBar||d.recaudado||0)+"</span>"
         +"<span style='color:var(--mut);font-size:0.7rem;flex-shrink:0'>›</span>"
         +"</div>";
     });
@@ -6758,7 +6758,7 @@
         +(esProp?" <span style='background:color-mix(in srgb,var(--t-pur) 16%,transparent);color:#9333ea;padding:1px 6px;border-radius:6px;font-size:0.5rem;font-weight:800;letter-spacing:0.05em;vertical-align:middle'>🎲 PROPINA</span>":"")
         +"</div>"
         +"<div style='font-size:0.58rem;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(porGalan[n].join(" · "))+"</div></div>"
-        +(tot?"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.85rem;color:var(--grn);flex-shrink:0'>"+fmt$(tot)+"</span>":"<span style='font-size:0.55rem;color:var(--t-warn);flex-shrink:0'>sin pago</span>")
+        +(tot?"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.85rem;color:var(--grn);flex-shrink:0'>"+fmt$(tot)+"</span>":"<span style='font-size:0.55rem;color:var(--t-warn);flex-shrink:0'>sin pago</span>")
         +"</div>";
     }).join("");
     var ov=document.createElement("div");
@@ -6766,17 +6766,17 @@
     ov.innerHTML="<div class='modal' style='max-width:360px;max-height:82vh;overflow-y:auto;box-sizing:border-box'>"
       +"<div style='text-align:center;margin-bottom:14px'>"
       +"<div style='font-size:1.8rem;line-height:1;margin-bottom:6px'>☕</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.15rem;color:var(--ink);letter-spacing:0.04em'>"+lbl.toUpperCase()+"</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.04em'>"+lbl.toUpperCase()+"</div>"
       +"<div style='font-size:0.62rem;color:var(--mut);margin-top:3px'>"+nombres.length+" galanes · cerrada "+esc(d.hora||"")+"</div>"
       +(ganadorProp?"<div style='margin-top:8px;display:inline-block;background:color-mix(in srgb,var(--t-pur) 10%,transparent);border:1px solid color-mix(in srgb,var(--t-pur) 30%,transparent);border-radius:100px;padding:5px 13px;font-size:0.64rem;color:#9333ea;font-weight:700'>🎲 La propina la puso "+esc(ganadorProp)+"</div>":"")
       +"</div>"
       +"<div style='display:flex;gap:8px;margin-bottom:13px'>"
       +"<div style='flex:1;background:var(--sur2);border-radius:11px;padding:10px;text-align:center'>"
       +"<div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.07em'>CUENTA DEL BAR</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--gold)'>"+fmt$(d.totalBar||0)+"</div></div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--gold)'>"+fmt$(d.totalBar||0)+"</div></div>"
       +"<div style='flex:1;background:var(--sur2);border-radius:11px;padding:10px;text-align:center'>"
       +"<div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.07em'>RECAUDADO</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--grn)'>"+fmt$(d.recaudado||0)+"</div></div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--grn)'>"+fmt$(d.recaudado||0)+"</div></div>"
       +"</div>"+filas
       +"<button onclick=\"this.closest('.modal-overlay').remove()\" style='width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--mut);font-size:0.78rem;font-weight:700;cursor:pointer'>Cerrar</button>"
       +"</div>";
@@ -6876,7 +6876,7 @@
     ov.innerHTML="<div class='modal' style='max-width:340px;max-height:80vh;overflow-y:auto;box-sizing:border-box'>"
       +"<div style='text-align:center;margin-bottom:14px'>"
       +"<div style='font-size:2.2rem;line-height:1;margin-bottom:8px'>🎉</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.15rem;color:var(--ink);letter-spacing:0.05em'>ABRIR POZOS</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.05em'>ABRIR POZOS</div>"
       +"<div style='font-size:0.68rem;color:var(--mut);margin-top:5px'>Marcá los que quieras · "+MESES[hm-1]+" y "+MESES[m1-1]+"</div></div>"
       +filas
       +"<div style='display:flex;gap:8px;margin-top:12px'>"
@@ -7158,7 +7158,7 @@
           +"<div style='margin-top:4px;height:4px;background:var(--brd);border-radius:2px'>"
           +"<div style='height:100%;width:"+pct+"%;background:linear-gradient(90deg,var(--grn),var(--gd));border-radius:2px'></div></div></div>"
           +"<span style='font-size:0.9rem'>"+medal+"</span>"
-          +"<b style='color:var(--grn);font-size:0.85rem;font-family:\"JetBrains Mono\",monospace'>"+e[1].count+"x</b></div>";
+          +"<b style='color:var(--grn);font-size:0.85rem;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>"+e[1].count+"x</b></div>";
       }).join("")
       :"<div style='text-align:center;color:var(--mut);font-size:0.72rem;padding:16px'>Nadie pidió todavía ☕</div>";
     // El hero "Mesa en vivo" ya muestra el conteo, el feed y la lista para el bar
@@ -7181,7 +7181,7 @@
     if(rankBox)rankBox.style.display="";
     if(false)bp.innerHTML="<div style='padding:0 14px 16px'><div style='padding:17px' class='surf'>"
       +"<div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px'>"
-      +"<span style='font-size:0.62rem;font-weight:700;color:var(--grn);letter-spacing:0.08em;font-family:\"JetBrains Mono\",monospace'>☕ TOP BEBIDAS HOY</span>"
+      +"<span style='font-size:0.62rem;font-weight:700;color:var(--grn);letter-spacing:0.08em;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>☕ TOP BEBIDAS HOY</span>"
       +(puedeOperar()&&sortedB.length?"<button onclick='clearAll()' style='background:none;border:none;color:var(--mut);font-size:0.58rem;cursor:pointer;text-decoration:underline'>limpiar</button>":"")
       +"</div>"
       +bebidasHtml+"</div></div>";
@@ -7189,11 +7189,11 @@
     var byP={};Object.values(orders).forEach(function(o){byP[o.player]=1;});
     var plrs=Object.keys(byP);
     if(false)sp.innerHTML="<div style='padding:0 14px 12px'><div style='padding:14px' class='surf'>"
-      +"<div style='font-size:0.62rem;font-weight:700;color:var(--grn);letter-spacing:0.08em;margin-bottom:10px;font-family:\"JetBrains Mono\",monospace'>👥 ESTE SÁBADO</div>"
+      +"<div style='font-size:0.62rem;font-weight:700;color:var(--grn);letter-spacing:0.08em;margin-bottom:10px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>👥 ESTE SÁBADO</div>"
       +"<div style='display:flex;align-items:center;justify-content:center;gap:20px;padding:10px 0'>"
-      +"<div style='text-align:center'><div style='font-family:\"Bebas Neue\",sans-serif;font-size:2.8rem;color:var(--grn);line-height:1'>"+plrs.length+"</div><div style='font-size:0.58rem;color:var(--mut);margin-top:4px;letter-spacing:0.06em;font-family:\"JetBrains Mono\",monospace'>GALANES</div></div>"
+      +"<div style='text-align:center'><div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2.8rem;color:var(--grn);line-height:1'>"+plrs.length+"</div><div style='font-size:0.58rem;color:var(--mut);margin-top:4px;letter-spacing:0.06em;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>GALANES</div></div>"
       +"<div style='width:1px;height:40px;background:var(--brd)'></div>"
-      +"<div style='text-align:center'><div style='font-family:\"Bebas Neue\",sans-serif;font-size:2.8rem;color:var(--gold);line-height:1'>"+Object.values(orders).length+"</div><div style='font-size:0.58rem;color:var(--mut);margin-top:4px;letter-spacing:0.06em;font-family:\"JetBrains Mono\",monospace'>PEDIDOS</div></div>"
+      +"<div style='text-align:center'><div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2.8rem;color:var(--gold);line-height:1'>"+Object.values(orders).length+"</div><div style='font-size:0.58rem;color:var(--mut);margin-top:4px;letter-spacing:0.06em;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>PEDIDOS</div></div>"
       +"</div></div></div>";
     // Ranking de hoy — velocidad de pedido
     if(rp){
@@ -7220,10 +7220,10 @@
           var esYo=me&&o.player.toUpperCase()===me.toUpperCase();
           rhtml+="<div style='display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--brd)'>"
             +"<span style='font-size:0.65rem;color:var(--mut);width:18px;text-align:center'>"+(i+1)+"</span>"
-            +"<div style='width:26px;height:26px;border-radius:50%;background:"+col(o.player)+";display:flex;align-items:center;justify-content:center;font-family:\"Bebas Neue\",sans-serif;font-size:0.65rem;color:#fff;flex-shrink:0'>"+ini(o.player)+"</div>"
+            +"<div style='width:26px;height:26px;border-radius:50%;background:"+col(o.player)+";display:flex;align-items:center;justify-content:center;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.65rem;color:#fff;flex-shrink:0'>"+ini(o.player)+"</div>"
             +"<span style='flex:1;font-size:0.68rem;font-weight:600;color:"+(esYo?"var(--g2)":esTardón?"var(--t-bad)":"var(--ink)")+"'>"
             +esc(o.player).toUpperCase()+(esTardón?" 🐢":"")+(esYo?" 👈":"")+"</span>"
-            +"<span style='font-size:0.6rem;font-family:\"JetBrains Mono\",monospace;color:"+(i===0?"var(--t-ok)":esTardón?"var(--t-bad)":"var(--mut)")+"'>"+label+"</span>"
+            +"<span style='font-size:0.6rem;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;color:"+(i===0?"var(--t-ok)":esTardón?"var(--t-bad)":"var(--mut)")+"'>"+label+"</span>"
             +"</div>";
         });
         rp.innerHTML=rhtml;
@@ -7263,7 +7263,7 @@
         if(isAdmin()&&it.loadedBy==="admin")meta=" · 👑admin";
         row+="<div class='pdi'>";
         var pedHora="";
-        if(it.ts){var dh=new Date(it.ts);pedHora=" <span style='font-size:0.52rem;color:var(--mut);font-family:&quot;JetBrains Mono&quot;,monospace'>"+dh.getHours()+":"+("0"+dh.getMinutes()).slice(-2)+"</span>";}
+        if(it.ts){var dh=new Date(it.ts);pedHora=" <span style='font-size:0.52rem;color:var(--mut);font-family:&quot;Titillium Web&quot;,monospace'>"+dh.getHours()+":"+("0"+dh.getMinutes()).slice(-2)+"</span>";}
         var adminTag=it.loadedBy==="admin"?" <span style='font-size:0.48rem;background:color-mix(in srgb,var(--gold) 15%,transparent);color:var(--g2);padding:1px 5px;border-radius:4px;font-weight:700'>ADM</span>":"";
         row+="<span class='pdt'>"+it.icon+" "+it.drink+pedHora+adminTag+"</span>";
         if(hora||meta)row+="<span style='font-size:0.58rem;color:var(--mut);margin-left:6px;white-space:nowrap;font-family:var(--font-display)'>"+hora+meta+"</span>";
@@ -7897,14 +7897,14 @@
       // Resumen personal
       html+="<div style='display:flex;gap:10px;margin-bottom:12px'>";
       html+="<div style='flex:1;background:var(--sur2);border-radius:10px;padding:10px;text-align:center'>";
-      html+="<div style='font-family:\"Bebas Neue\",sans-serif;font-size:2rem;color:"+pctColor+";line-height:1'>"+pct+"%</div>";
+      html+="<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2rem;color:"+pctColor+";line-height:1'>"+pct+"%</div>";
       html+="<div style='font-size:0.52rem;color:var(--mut);margin-top:2px;letter-spacing:0.06em'>ASISTENCIA</div></div>";
       html+="<div style='flex:1;background:var(--sur2);border-radius:10px;padding:10px;text-align:center'>";
-      html+="<div style='font-family:\"Bebas Neue\",sans-serif;font-size:2rem;color:var(--gold);line-height:1'>"+total+"/"+fechas.length+"</div>";
+      html+="<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2rem;color:var(--gold);line-height:1'>"+total+"/"+fechas.length+"</div>";
       html+="<div style='font-size:0.52rem;color:var(--mut);margin-top:2px;letter-spacing:0.06em'>CAFÉS</div></div>";
       if(streak>1){
         html+="<div style='flex:1;background:var(--sur2);border-radius:10px;padding:10px;text-align:center'>";
-        html+="<div style='font-family:\"Bebas Neue\",sans-serif;font-size:2rem;color:#f97316;line-height:1'>"+streak+"🔥</div>";
+        html+="<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2rem;color:#f97316;line-height:1'>"+streak+"🔥</div>";
         html+="<div style='font-size:0.52rem;color:var(--mut);margin-top:2px;letter-spacing:0.06em'>STREAK</div></div>";
       }
       html+="</div>";
@@ -7977,23 +7977,23 @@
       +"position:fixed;inset:0;z-index:99999;background:#0a0805;"
       +"display:flex;flex-direction:column;align-items:center;justify-content:center;"
       +"padding:24px;overflow:auto'>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;letter-spacing:0.2em;color:#f5c518;margin-bottom:4px;text-align:center'>☕ MESA DE GALANES</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;letter-spacing:0.2em;color:#f5c518;margin-bottom:4px;text-align:center'>☕ MESA DE GALANES</div>"
       +"<div style='font-size:0.7rem;color:rgba(255,255,255,0.4);letter-spacing:0.1em;margin-bottom:32px;text-align:center'>"+totalPedidos+" PEDIDOS</div>";
     items.forEach(function(data){
       html+="<div style='width:100%;max-width:380px;display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,0.08)'>";
-      html+="<div style='font-family:\"Bebas Neue\",sans-serif;font-size:3.5rem;color:#f5c518;line-height:1;width:56px;text-align:right;flex-shrink:0'>"+data.count+"</div>";
+      html+="<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:3.5rem;color:#f5c518;line-height:1;width:56px;text-align:right;flex-shrink:0'>"+data.count+"</div>";
       html+="<div style='flex:1'>";
-      html+="<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.5rem;color:#fff;letter-spacing:0.04em;line-height:1.1'>"+esc(data.label.toUpperCase())+"</div>";
+      html+="<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.5rem;color:#fff;letter-spacing:0.04em;line-height:1.1'>"+esc(data.label.toUpperCase())+"</div>";
       html+="</div></div>";
     });
     html+="<div style='display:flex;gap:10px;margin-top:36px;flex-wrap:wrap;justify-content:center'>"
       +"<button onclick='compartirComanda()' style='"
       +"background:#25D366;color:#fff;border:none;border-radius:100px;"
-      +"padding:16px 30px;font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;letter-spacing:0.08em;"
+      +"padding:16px 30px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;letter-spacing:0.08em;"
       +"cursor:pointer;box-shadow:0 8px 24px rgba(37,211,102,0.35)'>💬 MANDAR POR WS</button>"
       +"<button onclick='cerrarPantallaMovil()' style='"
       +"background:#f5c518;color:#0a0805;border:none;border-radius:100px;"
-      +"padding:16px 38px;font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;letter-spacing:0.08em;"
+      +"padding:16px 38px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;letter-spacing:0.08em;"
       +"cursor:pointer;box-shadow:0 8px 24px rgba(245,197,24,0.4)'>✓ TOMADO</button>"
       +"</div></div>";
     document.body.insertAdjacentHTML("beforeend",html);
@@ -8015,19 +8015,19 @@
     var diff=sat-new Date();
     var cdHtml="";
     if(diff<=0){
-      cdHtml="<div class='surf' style='text-align:center;padding:18px;margin-bottom:14px'><div style='font-size:2rem'>☕</div><div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.6rem;color:var(--grn);margin-top:6px;letter-spacing:0.08em'>HOY ES EL DÍA</div></div>";
+      cdHtml="<div class='surf' style='text-align:center;padding:18px;margin-bottom:14px'><div style='font-size:2rem'>☕</div><div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.6rem;color:var(--grn);margin-top:6px;letter-spacing:0.08em'>HOY ES EL DÍA</div></div>";
     } else {
       var d=Math.floor(diff/86400000),h=Math.floor((diff%86400000)/3600000),m2=Math.floor((diff%3600000)/60000),sv=Math.floor((diff%60000)/1000);
       cdHtml="<div class='surf' style='text-align:center;padding:20px 16px;margin-bottom:14px'>"
-        +"<div style='font-size:0.6rem;color:var(--mut);letter-spacing:0.1em;margin-bottom:12px;font-family:\"JetBrains Mono\",monospace'>☕ PRÓXIMO CAFÉ · CRR TENIS</div>"
+        +"<div style='font-size:0.6rem;color:var(--mut);letter-spacing:0.1em;margin-bottom:12px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>☕ PRÓXIMO CAFÉ · CRR TENIS</div>"
         +"<div style='display:flex;justify-content:center;gap:12px;align-items:flex-end;margin-bottom:10px'>"
-        +(d>0?"<div><div style='font-family:\"Bebas Neue\",sans-serif;font-size:3rem;color:var(--ink);line-height:1'>"+d+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"JetBrains Mono\",monospace'>DÍAS</div></div><div style='font-size:1.8rem;color:var(--mut);opacity:0.5;padding-bottom:10px'>:</div>":"")
-        +"<div><div style='font-family:\"Bebas Neue\",sans-serif;font-size:3rem;color:var(--ink);line-height:1'>"+String(h).padStart(2,"0")+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"JetBrains Mono\",monospace'>HS</div></div>"
+        +(d>0?"<div><div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:3rem;color:var(--ink);line-height:1'>"+d+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>DÍAS</div></div><div style='font-size:1.8rem;color:var(--mut);opacity:0.5;padding-bottom:10px'>:</div>":"")
+        +"<div><div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:3rem;color:var(--ink);line-height:1'>"+String(h).padStart(2,"0")+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>HS</div></div>"
         +"<div style='font-size:1.8rem;color:var(--mut);opacity:0.5;padding-bottom:10px'>:</div>"
-        +"<div><div style='font-family:\"Bebas Neue\",sans-serif;font-size:3rem;color:var(--ink);line-height:1'>"+String(m2).padStart(2,"0")+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"JetBrains Mono\",monospace'>MIN</div></div>"
+        +"<div><div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:3rem;color:var(--ink);line-height:1'>"+String(m2).padStart(2,"0")+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>MIN</div></div>"
         +"<div style='font-size:1.8rem;color:var(--mut);opacity:0.5;padding-bottom:10px'>:</div>"
-        +"<div><div id='scd-s' style='font-family:\"Bebas Neue\",sans-serif;font-size:3rem;color:var(--gold);line-height:1'>"+String(sv).padStart(2,"0")+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"JetBrains Mono\",monospace'>SEG</div></div>"
-        +"</div><div style='font-size:0.6rem;color:var(--mut);font-family:\"JetBrains Mono\",monospace'>SÁB "+sat.getDate()+" "+MESES_C[sat.getMonth()].toUpperCase()+" · 9:15 HS</div></div>";
+        +"<div><div id='scd-s' style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:3rem;color:var(--gold);line-height:1'>"+String(sv).padStart(2,"0")+"</div><div style='font-size:0.52rem;color:var(--mut);margin-top:3px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>SEG</div></div>"
+        +"</div><div style='font-size:0.6rem;color:var(--mut);font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>SÁB "+sat.getDate()+" "+MESES_C[sat.getMonth()].toUpperCase()+" · 9:15 HS</div></div>";
     }
 
     // MI HISTORIAL PERSONAL (desde Firebase historial)
@@ -8061,7 +8061,7 @@
                   +"<div style='font-size:1.4rem'>"+e[1].icon+"</div>"
                   +"<div style='font-size:1.2rem;margin:2px 0'>"+medals[i]+"</div>"
                   +"<div style='font-size:0.58rem;color:var(--mut);line-height:1.2'>"+e[0].split("+")[0].trim().toUpperCase()+"</div>"
-                  +"<div style='font-family:\"JetBrains Mono\",monospace;font-size:0.7rem;color:var(--grn);margin-top:4px'>"+e[1].count+"x</div>"
+                  +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.7rem;color:var(--grn);margin-top:4px'>"+e[1].count+"x</div>"
                   +"</div>";
               }).join("")
               +"</div>";
@@ -8073,16 +8073,16 @@
             var dstr=(dt.getDate())+"/"+(dt.getMonth()+1);
             if(f.faltó){
               return "<div style='display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
-                +"<span style='font-family:\"JetBrains Mono\",monospace;font-size:0.62rem;color:var(--mut);width:32px;flex-shrink:0'>"+dstr+"</span>"
+                +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.62rem;color:var(--mut);width:32px;flex-shrink:0'>"+dstr+"</span>"
                 +"<span style='font-size:0.75rem'>😴</span>"
                 +"<span style='font-size:0.68rem;color:color-mix(in srgb,var(--t-warn) 60%,transparent);flex:1;font-style:italic;letter-spacing:0.04em'>NO FUE</span>"
                 +"</div>";
             }
             return "<div style='display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
-              +"<span style='font-family:\"JetBrains Mono\",monospace;font-size:0.62rem;color:var(--mut);width:32px;flex-shrink:0'>"+dstr+"</span>"
+              +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.62rem;color:var(--mut);width:32px;flex-shrink:0'>"+dstr+"</span>"
               +"<span style='font-size:0.75rem'>"+f.icon+"</span>"
               +"<span style='font-size:0.68rem;color:var(--ink);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"+f.drink.toUpperCase()+"</span>"
-              +(f.pagado>0?"<span style='font-family:\"Bebas Neue\",sans-serif;font-size:0.9rem;color:var(--t-ok)'>$"+Math.round(f.pagado)+"</span>"
+              +(f.pagado>0?"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.9rem;color:var(--t-ok)'>$"+Math.round(f.pagado)+"</span>"
                 :"<span style='font-size:0.62rem;color:var(--mut)'>—</span>")
               +"</div>";
           }
@@ -8096,7 +8096,7 @@
             var ocultas=filas.slice(4).map(filaHtml).join("");
             filasHtml=visibles
               +"<details style='margin-top:2px'>"
-              +"<summary style='list-style:none;cursor:pointer;text-align:center;padding:10px 0 2px;font-size:0.62rem;font-weight:700;color:var(--gold);letter-spacing:0.06em;font-family:\"JetBrains Mono\",monospace'>VER TODO ("+filas.length+") ▾</summary>"
+              +"<summary style='list-style:none;cursor:pointer;text-align:center;padding:10px 0 2px;font-size:0.62rem;font-weight:700;color:var(--gold);letter-spacing:0.06em;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>VER TODO ("+filas.length+") ▾</summary>"
               +ocultas
               +"</details>";
           }
@@ -8144,7 +8144,7 @@
         var enc=encodeURIComponent(n);
         html+="<div style='display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 5%,transparent)'>"
           +"<span style='font-size:0.7rem;color:var(--mut);width:16px;text-align:center'>"+(i+1)+"</span>"
-          +"<div style='width:28px;height:28px;border-radius:50%;background:"+col(n)+";display:flex;align-items:center;justify-content:center;font-family:\"Bebas Neue\",sans-serif;font-size:0.7rem;color:#fff;flex-shrink:0'>"+ini(n)+"</div>"
+          +"<div style='width:28px;height:28px;border-radius:50%;background:"+col(n)+";display:flex;align-items:center;justify-content:center;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.7rem;color:#fff;flex-shrink:0'>"+ini(n)+"</div>"
           +"<span style='flex:1;font-size:0.72rem;font-weight:600;color:"+(esYo?"var(--t-bad)":"var(--ink)")+"'>"+n+(esYo?" 😬":"")+"</span>"
           +"<span style='font-size:0.65rem;color:var(--t-pur);font-weight:700'>"+veces+"x</span>"
           +(isAdmin()?"<button data-n='"+enc+"' onclick='borrarHistorialPropina(decodeURIComponent(this.dataset.n))' style='background:none;border:none;color:var(--mut);font-size:0.7rem;cursor:pointer;padding:2px 4px' title='Borrar del historial'>✕</button>":"")
@@ -8738,7 +8738,7 @@
         +"onmouseleave=\"this.style.background='none'\">"
         +"<div style='width:38px;height:38px;border-radius:50%;background:"+col(g)+";"
         +"display:flex;align-items:center;justify-content:center;flex-shrink:0;"
-        +"font-family:\"Bebas Neue\",sans-serif;font-size:0.95rem;color:white;letter-spacing:0.04em'>"
+        +"font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;color:white;letter-spacing:0.04em'>"
         +ini(g)+"</div>"
         +"<span style='font-size:0.88rem;font-weight:700;color:var(--ink);letter-spacing:0.06em'>"+g.toUpperCase()+"</span>"
         +"</button>";
@@ -8823,7 +8823,7 @@
     ov.innerHTML="<div class='modal' style='max-width:330px'>"
       +"<div style='text-align:center;margin-bottom:14px'>"
       +"<div style='font-size:2.2rem;line-height:1;margin-bottom:8px'>"+(o.icono||(o.peligro?"⚠️":"❓"))+"</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.15rem;color:var(--ink);letter-spacing:0.05em'>"+esc(o.titulo||"Confirmar")+"</div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.05em'>"+esc(o.titulo||"Confirmar")+"</div>"
       +(o.msg?"<div style='font-size:0.74rem;color:var(--mut);margin-top:6px;line-height:1.45'>"+esc(o.msg)+"</div>":"")
       +"</div>"
       +(esInput?"<input id='dlg-input' "+(o.numero?"type='number' inputmode='numeric' min='0' step='1'":"")+" placeholder='"+esc(o.placeholder||"")+"' value='"+esc(o.valor||"")+"' style='width:100%;padding:12px;border-radius:11px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:0.85rem;box-sizing:border-box;margin-bottom:14px;text-transform:none'>":"")
@@ -8898,16 +8898,16 @@
     var h="";
     // Stats
     h+="<div style='display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px'>";
-    h+="<div style='text-align:center;background:color-mix(in srgb,var(--grn) 8%,transparent);border:1px solid color-mix(in srgb,var(--grn) 20%,transparent);border-radius:12px;padding:12px 8px'><div style='font-family:var(--font-hd);font-size:2rem;color:var(--t-ok)'>"+conPed.length+"</div><div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.1em'>PEDIDOS</div></div>";
-    h+="<div style='text-align:center;background:color-mix(in srgb,var(--red) 8%,transparent);border:1px solid color-mix(in srgb,var(--red) 20%,transparent);border-radius:12px;padding:12px 8px'><div style='font-family:var(--font-hd);font-size:2rem;color:#ef4444'>"+sinPed.length+"</div><div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.1em'>ESPERANDO</div></div>";
-    h+="<div style='text-align:center;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);border-radius:12px;padding:12px 8px'><div style='font-family:var(--font-hd);font-size:2rem;color:#60a5fa'>"+lista.length+"</div><div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.1em'>GALANES</div></div>";
+    h+="<div style='text-align:center;background:color-mix(in srgb,var(--grn) 8%,transparent);border:1px solid color-mix(in srgb,var(--grn) 20%,transparent);border-radius:12px;padding:12px 8px'><div style='font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:2rem;color:var(--t-ok)'>"+conPed.length+"</div><div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.1em'>PEDIDOS</div></div>";
+    h+="<div style='text-align:center;background:color-mix(in srgb,var(--red) 8%,transparent);border:1px solid color-mix(in srgb,var(--red) 20%,transparent);border-radius:12px;padding:12px 8px'><div style='font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:2rem;color:#ef4444'>"+sinPed.length+"</div><div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.1em'>ESPERANDO</div></div>";
+    h+="<div style='text-align:center;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);border-radius:12px;padding:12px 8px'><div style='font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:2rem;color:#60a5fa'>"+lista.length+"</div><div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.1em'>GALANES</div></div>";
     h+="</div>";
 
     // Total mesa automático
     if(totalMesa>0){
       h+="<div style='background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 12%,transparent),color-mix(in srgb,var(--gold) 4%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:14px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between'>";
       h+="<div><div style='font-size:0.52rem;color:var(--mut);letter-spacing:0.1em;margin-bottom:2px'>💰 TOTAL DE LA MESA</div>";
-      h+="<div style='font-family:var(--font-hd);font-size:2rem;color:var(--g2);letter-spacing:0.04em'>$"+Math.round(totalMesa).toLocaleString("es-AR")+"</div></div>";
+      h+="<div style='font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:2rem;color:var(--g2);letter-spacing:0.04em'>$"+Math.round(totalMesa).toLocaleString("es-AR")+"</div></div>";
       h+="<div style='font-size:0.6rem;color:color-mix(in srgb,var(--gold) 50%,transparent);text-align:right'>"+conPed.length+" pedidos<br>calculado<br>automático</div>";
       h+="</div>";
     }
@@ -8923,7 +8923,7 @@
         h+="<div style='flex:1;min-width:0'>";
         h+="<div style='display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px'>";
         h+="<div style='font-size:0.82rem;font-weight:700;color:var(--ink)'>"+label+"</div>";
-        h+="<div style='font-family:var(--font-hd);font-size:1.2rem;color:var(--g2)'>"+v.count+"x</div></div>";
+        h+="<div style='font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:1.2rem;color:var(--g2)'>"+v.count+"x</div></div>";
         h+="<div style='height:3px;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:2px;margin-bottom:5px'><div style='height:3px;background:var(--gold);border-radius:2px;width:"+pct+"%'></div></div>";
         h+="<div style='font-size:0.58rem;color:var(--mut)'>"+v.players.join(" · ")+"</div>";
         h+="</div></div>";
@@ -8992,7 +8992,7 @@
   });
 </script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,300;0,400;0,600;0,700;0,900;1,700;1,900&display=swap');
 /* TEMA — dorado/carbón con glassmorphism */
 /* ══ DESIGN TOKENS v1 — globales (no cambian por tema) ══ */
 :root{
@@ -9039,9 +9039,9 @@
   --ink:#F8FAFC;--mut:#94A3B8;--brd:rgba(255,255,255,0.08);--b2:rgba(255,255,255,0.12);
   --grn:#4ADE80;--red:#F87171;--sh:rgba(212,160,23,0.06);
   --acc:#D4A017;--acc2:#A87F12;--acc-ama:#D4A017;
-  --card:#1E293B;--font-hd:'Bebas Neue',sans-serif;
-  --font-display:'JetBrains Mono',monospace;
-  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --card:#1E293B;--font-hd:'Titillium Web',sans-serif;
+  --font-display:'Titillium Web',sans-serif;
+  --font-body:'Titillium Web',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* Texto sobre acento y texto de estado (legibles en cada tema) */
   --on-acc:#0F172A;
   --t-ok:#4ADE80;--t-bad:#F87171;--t-warn:#FB923C;--t-tr:#A5B4FC;--t-pur:#C084FC;
@@ -9066,9 +9066,9 @@
   --ink:#0F172A;--mut:#556274;--brd:rgba(15,23,42,0.09);--b2:rgba(15,23,42,0.16);
   --grn:#166534;--red:#B91C1C;--sh:rgba(15,23,42,0.06);
   --acc:#8F5E00;--acc2:#6B4E00;--acc-ama:#8F5E00;
-  --card:#FFFFFF;--font-hd:'Bebas Neue',sans-serif;
-  --font-display:'JetBrains Mono',monospace;
-  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --card:#FFFFFF;--font-hd:'Titillium Web',sans-serif;
+  --font-display:'Titillium Web',sans-serif;
+  --font-body:'Titillium Web',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --on-acc:#FFFFFF;
   --t-ok:#166534;--t-bad:#B91C1C;--t-warn:#9A3412;--t-tr:#4338CA;--t-pur:#7E22CE;
   --grass-line:rgba(0,0,0,0);
@@ -9093,9 +9093,9 @@
   --on-acc:#FFFFFF;
   --t-ok:#166534;--t-bad:#B91C1C;--t-warn:#9A3412;--t-tr:#4338CA;--t-pur:#7E22CE;
   --sh-dock:0 -2px 16px rgba(13,27,42,0.08);--sh-glow-gold:0 0 20px rgba(26,111,176,0.25);--blur-glass:0px;
-  --font-hd:'Orbitron',sans-serif;
-  --font-display:'Orbitron',sans-serif;
-  --font-body:'Rajdhani',sans-serif;
+  --font-hd:'Titillium Web',sans-serif;
+  --font-display:'Titillium Web',sans-serif;
+  --font-body:'Titillium Web',sans-serif;
   --grass-line:rgba(0,0,0,0);
   --watermark-op:0.05;
   --sh-card:0 1px 3px rgba(13,27,42,0.07),0 6px 18px rgba(13,27,42,0.05);
@@ -9109,18 +9109,18 @@
 [data-theme="club"] .surf,[data-theme="club"] .lista-row,[data-theme="club"] .dc,[data-theme="club"] .modal{
   border:1.5px solid rgba(13,27,42,0.09);
 }
-/* Bebas queda reemplazado por Orbitron en todo el tema */
-[data-theme="club"] [style*="Bebas"]{font-family:'Orbitron',sans-serif!important;letter-spacing:0.02em!important;}
-/* Rajdhani rinde chico: subimos un poco el cuerpo */
+/* Bebas queda reemplazado por Titillium Web en todo el tema */
+[data-theme="club"] [style*="Bebas"]{font-family:'Titillium Web',sans-serif!important;letter-spacing:0.02em!important;}
+/* Titillium Web rinde chico: subimos un poco el cuerpo */
 [data-theme="club"]{font-size:16.5px;}
 [data-theme="club"] .lista-name,[data-theme="club"] .slabel{letter-spacing:0.06em;}
 /* El escudo del header, más presente */
 [data-theme="club"] header::before{
-  color:var(--club-cel);opacity:0.07;font-family:'Orbitron',sans-serif;font-size:6rem;letter-spacing:-2px;
+  color:var(--club-cel);opacity:0.07;font-family:'Titillium Web',sans-serif;font-size:6rem;letter-spacing:-2px;
 }
 [data-theme="club"] header{border-bottom:2px solid var(--club-ama);}
 [data-theme="club"] header img{width:54px!important;height:54px!important;opacity:1!important;filter:none!important;}
-[data-theme="club"] .htit{font-family:'Orbitron',sans-serif;font-size:1.5rem;font-weight:900;letter-spacing:-0.01em;}
+[data-theme="club"] .htit{font-family:'Titillium Web',sans-serif;font-size:1.5rem;font-weight:900;letter-spacing:-0.01em;}
 [data-theme="club"] .htit span{color:var(--club-cel);}
 [data-theme="club"] .tabs{background:#ffffff;border-top:1.5px solid rgba(13,27,42,0.08);}
 
@@ -9752,11 +9752,11 @@ button:not(.tab):not(.swipe-handle){transition:transform .1s ease,background-col
   font-weight:700;color:white;flex-shrink:0;}
 .login-galan-name{font-size:0.65rem;font-weight:600;color:var(--ink);letter-spacing:0.04em;}
 /* ── MEJORAS VISUALES v9.8 — theme-aware ────────────────── */
-/* Bebas Neue solo en títulos grandes — NO en body/login */
-.htit{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;letter-spacing:0.08em;color:var(--ink);}
+/* Titillium Web solo en títulos grandes — NO en body/login */
+.htit{font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:2.4rem;letter-spacing:0.08em;color:var(--ink);}
 .htit span{color:var(--club-ama);}
-.mt,.tt{font-family:'Bebas Neue',sans-serif;}
-.slabel{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:0.16em;color:var(--club-ama);}
+.mt,.tt{font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;}
+.slabel{font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.05rem;letter-spacing:0.16em;color:var(--club-ama);}
 
 /* Header */
 /* (header ya sticky con blur, definido arriba) */
@@ -9790,8 +9790,8 @@ header::after{background:linear-gradient(90deg,transparent,var(--club-cel) 35%,v
 .asist-btn{padding:6px 9px;font-size:0.6rem;}
 
 /* Saldo en pagos más visible */
-.pago-total-big{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--grn);letter-spacing:0.06em;}
-.pago-falta-big{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:var(--red);letter-spacing:0.06em;}
+.pago-total-big{font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:2rem;color:var(--grn);letter-spacing:0.06em;}
+.pago-falta-big{font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.4rem;color:var(--red);letter-spacing:0.06em;}
 .cn{color:var(--ink)!important;font-weight:700;font-size:1rem!important;}
 .cs{color:var(--ink);opacity:0.7;font-size:0.7rem;}
 .ch{color:var(--mut);}
@@ -10009,7 +10009,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .st-confeti{font-size:34px;letter-spacing:10px;margin-bottom:18px;animation:stFloat 2.4s ease-in-out infinite alternate;}
 @keyframes stFloat{from{transform:translateY(0)}to{transform:translateY(-8px)}}
 .st-hero .st-ring{margin-bottom:18px;box-shadow:var(--sh-glow-gold);}
-.st-name{font-family:var(--font-hd);font-size:64px;line-height:0.95;letter-spacing:0.04em;color:var(--ink);word-break:break-word;}
+.st-name{font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:64px;line-height:0.95;letter-spacing:0.04em;color:var(--ink);word-break:break-word;}
 .st-date{font-size:var(--fs-body);color:var(--mut);margin-top:8px;font-weight:600;}
 .st-quote{margin-top:20px;font-size:var(--fs-subtitle);font-style:italic;color:var(--ink);line-height:var(--lh-snug);max-width:320px;}
 .st-stats{display:flex;flex-direction:column;gap:12px;}
@@ -10027,7 +10027,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .st-mas{margin-top:14px;font-size:var(--fs-caption);color:var(--mut);}
 .st-empty,.st-end{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;}
 .st-empty b{font-size:var(--fs-title);}.st-empty span{color:var(--mut);}
-.st-big{font-family:var(--font-hd);font-size:56px;line-height:1;letter-spacing:0.03em;}
+.st-big{font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:56px;line-height:1;letter-spacing:0.03em;}
 .st-sub{color:var(--mut);font-size:var(--fs-body);}
 .st-acts{display:flex;gap:8px;padding:12px 16px max(16px,env(safe-area-inset-bottom));position:relative;z-index:3;}
 .st-btn{flex:1;height:52px;border-radius:var(--r-full);border:1px solid var(--b2);background:color-mix(in srgb,var(--card) 70%,transparent);
@@ -10105,7 +10105,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .ml-dot.ok{background:#4ADE80;box-shadow:0 0 0 0 rgba(74,222,128,0.6);animation:mlPing 1.8s infinite;}
 .ml-dot.rec{background:#F43F5E;box-shadow:0 0 0 0 rgba(244,63,94,0.6);animation:mlPing 1.4s infinite;}
 @keyframes mlPing{0%{box-shadow:0 0 0 0 rgba(244,63,94,0.55)}80%,100%{box-shadow:0 0 0 10px rgba(244,63,94,0)}}
-.ml-big{font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:150px;line-height:0.9;margin:10px 0 6px;color:#fff;
+.ml-big{font-family:'Titillium Web',sans-serif;font-weight:800;text-transform:uppercase;font-size:150px;line-height:0.9;margin:10px 0 6px;color:#fff;
   text-shadow:0 0 40px rgba(255,255,255,0.25);}
 .ml-big.sm{font-size:110px;}
 .ml-unit{font-size:15px;font-weight:800;letter-spacing:0.28em;color:#F8FAFC;}
@@ -10150,7 +10150,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .tp-drinks{margin:6px 0 12px;font-size:var(--fs-subtitle);font-weight:800;color:var(--ink);line-height:1.25;word-break:break-word;}
 .tp-money{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--brd);}
 .tp-lbl{font-size:11px;font-weight:700;letter-spacing:0.12em;color:var(--mut);}
-.tp-amt{font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:36px;line-height:1;color:var(--ink);letter-spacing:0.02em;margin-top:2px;}
+.tp-amt{font-family:'Titillium Web',sans-serif;font-weight:800;text-transform:uppercase;font-size:36px;line-height:1;color:var(--ink);letter-spacing:0.02em;margin-top:2px;}
 .tp-card.pagado .tp-amt{color:var(--t-ok);}
 .tp-sub{font-size:var(--fs-micro);color:var(--mut);margin-top:3px;}
 .tp-chip{display:inline-flex;align-items:center;height:26px;padding:0 11px;border-radius:var(--r-full);font-size:12px;font-weight:800;white-space:nowrap;}
@@ -10311,7 +10311,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .cr.mio{border-style:dashed;border-color:color-mix(in srgb,var(--gold) 45%,transparent);}
 .cr-cal{width:56px;flex-shrink:0;border-radius:12px;overflow:hidden;background:var(--sur2);border:1px solid var(--brd);text-align:center;display:flex;flex-direction:column;}
 .cr-cal span{display:block;background:var(--gold);color:var(--on-acc);font-size:10px;font-weight:800;letter-spacing:0.12em;padding:3px 0;}
-.cr-cal b{display:block;font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:32px;line-height:1;padding:5px 0 4px;color:var(--ink);}
+.cr-cal b{display:block;font-family:'Titillium Web',sans-serif;font-weight:800;text-transform:uppercase;font-size:32px;line-height:1;padding:5px 0 4px;color:var(--ink);}
 .cr.hoy .cr-cal b,.cr.pronto .cr-cal b{color:var(--g2);}
 .cr-cal.lg{width:64px;}
 .cr-cal.lg b{font-size:38px;}
@@ -10344,7 +10344,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .k-hero{display:flex;align-items:center;gap:16px;padding:16px;margin-bottom:10px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);text-transform:none;letter-spacing:0;}
 .k-ring{--p:0;--c:var(--t-ok);width:84px;height:84px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(closest-side,var(--card) 76%,transparent 78%),conic-gradient(var(--c) calc(var(--p)*1%),var(--sur2) 0);}
-.k-ring b{font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:30px;line-height:1;color:var(--ink);}
+.k-ring b{font-family:'Titillium Web',sans-serif;font-weight:800;text-transform:uppercase;font-size:30px;line-height:1;color:var(--ink);}
 .k-ring small{font-size:15px;opacity:0.6;}
 .k-hero-l{font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--mut);}
 .k-hero-v{font-size:var(--fs-title);font-weight:800;color:var(--ink);line-height:1.15;margin-top:2px;}
@@ -10352,10 +10352,17 @@ button.pay-ck:active{transform:scale(0.88);}
 .k-hero-s{font-size:var(--fs-caption);color:var(--g2);font-weight:700;margin-top:3px;}
 .k-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px;}
 .k-mini{display:flex;flex-direction:column;padding:12px 10px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);min-width:0;text-transform:none;letter-spacing:0;}
-.k-mini b{font-family:'Bebas Neue',var(--font-hd),sans-serif;font-size:28px;line-height:1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.k-mini b{font-family:'Titillium Web',sans-serif;font-weight:800;text-transform:uppercase;font-size:28px;line-height:1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .k-mini span{font-size:12px;font-weight:800;color:var(--ink);margin-top:4px;}
 .k-mini i{font-style:normal;font-size:11px;color:var(--mut);}
 .k-sub-t{font-size:11px;font-weight:800;letter-spacing:0.12em;color:var(--mut);margin:2px 0 10px;}
+/* ══ TIPOGRAFÍA estilo F1 (Titillium Web) ══ */
+:root,[data-theme]{--font-body:'Titillium Web',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-hd:'Titillium Web',sans-serif;--font-display:'Titillium Web',sans-serif;}
+body{font-family:var(--font-body);font-variant-numeric:tabular-nums;}
+.htit,[data-theme="club"] .htit{font-family:'Titillium Web',sans-serif;font-weight:900;font-style:italic;text-transform:uppercase;
+  font-size:clamp(1.35rem,6.6vw,2.1rem);letter-spacing:0.01em;white-space:nowrap;line-height:1.05;}
+.htit span,[data-theme="club"] .htit span{font-style:inherit;font-weight:inherit;}
+button,input,select,textarea{font-family:var(--font-body);}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -10386,7 +10393,7 @@ button.pay-ck:active{transform:scale(0.88);}
     <!-- Sugerencias dinámicas — solo aparecen al escribir -->
     <div id="login-sugerencias" style="display:none;width:100%;background:var(--card);border:1px solid var(--brd);border-radius:14px;overflow:hidden;margin-bottom:10px"></div>
     <!-- Botón entrar -->
-    <button onclick="loginConfirmarNombre()" style="width:100%;box-sizing:border-box;background:linear-gradient(135deg,var(--club-cel),var(--club-ama));color:#0a1810;border:none;border-radius:14px;padding:16px;font-family:'Bebas Neue',sans-serif;font-size:1.2rem;font-weight:400;cursor:pointer;letter-spacing:0.1em">ENTRAR →</button>
+    <button onclick="loginConfirmarNombre()" style="width:100%;box-sizing:border-box;background:linear-gradient(135deg,var(--club-cel),var(--club-ama));color:#0a1810;border:none;border-radius:14px;padding:16px;font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;font-weight:400;cursor:pointer;letter-spacing:0.1em">ENTRAR →</button>
   </div>
 </div>
 <script>
@@ -10513,7 +10520,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </script>
 <div id="splash-screen" style="position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.5s ease">
   <img src="icon-transparent.png" style="width:150px;height:150px;object-fit:contain;animation:splashPulse 1.4s ease-in-out infinite;filter:drop-shadow(0 0 28px rgba(100,174,220,0.7));margin-bottom:28px">
-  <div style="font-family:'Playfair Display',serif;font-size:0.75rem;color:var(--mut);letter-spacing:0.18em;text-transform:uppercase;animation:splashFadeIn 0.6s ease 0.2s both">Cargando...</div>
+  <div style="font-family:'Titillium Web',sans-serif;font-weight:700;font-style:italic;font-size:0.8rem;color:var(--mut);letter-spacing:0.22em;text-transform:uppercase;animation:splashFadeIn 0.6s ease 0.2s both">Cargando...</div>
   <div id="splash-sponsors" class="sp-splash"></div>
   <script>spSplash();</script>
 </div>
@@ -10793,7 +10800,7 @@ button.pay-ck:active{transform:scale(0.88);}
 <!-- MODALES -->
 <div class="modal-overlay mc" id="mnombre" onclick="if(event.target===this)closeModal('mnombre')">
   <div class="modal">
-    <div style="text-align:center;margin-bottom:18px"><div style="font-size:3rem;margin-bottom:8px">☕</div><div style="font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:1px;color:#1a0e04">Mesa de Galanes</div><div style="font-size:0.76rem;color:#9a7a5a;margin-top:4px">Sabado 7:45 — CRR Tenis</div></div>
+    <div style="text-align:center;margin-bottom:18px"><div style="font-size:3rem;margin-bottom:8px">☕</div><div style="font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.8rem;letter-spacing:1px;color:#1a0e04">Mesa de Galanes</div><div style="font-size:0.76rem;color:#9a7a5a;margin-top:4px">Sabado 7:45 — CRR Tenis</div></div>
     <input type="text" id="inp-name" placeholder="Tu nombre o apodo..." maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" style="font-size:1rem;text-align:center;padding:14px" oninput="sugerirNombres(this.value)">
     <div id="sugerencias" style="display:none;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
     <div class="ma"><button class="bs" style="flex:0.6" onclick="closeModal('mnombre')">Omitir</button><button class="bp" onclick="setName(document.getElementById('inp-name').value)">Entrar ☕</button></div>
@@ -10801,7 +10808,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 <div class="modal-overlay mc" id="mcumple" onclick="if(event.target===this)closeModal('mcumple')">
   <div class="modal">
-    <div style="text-align:center;margin-bottom:16px"><div style="font-size:2.5rem">🎂</div><div style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;color:var(--ink);margin-top:6px">¿Cuándo es tu cumple?</div><div style="font-size:0.76rem;color:var(--mut);margin-top:4px">Lo festejamos en el asado 🥩</div></div>
+    <div style="text-align:center;margin-bottom:16px"><div style="font-size:2.5rem">🎂</div><div style="font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.4rem;color:var(--ink);margin-top:6px">¿Cuándo es tu cumple?</div><div style="font-size:0.76rem;color:var(--mut);margin-top:4px">Lo festejamos en el asado 🥩</div></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
       <div><div style="font-size:0.75rem;color:var(--mut);margin-bottom:4px;text-align:center">Día</div><input type="number" id="cumple-dia" placeholder="14" min="1" max="31" style="text-align:center;font-size:1.2rem;padding:12px;margin:0"></div>
       <div><div style="font-size:0.75rem;color:var(--mut);margin-bottom:4px;text-align:center">Mes</div><input type="number" id="cumple-mes" placeholder="3" min="1" max="12" style="text-align:center;font-size:1.2rem;padding:12px;margin:0"></div>
@@ -10852,7 +10859,7 @@ button.pay-ck:active{transform:scale(0.88);}
   <div class="modal">
     <div style="text-align:center;margin-bottom:14px">
       <div style="font-size:2rem;line-height:1;margin-bottom:6px">🎁</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;color:var(--ink);letter-spacing:0.05em">Poner al pozo</div>
+      <div style="font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--ink);letter-spacing:0.05em">Poner al pozo</div>
       <div style="font-size:0.7rem;color:var(--mut);margin-top:4px">Cumple de <b id="aporte-quien" style="color:var(--gold)"></b></div>
     </div>
     <input type="hidden" id="aporte-monto-val">
@@ -10923,7 +10930,7 @@ button.pay-ck:active{transform:scale(0.88);}
       <div style="font-size:0.68rem;color:var(--mut);margin-bottom:8px">¿Cuánto le diste en mano al admin?</div>
       <div style="position:relative">
         <span style="position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:0.85rem;color:var(--mut)">$</span>
-        <input id="mpago-efectivo" type="number" placeholder="0" style="width:100%;padding:12px 12px 12px 24px;border-radius:10px;border:1px solid var(--brd);background:var(--sur);color:var(--ink);font-family:'Bebas Neue',sans-serif;font-size:1.1rem;box-sizing:border-box;margin:0">
+        <input id="mpago-efectivo" type="number" placeholder="0" style="width:100%;padding:12px 12px 12px 24px;border-radius:10px;border:1px solid var(--brd);background:var(--sur);color:var(--ink);font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.1rem;box-sizing:border-box;margin:0">
       </div>
     </div>
     <input id="mpago-nota" placeholder="Nota (opcional)" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:0.75rem;box-sizing:border-box;margin-bottom:12px;text-transform:none">
@@ -11016,7 +11023,7 @@ button.pay-ck:active{transform:scale(0.88);}
   <div class="modal" style="max-width:340px;box-sizing:border-box">
     <div style="text-align:center;margin-bottom:16px">
       <div style="font-size:2.4rem;line-height:1;margin-bottom:8px">☕</div>
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.3rem;color:var(--ink);letter-spacing:0.05em">¿LO DE SIEMPRE?</div>
+      <div style="font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.3rem;color:var(--ink);letter-spacing:0.05em">¿LO DE SIEMPRE?</div>
       <div id="loMismo-sub" style="font-size:0.62rem;color:var(--mut);margin-top:4px"></div>
     </div>
     <div style="background:var(--sur2);border:1.5px solid var(--gold);border-radius:14px;padding:15px;text-align:center;margin-bottom:16px">
@@ -11099,11 +11106,11 @@ button.pay-ck:active{transform:scale(0.88);}
               <div style="position:relative">
                 <span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:0.75rem;color:var(--mut)">$</span>
                 <input type="number" id="mp-saldo-inicio" placeholder="0" step="100" min="0"
-                  style="width:100%;padding:9px 8px 9px 22px;font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--ink);background:var(--sur2);border:1px solid var(--brd);border-radius:10px;box-sizing:border-box"
+                  style="width:100%;padding:9px 8px 9px 22px;font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:var(--ink);background:var(--sur2);border:1px solid var(--brd);border-radius:10px;box-sizing:border-box"
                   oninput="calcularSaldoMP()">
               </div>
             </div>
-            <button onclick="guardarSaldoInicioMP()" style="background:var(--gold);color:var(--on-acc);border:none;border-radius:10px;padding:9px 14px;font-family:'Bebas Neue',sans-serif;font-size:0.75rem;cursor:pointer;font-weight:700;white-space:nowrap">Guardar</button>
+            <button onclick="guardarSaldoInicioMP()" style="background:var(--gold);color:var(--on-acc);border:none;border-radius:10px;padding:9px 14px;font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:0.75rem;cursor:pointer;font-weight:700;white-space:nowrap">Guardar</button>
           </div>
           <div id="mp-saldo-resultado"></div>
           <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd)">
@@ -11111,7 +11118,7 @@ button.pay-ck:active{transform:scale(0.88);}
             <div style="position:relative">
               <span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:0.75rem;color:var(--mut)">$</span>
               <input type="number" id="mp-saldo-real" placeholder="0" step="100"
-                style="width:100%;padding:9px 8px 9px 22px;font-family:'Bebas Neue',sans-serif;font-size:1rem;color:var(--ink);background:var(--sur2);border:1px solid var(--brd);border-radius:10px;box-sizing:border-box"
+                style="width:100%;padding:9px 8px 9px 22px;font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:var(--ink);background:var(--sur2);border:1px solid var(--brd);border-radius:10px;box-sizing:border-box"
                 oninput="calcularSaldoMP()">
             </div>
             <div id="mp-dif-resultado"></div>
@@ -11151,7 +11158,7 @@ button.pay-ck:active{transform:scale(0.88);}
 </div>
 
 <script>
-  var APP_VERSION="10.18.0";
+  var APP_VERSION="10.19.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
@@ -11210,7 +11217,7 @@ button.pay-ck:active{transform:scale(0.88);}
     ov.innerHTML="<div class='modal' style='max-width:350px;max-height:85vh;overflow-y:auto;box-sizing:border-box'>"
       +"<div style='text-align:center;margin-bottom:14px'>"
       +"<div style='font-size:2.2rem;line-height:1;margin-bottom:8px'>📲</div>"
-      +"<div style='font-family:\"Bebas Neue\",sans-serif;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>INSTALAR LA APP</div></div>"
+      +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;color:var(--ink);letter-spacing:0.04em'>INSTALAR LA APP</div></div>"
       +"<ol style='font-size:0.76rem;color:var(--ink);line-height:1.75;margin:0 0 4px 18px;padding:0'>"+pasos+"</ol>"
       +(esIOS?"":"<div style='margin-top:14px;padding:13px;background:var(--sur2);border:1.5px solid var(--brd);border-radius:12px'>"
         +"<div style='font-size:0.64rem;font-weight:800;color:#ea580c;letter-spacing:0.06em;margin-bottom:7px'>⚠️ SI DICE QUE YA ESTÁ INSTALADA</div>"
@@ -11315,7 +11322,7 @@ window.modificarPedido=function(){
   <div class="modal-box" style="max-width:340px">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
       <span style="font-size:1.6rem">🔥</span>
-      <h3 style="margin:0;font-size:1.3rem;font-family:'Bebas Neue',sans-serif;letter-spacing:0.06em">Configurar Asado</h3>
+      <h3 style="margin:0;font-size:1.3rem;font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Configurar Asado</h3>
     </div>
     <p style="font-size:0.65rem;color:var(--mut);margin-bottom:16px;letter-spacing:0.04em">El banner aparece automáticamente cuando falta 7 días o menos</p>
 
@@ -11347,10 +11354,10 @@ window.modificarPedido=function(){
 <div class="modal-overlay" id="mlive" onclick="if(event.target===this)closeModal('mlive')" style="align-items:flex-start;padding-top:0">
   <div class="modal" style="width:100%;max-width:100%;margin:0;border-radius:20px 20px 0 0;max-height:95vh;display:flex;flex-direction:column">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 16px 0;flex-shrink:0">
-      <div style="font-family:var(--font-hd);font-size:1.4rem;color:var(--ink)">📺 <span style="color:var(--g2)">LIVE</span></div>
+      <div style="font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:1.4rem;color:var(--ink)">📺 <span style="color:var(--g2)">LIVE</span></div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button onclick="compartirComanda()" style="background:rgba(37,211,102,0.15);color:var(--t-ok);border:1.5px solid rgba(37,211,102,0.35);border-radius:10px;padding:7px 13px;font-family:var(--font-hd);font-size:0.85rem;cursor:pointer;letter-spacing:0.05em">💬 WS</button>
-        <button onclick="window.open('https://cristianlovino-cloud.github.io/Mesa-de-galanes/live.html','_blank')" style="background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--t-bad);border:1.5px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:10px;padding:7px 13px;font-family:var(--font-hd);font-size:0.85rem;cursor:pointer;letter-spacing:0.05em">📺 TV</button>
+        <button onclick="compartirComanda()" style="background:rgba(37,211,102,0.15);color:var(--t-ok);border:1.5px solid rgba(37,211,102,0.35);border-radius:10px;padding:7px 13px;font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:0.85rem;cursor:pointer;letter-spacing:0.05em">💬 WS</button>
+        <button onclick="window.open('https://cristianlovino-cloud.github.io/Mesa-de-galanes/live.html','_blank')" style="background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--t-bad);border:1.5px solid color-mix(in srgb,var(--red) 30%,transparent);border-radius:10px;padding:7px 13px;font-family:var(--font-hd);font-weight:800;text-transform:uppercase;font-size:0.85rem;cursor:pointer;letter-spacing:0.05em">📺 TV</button>
         <button onclick="closeModal('mlive')" style="background:none;border:none;color:var(--mut);font-size:1.3rem;cursor:pointer;padding:4px">✕</button>
       </div>
     </div>
@@ -11388,7 +11395,7 @@ window.addEventListener("load",function(){
 <div class="modal-overlay mc" id="mvotaciones" onclick="if(event.target===this)closeModal('mvotaciones')">
   <div class="modal" style="max-height:85vh;display:flex;flex-direction:column">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent);flex-shrink:0">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;letter-spacing:.05em;color:var(--t-pur)">🗳️ Votaciones</div>
+      <div style="font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.2rem;letter-spacing:.05em;color:var(--t-pur)">🗳️ Votaciones</div>
       <button onclick="closeModal('mvotaciones')" style="border:none;background:none;color:var(--mut);font-size:1.2rem;cursor:pointer">✕</button>
     </div>
     <div id="mvot-content" style="overflow-y:auto;padding:14px 16px 24px;flex:1"></div>
@@ -11399,7 +11406,7 @@ window.addEventListener("load",function(){
 <div class="modal-overlay mc" id="mnvotacion" onclick="if(event.target===this)closeModal('mnvotacion')">
   <div class="modal">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent);margin-bottom:12px">
-      <div style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.05em;color:var(--t-pur)">🗳️ Nueva Votación</div>
+      <div style="font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.1rem;letter-spacing:.05em;color:var(--t-pur)">🗳️ Nueva Votación</div>
       <button onclick="closeModal('mnvotacion')" style="border:none;background:none;color:var(--mut);font-size:1.2rem;cursor:pointer">✕</button>
     </div>
     <label style="font-size:0.7rem;color:var(--mut);text-transform:uppercase;letter-spacing:.05em">Título</label>
