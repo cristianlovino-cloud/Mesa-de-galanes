@@ -10350,7 +10350,7 @@ button.pay-ck:active{transform:scale(0.88);}
 .k-hero-v{font-size:var(--fs-title);font-weight:700;color:var(--ink);line-height:1.15;margin-top:2px;}
 .k-hero-v span{font-size:var(--fs-caption);font-weight:600;color:var(--mut);}
 .k-hero-s{font-size:var(--fs-caption);color:var(--g2);font-weight:700;margin-top:3px;}
-.k-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px;}
+.k-row{display:grid;grid-template-columns:0.8fr 0.8fr 1.4fr;gap:8px;margin-bottom:4px;}
 .k-mini{display:flex;flex-direction:column;padding:12px 10px;border-radius:var(--r-lg);background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);min-width:0;text-transform:none;letter-spacing:0;}
 .k-mini b{font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:28px;line-height:1;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .k-mini span{font-size:12px;font-weight:700;color:var(--ink);margin-top:4px;}
@@ -10360,7 +10360,8 @@ button.pay-ck:active{transform:scale(0.88);}
 :root,[data-theme]{--font-body:'Titillium Web',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--font-hd:'Titillium Web',sans-serif;--font-display:'Titillium Web',sans-serif;}
 html,body{overflow-x:hidden;overflow-x:clip;max-width:100%;}
 body{font-family:var(--font-body);font-variant-numeric:tabular-nums;}
-.k-mini b{font-size:clamp(20px,6.4vw,28px)!important;}
+.k-mini b{font-size:clamp(19px,6vw,28px)!important;overflow:visible!important;text-overflow:clip!important;letter-spacing:-0.01em;}
+.k-mini{padding:12px 10px 12px 12px;}
 .k-ring b{font-size:26px!important;}
 #campana-btn{background:none!important;border:none!important;box-shadow:none!important;outline:none;font-size:1.2rem;cursor:pointer;padding:4px 6px;flex-shrink:0;-webkit-tap-highlight-color:transparent;}
 #campana-btn:active{transform:scale(0.9);}
@@ -11163,7 +11164,7 @@ button,input,select,textarea{font-family:var(--font-body);}
 </div>
 
 <script>
-  var APP_VERSION="10.20.0";
+  var APP_VERSION="10.20.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
