@@ -411,6 +411,11 @@
     onValue(rSolos,function(s){
       try{preciosSolos=s.exists()?s.val():{};renderOrders();renderMiSaldo();}catch(e){console.error("rSolos",e);}
     });
+    onValue(rCarta,function(s){
+      try{carta=s.exists()?s.val():{};renderDrinks();renderOrders();renderMiSaldo();renderMesa();
+        var mp=document.getElementById("mprecios");if(mp&&mp.classList.contains("open")&&!_preciosSucio)abrirPrecios();
+      }catch(e){console.error("rCarta",e);}
+    });
     onValue(rLista,function(s){
       try{listaPrecios=s.exists()?s.val():{};renderDrinks();renderOrders();renderMiSaldo();}catch(e){console.error("rLista",e);}
     });
@@ -2380,6 +2385,18 @@
       return {ok:true,d:null,base:o.precioManual,add:0,total:o.precioManual,
               nombre:o.drink||"Otro",extra:null,faltaBase:false,faltaAdd:false};
     }
+    // CARTA: bebida + comida, igual que el ticket
+    if(cartaActiva()){
+      var cx=!!(o&&o.extra&&o.extra!=="Sin acompanamiento");
+      if(o&&o.soloExtra){
+        var ps=(preciosSolos||{})[ckey(o.drink)]||0;
+        return {ok:true,d:null,base:ps,add:0,total:ps,nombre:o.drink,extra:null,faltaBase:!ps,faltaAdd:false};
+      }
+      var cd=bebidaDe(o);
+      if(!cd)return {ok:false,d:null,base:0,add:0,total:0,nombre:(o&&o.drink)||"?",extra:null,faltaBase:true,faltaAdd:false};
+      var cb=cd.precio||0,ca=cx?((preciosSolos||{})[ckey(o.extra)]||0):0;
+      return {ok:true,d:cd,base:cb,add:ca,total:cb+ca,nombre:cd.name,extra:cx?o.extra:null,faltaBase:!cb,faltaAdd:cx&&!ca};
+    }
     // LISTA PLANA: si el renglon tiene precio cargado, ese es el precio. Fin.
     var pl=precioLista(o);
     if(pl>0){
@@ -2828,8 +2845,21 @@
   window.dupAgregar=function(){closeModal("mdup");var idx=window._dupIdx;pDrink=Object.assign({},drinks[idx],{idx:idx});pFor=null;showExtras(drinks[idx]);};
   window.dupQuitar=async function(){closeModal("mdup");var idx=window._dupIdx;var mo=Object.entries(orders).filter(function(e){return e[1].player===me&&e[1].drinkIdx===idx;});if(mo.length)await remove(ref(db,"pedido/orders/"+mo[mo.length-1][0]));};
   function showExtras(d){
-    var extrasDisp=d.extras&&d.extras.length>0?d.extras:EXTRAS;
-    var h="";for(var j=0;j<extrasDisp.length;j++)h+="<button class='xbtn' onclick='confirmOrder(this)' data-extra='"+extrasDisp[j].replace(/'/g,"&#39;")+"'>"+extrasDisp[j]+"</button>";
+    var h="";
+    if(cartaActiva()){
+      var bp=d.precio||0;
+      var opc=["Sin acompanamiento"].concat(comidaCarta());
+      opc.forEach(function(ex){
+        var sin=ex==="Sin acompanamiento",pe=sin?0:((preciosSolos||{})[ckey(ex)]||0);
+        var tot=bp+pe;
+        h+="<button class='xbtn xbtn-c' onclick='confirmOrder(this)' data-extra='"+String(ex).replace(/'/g,"&#39;")+"'>"
+          +"<span>"+(sin?"Solo la bebida":esc(ex))+"</span>"
+          +"<em"+(!sin&&!pe?" class='sp'":"")+">"+(sin?(bp?fmt$(bp):""):(pe?fmt$(tot):"sin precio"))+"</em></button>";
+      });
+    } else {
+      var extrasDisp=d.extras&&d.extras.length>0?d.extras:EXTRAS;
+      for(var j=0;j<extrasDisp.length;j++)h+="<button class='xbtn' onclick='confirmOrder(this)' data-extra='"+extrasDisp[j].replace(/'/g,"&#39;")+"'>"+extrasDisp[j]+"</button>";
+    }
     document.getElementById("extras-grid").innerHTML=h;
     document.getElementById("extras-title").textContent=d.icon+"  "+d.name+(pFor&&pFor!=="__multi__"?" para "+pFor:"");
     openModal("mextra");
@@ -2935,6 +2965,11 @@
   //   "cafe_con_leche|solo"      -> 4000     (bebida sola)
   //   "solo|tostadas"            -> 5500     (acompañamiento sin bebida)
   const rLista=ref(db,"config/lista");  var listaPrecios={};
+  // CARTA (v10.22): como el ticket del bar. Precio = bebida + comida, sin combinaciones.
+  const rCarta=ref(db,"config/carta");  var carta={};
+  function cartaActiva(){return !!(carta&&carta.activa);}
+  function comidaCarta(){return ((carta&&carta.comida)||[]).filter(function(x){return x&&String(x).trim();});}
+  window.cartaActiva=function(){return cartaActiva();};
   var preciosSolos={};
 
   function aPapelera(tipo,path,data,label){
@@ -3395,7 +3430,7 @@
   };
   var DEFAULT_EXTRAS=["Sin acompanamiento","2 Medialunas saladas","2 Medialunas dulces","Tostadas","Huevos revueltos","Huevos revueltos con palta","Alfajor de maicena"];
   function comboKeyOf(ex){return ckey(ex);}   // misma clave que usa el cálculo
-  function extrasFor(d){return (d.extras&&d.extras.length?d.extras:DEFAULT_EXTRAS).filter(function(e){return e&&e.trim()&&e!=="Sin acompanamiento";});}
+  function extrasFor(d){if(cartaActiva())return comidaCarta();return (d.extras&&d.extras.length?d.extras:DEFAULT_EXTRAS).filter(function(e){return e&&e.trim()&&e!=="Sin acompanamiento";});}
   function keysFor(d){return extrasFor(d).map(comboKeyOf);}
 
   var _preciosBusca="";
@@ -3483,6 +3518,7 @@
 
   window.abrirPrecios=function(){
     if(!isAdmin())return;
+    if(cartaActiva()){abrirCarta();return;}
 
     function inputPrecio(attrs,val,destacado){
       return "<div style='position:relative;width:104px;flex-shrink:0'>"
@@ -3525,7 +3561,7 @@
         +arr.map(function(x){return renglon(x,alerta);}).join("")+"</div>";
     }
 
-    var html="";
+    var html="<button class='carta-pasar' onclick='cargarCartaTicket()'><b>🧾 Pasar a la carta del ticket</b><span>Un precio por ítem que se suma, como cobra La Terraza. De ~30 renglones a 10.</span></button>";
     if(faltan.length){
       html+="<div style='font-size:0.6rem;color:var(--ink);line-height:1.5;margin:0 2px 2px'>"
         +"Alguien pidio algo que todavia no tiene precio. Cargalo y listo.</div>";
@@ -3572,6 +3608,96 @@
     }
   };
 
+
+  // ══ CARTA (como el ticket) ═══════════════════════════════════════════
+  var CARTA_TICKET={
+    bebidas:[
+      {id:"cafe",name:"Cafe jarra",icon:"☕",sub:"Promo infusión",precio:2500},
+      {id:"cort",name:"Cortado jarra",icon:"☕",sub:"Promo infusión",precio:2500},
+      {id:"te",name:"Te / Mate cocido",icon:"🍵",sub:"Promo infusión",precio:2500},
+      {id:"desay",name:"Desayuno",icon:"🥐",sub:"Café con leche + 2 medialunas",precio:5000},
+      {id:"aquarius",name:"Aquarius pomelo",icon:"🥤",sub:"",precio:3500}
+    ],
+    comida:[["Tostadas",5500],["Huevos revueltos",7000],["Huevos revueltos con palta",9000],["2 Medialunas saladas",0],["2 Medialunas dulces",0]]
+  };
+  window.cargarCartaTicket=async function(){
+    if(!isAdmin())return;
+    var fuera=(drinks||[]).filter(function(d){return d&&d.name&&!CARTA_TICKET.bebidas.some(function(b){return ckey(b.name)===ckey(d.name);});}).map(function(d){return d.name;});
+    var msg="Bebidas: infusiones $2.500 · Desayuno $5.000 · Aquarius $3.500.\nComida: Tostadas $5.500 · Huevos revueltos $7.000 · con palta $9.000 · Medialunas (precio a cargar)."
+      +(fuera.length?"\n\nSalen de la carta: "+fuera.join(", ")+".":"");
+    if(!await confirmar(msg,{titulo:"¿Pasar a la carta del ticket?",icono:"🧾",okTxt:"Pasar"}))return;
+    try{
+      var nd=CARTA_TICKET.bebidas.map(function(b){
+        var ex=(drinks||[]).filter(function(d){return d&&ckey(d.name)===ckey(b.name);})[0]||{};
+        var o=Object.assign({},ex,b);delete o.extras;delete o.comboPrices;delete o.comboTotal;return o;
+      });
+      var ns=Object.assign({},preciosSolos||{});
+      CARTA_TICKET.comida.forEach(function(c){if(c[1]>0)ns[ckey(c[0])]=c[1];});
+      await set(rD,nd);
+      await set(rSolos,ns);
+      await set(rCarta,{activa:true,comida:CARTA_TICKET.comida.map(function(c){return c[0];}),desde:Date.now(),por:me||"?"});
+      drinks=nd;preciosSolos=ns;carta={activa:true,comida:CARTA_TICKET.comida.map(function(c){return c[0];})};
+      showToast("🧾 Carta del ticket cargada");
+      abrirPrecios();
+    }catch(e){console.error("cargarCartaTicket",e);showToast("⚠ No se pudo guardar la carta");}
+  };
+  window.volverModeloViejo=async function(){
+    if(!await confirmar("Vuelve la lista de combinaciones de antes. La carta queda guardada por si querés volver.",{titulo:"¿Volver a precios por combinación?",icono:"↩️",okTxt:"Volver"}))return;
+    await set(ref(db,"config/carta/activa"),false);closeModal("mprecios");
+  };
+  function abrirCarta(){
+    function inp(attr,val){
+      return "<label class='ct-in'><i>$</i><input type='number' inputmode='numeric' "+attr+" placeholder='0' min='0' step='100' value='"+(val||"")+"'></label>";
+    }
+    var hoyUsa={};Object.values(orders||{}).forEach(function(o){var d=bebidaDe(o);if(d)hoyUsa[ckey(d.name)]=1;if(o&&o.extra)hoyUsa["c|"+ckey(o.extra)]=1;if(o&&o.soloExtra)hoyUsa["c|"+ckey(o.drink)]=1;});
+    var h="<div class='ct-sec'>☕ BEBIDAS <span>· un precio cada una</span></div><div class='surf ct-box'>";
+    (drinks||[]).forEach(function(d,i){
+      if(!d||!d.name)return;
+      h+="<div class='ct-row"+(d.precio?"":" ct-falta")+"'><span class='ct-n'>"+(d.icon||"☕")+" "+esc(d.name)+(d.sub?"<small>"+esc(d.sub)+"</small>":"")+"</span>"
+        +inp("data-beb='"+i+"'",d.precio)
+        +(hoyUsa[ckey(d.name)]?"<span class='ct-x' title='Pedido hoy'>·</span>":"<button class='ct-x' onclick='cartaQuitar(\"b\","+i+")' aria-label='Quitar'>✕</button>")+"</div>";
+    });
+    h+="<div class='ct-add'><input id='ct-nb' placeholder='Agregar bebida (ej: Jugo de naranja)'><button onclick='cartaAgregar(\"b\")'>+</button></div></div>";
+    h+="<div class='ct-sec'>🍞 PARA COMER <span>· se suma a la bebida</span></div><div class='surf ct-box'>";
+    comidaCarta().forEach(function(c,i){
+      var pc=(preciosSolos||{})[ckey(c)]||0;
+      h+="<div class='ct-row"+(pc?"":" ct-falta")+"'><span class='ct-n'>"+esc(c)+"</span>"+inp("data-com='"+esc(ckey(c))+"'",pc)
+        +(hoyUsa["c|"+ckey(c)]?"<span class='ct-x' title='Pedido hoy'>·</span>":"<button class='ct-x' onclick='cartaQuitar(\"c\","+i+")' aria-label='Quitar'>✕</button>")+"</div>";
+    });
+    h+="<div class='ct-add'><input id='ct-nc' placeholder='Agregar comida (ej: Alfajor)'><button onclick='cartaAgregar(\"c\")'>+</button></div></div>";
+    var b0=(drinks||[]).filter(function(d){return d&&d.precio;})[0],c0=comidaCarta().filter(function(c){return (preciosSolos||{})[ckey(c)]>0;})[0];
+    if(b0&&c0){var pc0=preciosSolos[ckey(c0)];
+      h+="<div class='ct-ej'>Ej: "+esc(b0.name)+" "+fmt$(b0.precio)+" + "+esc(c0)+" "+fmt$(pc0)+" = <b>"+fmt$(b0.precio+pc0)+"</b></div>";}
+    var faltan=(drinks||[]).filter(function(d){return d&&d.name&&!d.precio;}).length+comidaCarta().filter(function(c){return !((preciosSolos||{})[ckey(c)]>0);}).length;
+    if(faltan)h="<div class='ct-aviso'>⚠ "+faltan+" sin precio · cargalos para que la cuenta cierre</div>"+h;
+    h+="<button class='ct-volver' onclick='volverModeloViejo()'>↩ Volver a precios por combinación</button>";
+    document.getElementById("precios-grid").innerHTML=h;
+    var prev=document.getElementById("precios-preview");if(prev)prev.style.display="none";
+    setupPreciosAutoSave();
+    openModal("mprecios");
+  }
+  window.cartaAgregar=async function(t){
+    var el=document.getElementById(t==="b"?"ct-nb":"ct-nc");var n=el&&el.value.trim();
+    if(!n){if(el)el.focus();return;}
+    if(_preciosSucio){clearTimeout(_preciosTimer);await window.guardarPreciosAuto();}
+    if(t==="b"){
+      if((drinks||[]).some(function(d){return d&&ckey(d.name)===ckey(n);})){showToast("Ya está en la carta");return;}
+      var nd=(drinks||[]).concat([{id:"b"+Date.now().toString(36),name:n,icon:/aqua|agua|jugo|gaseosa|coca|sprite|soda|limonada/i.test(n)?"🥤":"☕",sub:""}]);
+      drinks=nd;await set(rD,nd);
+    } else {
+      var lc=comidaCarta();if(lc.some(function(c){return ckey(c)===ckey(n);})){showToast("Ya está en la carta");return;}
+      lc.push(n);carta.comida=lc;await set(ref(db,"config/carta/comida"),lc);
+    }
+    abrirCarta();
+  };
+  window.cartaQuitar=async function(t,i){
+    if(_preciosSucio){clearTimeout(_preciosTimer);await window.guardarPreciosAuto();}
+    var nom=t==="b"?(drinks[i]&&drinks[i].name):comidaCarta()[i];
+    if(!nom||!await confirmar("Sale de la carta. El historial no se toca.",{titulo:"¿Quitar "+nom+"?",icono:"🗑",okTxt:"Quitar",peligro:true}))return;
+    if(t==="b"){var nd=drinks.slice();nd.splice(i,1);drinks=nd;await set(rD,nd);}
+    else{var lc=comidaCarta();lc.splice(i,1);carta.comida=lc;await set(ref(db,"config/carta/comida"),lc);}
+    abrirCarta();
+  };
   var _preciosBuscaT=null;
   window.buscarPrecio=function(v){
     _preciosBusca=v;
@@ -3638,6 +3764,27 @@
 
   window.guardarPreciosAuto=async function(migrando,filasMig){
     var grid=document.getElementById("precios-grid");
+    if(grid&&grid.querySelector("input[data-beb],input[data-com]")){
+      var nd=(drinks||[]).slice(),ns=Object.assign({},preciosSolos||{}),camb=false;
+      grid.querySelectorAll("input[data-beb]").forEach(function(inp){
+        var i=+inp.getAttribute("data-beb"),v=parseFloat(inp.value)||0;
+        if(nd[i]&&(nd[i].precio||0)!==v){nd[i]=Object.assign({},nd[i],{precio:v||null});camb=true;}
+        inp.closest(".ct-row").classList.toggle("ct-falta",!v);
+      });
+      grid.querySelectorAll("input[data-com]").forEach(function(inp){
+        var k=inp.getAttribute("data-com"),v=parseFloat(inp.value)||0;
+        if(v>0)ns[k]=v;else delete ns[k];
+        inp.closest(".ct-row").classList.toggle("ct-falta",!v);
+      });
+      drinks=nd;preciosSolos=ns;
+      if(camb)await set(rD,nd);
+      await set(rSolos,Object.keys(ns).length?ns:null);
+      _preciosSucio=false;
+      renderDrinks();renderOrders();renderMiSaldo();
+      var ind0=document.getElementById("precios-save-ind");
+      if(ind0){ind0.textContent="✓ Guardado";ind0.style.opacity="1";setTimeout(function(){if(ind0)ind0.style.opacity="0";},1400);}
+      return;
+    }
     if(!grid||!grid.querySelector("input[data-linea]"))return;
     var nueva=Object.assign({},listaPrecios||{});
     // Migracion: guardamos tambien los renglones que no estan en pantalla,
@@ -8806,7 +8953,7 @@
       +"<div style='text-align:center;margin-bottom:14px'>"
       +"<div style='font-size:2.2rem;line-height:1;margin-bottom:8px'>"+(o.icono||(o.peligro?"⚠️":"❓"))+"</div>"
       +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.05em'>"+esc(o.titulo||"Confirmar")+"</div>"
-      +(o.msg?"<div style='font-size:0.74rem;color:var(--mut);margin-top:6px;line-height:1.45'>"+esc(o.msg)+"</div>":"")
+      +(o.msg?"<div style='font-size:0.74rem;color:var(--mut);margin-top:6px;line-height:1.45;white-space:pre-line'>"+esc(o.msg)+"</div>":"")
       +"</div>"
       +(esInput?"<input id='dlg-input' "+(o.numero?"type='number' inputmode='numeric' min='0' step='1'":"")+" placeholder='"+esc(o.placeholder||"")+"' value='"+esc(o.valor||"")+"' style='width:100%;padding:12px;border-radius:11px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:0.85rem;box-sizing:border-box;margin-bottom:14px;text-transform:none'>":"")
       +"<div style='display:flex;gap:8px'>"
@@ -10359,6 +10506,33 @@ button,input,select,textarea{font-family:var(--font-body);}
 .gl-nd{font-style:italic;opacity:0.8;}
 #galanes-stats{flex:1;min-width:0;}
 #galanes-stats .pd-sum b.ok{color:var(--t-ok);}#galanes-stats .pd-sum b.warn{color:var(--t-warn);}
+
+/* Carta */
+.carta-pasar{display:block;width:100%;text-align:left;margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--gold);background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--ink);cursor:pointer;font-family:var(--font-body);}
+.carta-pasar b{display:block;font-size:0.86rem;color:var(--gold);letter-spacing:0.03em;}
+.carta-pasar span{display:block;font-size:0.68rem;color:var(--mut);margin-top:3px;line-height:1.35;}
+.ct-sec{font-size:0.62rem;color:var(--mut);letter-spacing:0.11em;font-weight:700;margin:14px 2px 7px;}
+.ct-sec span{font-weight:400;letter-spacing:0.02em;}
+.ct-box{padding:0;overflow:hidden;}
+.ct-row{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;border-bottom:1px solid var(--brd);}
+.ct-n{flex:1;min-width:0;font-size:0.8rem;font-weight:600;color:var(--ink);line-height:1.25;}
+.ct-n small{display:block;font-size:0.62rem;font-weight:400;color:var(--mut);}
+.ct-in{position:relative;width:100px;flex-shrink:0;}
+.ct-in i{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:0.72rem;color:var(--mut);pointer-events:none;}
+.ct-in input{width:100%;box-sizing:border-box;background:var(--sur2);border:1px solid var(--brd);border-radius:9px;padding:8px 10px 8px 21px;font-family:var(--font-body);font-weight:700;font-size:1rem;color:var(--ink);text-align:right;outline:none;font-variant-numeric:tabular-nums;}
+.ct-falta .ct-in input{border-color:var(--t-warn);}
+.ct-x{width:28px;height:28px;flex-shrink:0;border:none;background:none;color:var(--mut);font-size:0.8rem;cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;}
+span.ct-x{cursor:default;opacity:0.4;}
+.ct-add{display:flex;gap:6px;padding:8px 10px;}
+.ct-add input{flex:1;min-width:0;background:transparent;border:1px dashed var(--brd);border-radius:9px;padding:8px 10px;font-size:0.74rem;color:var(--ink);outline:none;font-family:var(--font-body);}
+.ct-add button{width:36px;border-radius:9px;border:1px solid var(--gold);background:none;color:var(--gold);font-size:1.1rem;font-weight:700;cursor:pointer;}
+.ct-ej{font-size:0.68rem;color:var(--mut);margin:12px 4px 0;text-align:center;}
+.ct-ej b{color:var(--gold);}
+.ct-aviso{font-size:0.7rem;color:var(--t-warn);font-weight:700;padding:8px 12px;border:1px solid var(--t-warn);border-radius:10px;margin-bottom:4px;}
+.ct-volver{display:block;margin:16px auto 0;background:none;border:none;color:var(--mut);font-size:0.64rem;text-decoration:underline;cursor:pointer;}
+.xbtn-c{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.xbtn-c em.sp{color:var(--mut);font-weight:600;}
+.xbtn-c em{font-style:normal;font-size:0.72rem;color:var(--gold);font-weight:700;white-space:nowrap;text-transform:none;font-variant-numeric:tabular-nums;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -11154,7 +11328,7 @@ button,input,select,textarea{font-family:var(--font-body);}
 </div>
 
 <script>
-  var APP_VERSION="10.21.0";
+  var APP_VERSION="10.22.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
