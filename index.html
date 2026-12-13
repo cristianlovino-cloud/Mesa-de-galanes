@@ -2479,8 +2479,44 @@
   async function guardarMenu(m){
     if(_preciosSucio){clearTimeout(_preciosTimer);await window.guardarPreciosAuto();}
     carta.menu=m;await set(ref(db,"config/carta/menu"),m.length?m:null);
-    abrirCarta();
+    var mp=document.getElementById("mprecios");
+    if(mp&&mp.classList.contains("open"))abrirCarta();else renderDrinks();
   }
+  window.menuQuitarEv=function(i,e){if(e)e.stopPropagation();menuQuitar(i);};
+  window.menuAgregarPrompt=async function(){
+    if(!isAdmin())return;
+    var n=await pedirTexto("¿Cómo lo piden en la mesa?","",{titulo:"Agregar al menú",icono:"☕",placeholder:"Ej: Café con leche"});
+    if(!n||!n.trim())return;n=n.trim();
+    var m=(carta.menu||[]).slice();
+    if(m.some(function(x){return x&&ckey(x.name)===ckey(n);})){showToast("Ya está");return;}
+    var d=bebidaCartaParecida(n);
+    m.push({name:n,icon:autoEmoji(n),beb:d?ckey(d.name):""});
+    await guardarMenu(m);
+    menuCobro(m.length-1);
+  };
+  // Elegir con qué bebida del ticket se cobra un renglón del menú
+  window.menuCobro=function(i){
+    if(!isAdmin())return;
+    var it=(carta.menu||[])[i];if(!it)return;
+    var h="<div class='mh2'></div><h3 style='margin-bottom:4px'>"+esc(it.icon||"☕")+" "+esc(it.name)+"</h3>"
+      +"<div style='font-size:0.7rem;color:var(--mut);margin-bottom:12px'>¿Con qué del ticket se cobra?</div>";
+    (drinks||[]).forEach(function(d){
+      if(!d||!d.name)return;
+      var k=ckey(d.name),on=k===it.beb;
+      h+="<button class='xbtn xbtn-c' style='"+(on?"border-color:var(--gold);color:var(--gold)":"")+"' onclick='menuCobroElegir("+i+",\""+k.replace(/"/g,"")+"\")'>"
+        +"<span>"+esc(d.icon||"☕")+" "+esc(d.name)+(on?" ✓":"")+"</span><em>"+(d.precio?fmt$(d.precio):"sin precio")+"</em></button>";
+    });
+    h+="<div class='ma' style='margin-top:12px'><button class='bs' onclick=\"this.closest('.modal-overlay').remove()\">Cerrar</button></div>";
+    var ov=document.getElementById("mmenucobro");
+    if(!ov){ov=document.createElement("div");ov.id="mmenucobro";ov.className="modal-overlay mc";ov.style.zIndex="100002";
+      ov.onclick=function(e){if(e.target===ov)ov.remove();};document.body.appendChild(ov);requestAnimationFrame(function(){ov.classList.add("open");});}
+    ov.innerHTML="<div class='modal'>"+h+"</div>";
+  };
+  window.menuCobroElegir=function(i,k){
+    var ov=document.getElementById("mmenucobro");if(ov)ov.remove();
+    var m=(carta.menu||[]).slice();if(!m[i])return;
+    m[i]=Object.assign({},m[i],{beb:k});guardarMenu(m);
+  };
   window.menuBeb=function(i,v){if(!isAdmin())return;var m=(carta.menu||[]).slice();if(!m[i])return;m[i]=Object.assign({},m[i],{beb:v});guardarMenu(m);};
   window.menuQuitar=async function(i){
     if(!isAdmin())return;var m=(carta.menu||[]).slice();if(!m[i])return;
@@ -5253,7 +5289,8 @@
   window.resetDrinks=async function(){if(!await confirmar("Se reemplaza el menú actual por el original.",{titulo:"Restaurar bebidas?",icono:"☕",okTxt:"Restaurar",peligro:true}))return;await set(rD,DRINKS_DEF);};
   window.dragStart=function(e,idx){dragIdx=idx;setTimeout(function(){e.target.classList.add("dragging");},0);};
   window.dragOver=function(e){e.preventDefault();};
-  window.drop=async function(e,toIdx){e.preventDefault();if(dragIdx===null||dragIdx===toIdx)return;var nd=drinks.slice(),moved=nd.splice(dragIdx,1)[0];nd.splice(toIdx,0,moved);dragIdx=null;await set(rD,nd);};
+  window.drop=async function(e,toIdx){e.preventDefault();if(dragIdx===null||dragIdx===toIdx)return;
+    if(window._dragMenu&&menuMesa()){var nm=carta.menu.slice(),mv=nm.splice(dragIdx,1)[0];nm.splice(toIdx,0,mv);dragIdx=null;await guardarMenu(nm);return;}var nd=drinks.slice(),moved=nd.splice(dragIdx,1)[0];nd.splice(toIdx,0,moved);dragIdx=null;await set(rD,nd);};
   window.dragEnd=function(){document.querySelectorAll(".dc").forEach(function(el){el.classList.remove("dragging");});dragIdx=null;};
 
   // ── GALANES ───────────────────────────────────────────────
@@ -5476,6 +5513,27 @@
     return {veces:top.n,items:[top.o]};
   }
 
+  // El acompañamiento que más pide alguien con una bebida (por nombre)
+  function extraHabitual(nombre,bebida){
+    if(!nombre||!bebida)return null;
+    var n=normName(nombre),kb=ckey(bebida),c={};
+    Object.keys(historico||{}).forEach(function(f){
+      Object.values(((historico[f]||{}).pedidos)||{}).forEach(function(o){
+        if(!o||!o.player||normName(o.player)!==n||!o.extra)return;
+        var od=ckey(o.drink||"");
+        if(od!==kb&&od.indexOf(kb+"_")!==0)return;
+        c[o.extra]=(c[o.extra]||0)+1;
+      });
+    });
+    var top=Object.keys(c).sort(function(a,b){return c[b]-c[a];})[0];
+    return top||null;
+  }
+  // "Cafe con Leche" + "Tostadas" → "Cafe con Leche + Tostadas"
+  function textoHabitual(f){
+    if(!f)return "";
+    var d=String(f.drink||"");
+    return (f.extra&&d.indexOf("+")===-1)?d+" + "+f.extra:d;
+  }
   // Devuelve el habitual: primero el favorito guardado, si no el del historial
   async function miHabitual(){
     var r=null;
@@ -5483,7 +5541,10 @@
       var snap=await get(rF());
       if(snap.exists()){
         var favs=snap.val();
-        if(favs&&favs.length)r={origen:"favorito",items:favs,veces:0};
+        if(favs&&favs.length)r={origen:"favorito",veces:0,items:favs.map(function(f){
+          // Favoritos viejos guardados sin acompañamiento: se completa con el de siempre
+          return (f&&!f.extra&&!f.soloExtra)?Object.assign({},f,{extra:extraHabitual(me,f.drink)}):f;
+        })};
       }
     }catch(e){}
     if(!r){var h=habitualDe(me);r=h?{origen:"historial",items:h.items,veces:h.veces}:null;}
@@ -5497,7 +5558,7 @@
     var hab=await miHabitual();
     if(!hab)return;
     window._habitualCache=hab;
-    var desc=hab.items.map(function(f){return (f.icon||"☕")+" "+f.drink;}).join(", ");
+    var desc=hab.items.map(function(f){return (f.icon||"☕")+" "+textoHabitual(f);}).join(", ");
     document.getElementById("loMismo-desc").textContent=desc;
     var sub=document.getElementById("loMismo-sub");
     if(sub)sub.textContent=hab.origen==="historial"?("Lo pediste "+hab.veces+" veces"):"Tu pedido guardado";
@@ -5516,7 +5577,7 @@
     for(var j=0;j<favs.length;j++){
       var f=favs[j];
       var mi=itemDeNombre(f.drink),ci=mi?idxCartaPorKey(mi.beb):-1;
-      await push(rO,{player:me,drinkIdx:ci>=0?ci:f.drinkIdx,drink:f.drink,icon:f.icon,extra:f.extra||null,ts:Date.now()+j});
+      await push(rO,{player:me,drinkIdx:ci>=0?ci:f.drinkIdx,drink:textoHabitual(f),icon:f.icon,extra:f.extra||null,ts:Date.now()+j});
     }
     showToast("☕ Pedido cargado!");speak("Pedido cargado. No olvides confirmar!");
   };
@@ -5664,7 +5725,13 @@
     if(!drinks||!drinks.length){grid.innerHTML="<div style='grid-column:1/-1'>"+emptyState(isAdmin()?{ic:"☕",t:"No hay bebidas cargadas",s:"Cargá la primera para que la mesa pueda pedir.",cta:"+ Agregar bebida",fn:"openModal('mdrink')"}:{ic:"☕",t:"Todavía no hay carta",s:"En cuanto se carguen las bebidas, pedís desde acá."})+"</div>";return;}
     var myOrders=Object.values(orders).filter(function(o){return o.player===me;});
     var isEdit=editMode&&isAdmin();
-    var lista=isEdit?drinks.map(function(d,i){return Object.assign({},d,{idx:i});}):itemsPedir();
+    var enMenu=isEdit&&!!menuMesa();window._dragMenu=enMenu;
+    var lista=enMenu?carta.menu.map(function(it){
+        var ci=idxCartaPorKey(it&&it.beb),cd=ci>=0?drinks[ci]:null;
+        return {name:(it&&it.name)||"?",icon:(it&&it.icon)||"☕",
+                sub:cd?("se cobra "+cd.name+(cd.precio?" "+fmt$(cd.precio):"")):"⚠ sin cobro asignado",idx:ci};
+      })
+      :isEdit?drinks.map(function(d,i){return Object.assign({},d,{idx:i});}):itemsPedir();
     var myIdxs=myOrders.map(function(o){return isEdit?o.drinkIdx:itemIdxDeOrden(o,lista);});
     var html="";
     for(var i=0;i<lista.length;i++){
@@ -5683,7 +5750,7 @@
       }
       html+=">";
       // X y handle SOLO en modo edición
-      if(isEdit&&drinks.length>1)html+="<button class='ddel' onclick='delDrinkIdx("+i+",event)' style='display:flex'>✕</button>";
+      if(isEdit&&lista.length>1)html+="<button class='ddel' onclick='"+(enMenu?"menuQuitarEv":"delDrinkIdx")+"("+i+",event)' style='display:flex'>✕</button>";
       if(isEdit)html+="<button class='dhdl' style='opacity:0.5'>⠿</button>";
       html+="<div class='ci'>";
       html+="<div class='ce'>"+d.icon+"</div>";
@@ -5693,12 +5760,12 @@
       // REVISAR: solo en edit mode y solo si realmente tiene el flag
       if(isEdit&&d.pendingReview)html+="<div class='cx' onclick='aprobarBebida("+i+",event)' style='cursor:pointer'>✓ APROBAR</div>";
       if(isEdit&&d.createdBy)html+="<div class='ccreated'>Por "+d.createdBy+"</div>";
-      if(isEdit)html+="<button class='ch' style='background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:6px;padding:3px 8px;font-size:0.55rem;cursor:pointer;color:var(--ink)' onclick='editarExtras("+i+");event.stopPropagation()'>⚙ extras</button>";
+      if(isEdit)html+="<button class='ch' style='background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:6px;padding:3px 8px;font-size:0.55rem;cursor:pointer;color:var(--ink)' onclick='"+(enMenu?"menuCobro":"editarExtras")+"("+i+");event.stopPropagation()'>"+(enMenu?"⚙ cobro":"⚙ extras")+"</button>";
       html+="</div></div>";
     }
     // Botón agregar bebida solo en edit mode
     if(isEdit){
-      html+="<div class='ac' onclick='openModal(\"mdrink\")'><div class='ap'>+</div><div class='rc'>Agregar bebida</div></div>";
+      html+="<div class='ac' onclick='"+(enMenu?"menuAgregarPrompt()":"openModal(\"mdrink\")")+"'><div class='ap'>+</div><div class='rc'>Agregar bebida</div></div>";
     }
     grid.innerHTML=html;
     grid.classList.toggle("dg-edit",!!isEdit);
@@ -5758,7 +5825,7 @@
       if(confirmado()||myOrders.length||((typeof mesaAbierta==="function")&&!mesaAbierta())){repWrap.style.display="none";return;}
       if(hab){
         var favs=hab.items;
-        var desc=favs.map(function(f){return (f.icon||"☕")+" "+f.drink;}).join(" + ");
+        var desc=favs.map(function(f){return (f.icon||"☕")+" "+textoHabitual(f);}).join(" + ");
         repWrap.innerHTML="<button class='qk fav' onclick='mostrarLoDeSimepre()'><span class='qk-ic'>⭐</span><span class='qk-tx'><i>LO DE SIEMPRE</i><b>"+esc(desc)+"</b></span><span class='qk-go'>Pedir →</span></button>";
         if(false)repWrap.innerHTML="<button onclick='mostrarLoDeSimepre()' style=\""
           +"width:100%;background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 14%,transparent),color-mix(in srgb,var(--gold) 4%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 40%,transparent);"
@@ -8442,12 +8509,13 @@
 
   window.guardarFavoritoDesdeDrink=async function(idx,e){
     if(e)e.preventDefault();
-    var d=drinks[idx];if(!d)return;
+    var _its=itemsPedir(),d=_its[idx];if(!d)return;
     var extra=null;
-    // Si ya tiene pedido con ese drink, toma el extra
-    var miPed=Object.values(orders).filter(function(o){return o.player===me&&o.drinkIdx===idx;});
+    // Si ya tiene pedido con esa bebida, toma el acompañamiento; si no, el que pide siempre con ella
+    var miPed=Object.values(orders).filter(function(o){return o.player===me&&itemIdxDeOrden(o,_its)===idx;});
     if(miPed.length)extra=miPed[0].extra||null;
-    await set(rF(),[{drink:d.name,icon:d.icon,drinkIdx:idx,extra:extra}]);
+    else extra=extraHabitual(me,d.name);
+    await set(rF(),[{drink:d.name,icon:d.icon,drinkIdx:d.idx,extra:extra}]);
     // Feedback visual
     var card=document.querySelector(".dc[data-longpress='"+idx+"']");
     if(card){
@@ -11742,7 +11810,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.24.0";
+  var APP_VERSION="10.24.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
