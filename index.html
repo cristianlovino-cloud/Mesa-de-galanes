@@ -647,6 +647,7 @@
       var v=document.getElementById("v-"+t);if(v)v.style.display=t===tab?"block":"none";
       var b=document.querySelector("[data-tab='"+t+"']");if(b)b.classList.toggle("active",t===tab);
     });
+    document.body.classList.toggle("en-admin",tab==="admin");
     if(tab==="admin"){window._ordenesEnAdmin=true;window._adminStab=isAdmin()?"galanes":"pedidos";renderLista();renderMesa();renderPendientes();checkNuevosAlert();aplicarPermisosMozo();if(!isAdmin())switchAdminTab("pedidos");if(!window._cleaned){window._cleaned=true;limpiarHuerfanos();}}
     if(tab==="resumen"){window._ordenesEnAdmin=false;renderOrders();}
     if(tab==="pedir"){renderMiSaldo();renderEstadoMesa();setTimeout(renderEstuvoCerca,500);}
@@ -10752,6 +10753,10 @@ button.pay-ck:active{transform:scale(0.88);}
 .avisos-row::-webkit-scrollbar{display:none;}
 .avisos-row:not(:has(.aviso-chip)){display:none;}
 .avisos-row #asado-pill{display:contents!important;}
+/* En Admin no van los chips de cumple y asado: la navegación queda arriba y más grande */
+body.en-admin #avisos-row{display:none!important;}
+body.en-admin .admin-subtabs{padding:4px 10px;}
+body.en-admin .admin-stab{padding:14px 4px;font-size:0.78rem;font-weight:700;}
 .aviso-chip{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px 0 6px;border-radius:var(--r-full);
   background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);color:var(--ink);font-family:var(--font-body);
   font-size:var(--fs-caption);font-weight:700;cursor:pointer;white-space:nowrap;text-transform:none;letter-spacing:0;}
@@ -11809,7 +11814,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.24.4";
+  var APP_VERSION="10.24.5";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
