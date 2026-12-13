@@ -5350,15 +5350,25 @@
 
   // Devuelve el habitual: primero el favorito guardado, si no el del historial
   async function miHabitual(){
+    var r=null;
     try{
       var snap=await get(rF());
       if(snap.exists()){
         var favs=snap.val();
-        if(favs&&favs.length)return {origen:"favorito",items:favs,veces:0};
+        if(favs&&favs.length)r={origen:"favorito",items:favs,veces:0};
       }
     }catch(e){}
-    var h=habitualDe(me);
-    return h?{origen:"historial",items:h.items,veces:h.veces}:null;
+    if(!r){var h=habitualDe(me);r=h?{origen:"historial",items:h.items,veces:h.veces}:null;}
+    if(r)r.items=r.items.map(alDiaConCarta);
+    return r;
+  }
+  // Un favorito o habitual guardado con un nombre viejo se pasa a la bebida de la carta de hoy
+  function alDiaConCarta(f){
+    if(!f||f.soloExtra)return f;
+    var d=bebidaDe(f);if(!d)return f;
+    var i=drinks.indexOf(d);
+    if(i===f.drinkIdx&&d.name===f.drink)return f;
+    return Object.assign({},f,{drinkIdx:i,drink:d.name,icon:d.icon||f.icon});
   }
 
   window.mostrarLoDeSimepre=async function(){
@@ -5556,8 +5566,7 @@
       if(isEdit)html+="<button class='dhdl' style='opacity:0.5'>⠿</button>";
       html+="<div class='ci'>";
       html+="<div class='ce'>"+d.icon+"</div>";
-      html+="<div class='cn'>"+d.name+"</div>";
-      if(d.sub)html+="<div class='cs'>"+d.sub+"</div>";
+      html+="<div class='ctx'><div class='cn'>"+esc(d.name)+"</div>"+(d.sub?"<div class='cs'>"+esc(d.sub)+"</div>":"")+"</div>";
       if(d.precio&&isEdit)html+="<div style='font-size:0.62rem;color:color-mix(in srgb,var(--gold) 60%,transparent);letter-spacing:0.04em'>$"+Math.round(d.precio)+"</div>";
       if(isSel&&!isEdit)html+="<div class='ck"+(cnt>1?" ck-multi":"")+"'>"+(cnt>1?cnt:"✓")+"</div>";
       // REVISAR: solo en edit mode y solo si realmente tiene el flag
@@ -9710,6 +9719,10 @@ button:not(.tab):not(.swipe-handle){transition:transform .1s ease,background-col
 .dc .ce{font-size:1.2rem;flex-shrink:0;width:22px;}
 .dc .cn{flex:1;text-align:left;font-size:0.76rem;line-height:1.15;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.dc .ctx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;}
+.dc .ctx .cn{flex:none;width:100%;}
+.dc .ctx .cs{font-size:0.6rem!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.dc-edit .ctx{align-items:center;}
 .dc .ck{position:static;width:auto;min-width:22px;height:22px;border-radius:100px;padding:0 7px;flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--on-acc);}
 /* En modo edicion la card vuelve al formato tarjeta */
 .dc-edit{flex-direction:column!important;justify-content:center;padding:11px 8px!important;min-height:66px!important;text-align:center!important;}
@@ -11606,7 +11619,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.23.4";
+  var APP_VERSION="10.23.5";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
