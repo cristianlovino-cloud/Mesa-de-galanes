@@ -2255,7 +2255,7 @@
     }
     // ── Freno 2: gente con pedido que figura sin enviar
     var sinEnv=Object.values(orders).map(function(o){return o&&o.player;})
-      .filter(function(pl,i,a){return pl&&a.indexOf(pl)===i&&!(confirmed[pl]&&(confirmed[pl]===true||confirmed[pl].ok));});
+      .filter(function(pl,i,a){return pl&&a.indexOf(pl)===i&&!enviado(pl);});
     if(sinEnv.length){
       if(!await confirmar(sinEnv.length+" figura"+(sinEnv.length>1?"n":"")+" sin enviar: "+sinEnv.join(", ")
         +".\nSe les cobra igual lo que tienen cargado. ¿Cerrar igual?",
@@ -11606,7 +11606,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.23.3";
+  var APP_VERSION="10.23.4";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
