@@ -2244,6 +2244,23 @@
 
   window.cerrarMesa=async function(){
     if(!Object.keys(orders).length){showToast("No hay pedidos para cerrar");return;}
+    // ── Freno 1: pedidos sin precio. Si se cierra así, todo lo pagado queda como saldo a favor.
+    var sinPrecio=Object.values(orders).filter(function(o){return o&&o.player&&!(precioPedido(o)>0);});
+    if(sinPrecio.length){
+      var lsp=sinPrecio.slice(0,8).map(function(o){return "• "+o.player+": "+(o.drink||"?");}).join("\n");
+      await avisar("Hay "+sinPrecio.length+" pedido"+(sinPrecio.length>1?"s":"")+" que da"+(sinPrecio.length>1?"n":"")+" $0:\n"+lsp
+        +"\n\nCargá los precios antes de cerrar. Si no, lo que pagaron queda todo como saldo a favor.",
+        {titulo:"Faltan precios",icono:"⚠️"});
+      return;
+    }
+    // ── Freno 2: gente con pedido que figura sin enviar
+    var sinEnv=Object.values(orders).map(function(o){return o&&o.player;})
+      .filter(function(pl,i,a){return pl&&a.indexOf(pl)===i&&!(confirmed[pl]&&(confirmed[pl]===true||confirmed[pl].ok));});
+    if(sinEnv.length){
+      if(!await confirmar(sinEnv.length+" figura"+(sinEnv.length>1?"n":"")+" sin enviar: "+sinEnv.join(", ")
+        +".\nSe les cobra igual lo que tienen cargado. ¿Cerrar igual?",
+        {titulo:"Pedidos sin enviar",icono:"🟠",okTxt:"Cerrar igual",peligro:true}))return;
+    }
     if(!await confirmar("Se archiva el día y se limpian los pedidos.",{titulo:"Cerrar la mesa?",icono:"🔒",okTxt:"Cerrar mesa",peligro:true}))return;
     var now=new Date(),fecha=now.toISOString().slice(0,10),hora=now.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
     var sumC=0,sumT=0;Object.values(pagos).forEach(function(pg){sumC+=(pg.cash||0);sumT+=(pg.transfer||0);});
@@ -7132,7 +7149,13 @@
     try{
       await set(rO,d.pedidos||null);
       await set(rP,d.pagos||null);
-      await set(rC,d.confirmed||null);
+      // Si el archivo no trae los "enviados", se arman: si se archivaron, ya estaban enviados
+      var confR=d.confirmed;
+      if(!confR||!Object.keys(confR).length){
+        confR={};
+        Object.values(d.pedidos||{}).forEach(function(o){if(o&&o.player)confR[o.player]=true;});
+      }
+      await set(rC,Object.keys(confR).length?confR:null);
       await set(rB,d.totalBar||0);
       // Revertir las deudas que había calculado ese cierre
       if(d.deudasPrev!==undefined)
@@ -11536,7 +11559,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.23.0";
+  var APP_VERSION="10.23.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
