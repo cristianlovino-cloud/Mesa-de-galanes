@@ -2682,6 +2682,7 @@
     return total;
   }
 
+  onValue(ref(db,"config/propina/historial"),function(s){window._propinaHistorial=s.exists()?(s.val()||[]):[];});
   // Listener broadcast: todos ven el modal al sortear; el sorteado lo ve siempre al entrar
   onValue(ref(db,"pedido/propina"),function(s){
     if(!s.exists()||!me)return;
@@ -7278,13 +7279,14 @@
   function propinaDelDia(f,d){
     if(d&&d.propina)return d.propina;
     var hist=window._propinaHistorial||[];
+    var p=String(f).split("-"),fin=Date.UTC(+p[0],+p[1]-1,+p[2])+27*3600000;   // fin del día f, hora AR
+    var mejor=null;
     for(var i=0;i<hist.length;i++){
       var h=hist[i];if(!h||!h.ts)continue;
-      var dt=new Date(h.ts-3*3600000);
-      var k=dt.getUTCFullYear()+"-"+String(dt.getUTCMonth()+1).padStart(2,"0")+"-"+String(dt.getUTCDate()).padStart(2,"0");
-      if(k===f)return h.nombre;
+      // Sorteos de ese día o de hasta 2 días antes (sorteo sábado, cierre domingo)
+      if(h.ts<=fin&&h.ts>fin-3*86400000&&(!mejor||h.ts>mejor.ts))mejor=h;
     }
-    return null;
+    return mejor?mejor.nombre:null;
   }
 
   window.verSabado=function(f){
@@ -8705,8 +8707,11 @@
       if(typeof renderTitulos==="function")renderTitulos();
       if(!hh.length){estadoPanel("stats-propina-panel",{icono:"🎲",titulo:"Todavía no se sorteó ninguna propina",sub:isAdmin()?"Podés cargar una a mano con ➕ Agregar.":"El primer sorteo arranca el historial.",compacto:true});return;}
       // Contar cuántas veces le tocó a cada uno
-      var conteo={};hh.forEach(function(h){conteo[h.nombre]=(conteo[h.nombre]||0)+1;});
-      var ranking=Object.keys(conteo).sort(function(a,b){return conteo[b]-conteo[a];});
+      var conteo={},fechasDe={};
+      hh.forEach(function(h){conteo[h.nombre]=(conteo[h.nombre]||0)+1;(fechasDe[h.nombre]=fechasDe[h.nombre]||[]).push(h.ts||0);});
+      var fc=function(ts){if(!ts)return "s/f";var d=new Date(ts);return d.getDate()+"/"+(d.getMonth()+1);};
+      // Más veces primero; a igual cantidad, el que pagó hace más tiempo arriba
+      var ranking=Object.keys(conteo).sort(function(a,b){return (conteo[b]-conteo[a])||((fechasDe[a][0]||0)-(fechasDe[b][0]||0));});
       var html="";
       if(isAdmin()){
         html+="<div style='display:flex;gap:7px;margin-bottom:10px'>"
@@ -8722,7 +8727,11 @@
         html+="<div style='display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 5%,transparent)'>"
           +"<span style='font-size:0.7rem;color:var(--mut);width:16px;text-align:center'>"+(i+1)+"</span>"
           +"<div style='width:28px;height:28px;border-radius:50%;background:"+col(n)+";display:flex;align-items:center;justify-content:center;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.7rem;color:#fff;flex-shrink:0'>"+ini(n)+"</div>"
-          +"<span style='flex:1;font-size:0.72rem;font-weight:600;color:"+(esYo?"var(--t-bad)":"var(--ink)")+"'>"+n+(esYo?" 😬":"")+"</span>"
+          +"<span style='flex:1;min-width:0;cursor:pointer' onclick='var x=this.querySelector(\".pf-all\");if(x)x.style.display=x.style.display===\"none\"?\"block\":\"none\"'>"
+          +"<span style='display:block;font-size:0.72rem;font-weight:600;color:"+(esYo?"var(--t-bad)":"var(--ink)")+"'>"+esc(n)+(esYo?" 😬":"")+"</span>"
+          +"<span style='display:block;font-size:0.56rem;color:var(--mut)'>última "+fc(fechasDe[n][0])+(veces>1?" · ver fechas ▾":"")+"</span>"
+          +(veces>1?"<span class='pf-all' style='display:none;font-size:0.56rem;color:var(--mut);margin-top:2px'>"+fechasDe[n].map(fc).join(" · ")+"</span>":"")
+          +"</span>"
           +"<span style='font-size:0.65rem;color:var(--t-pur);font-weight:700'>"+veces+"x</span>"
           +(isAdmin()?"<button data-n='"+enc+"' onclick='borrarHistorialPropina(decodeURIComponent(this.dataset.n))' style='background:none;border:none;color:var(--mut);font-size:0.7rem;cursor:pointer;padding:2px 4px' title='Borrar del historial'>✕</button>":"")
           +"</div>";
@@ -11814,7 +11823,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.24.5";
+  var APP_VERSION="10.24.6";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
