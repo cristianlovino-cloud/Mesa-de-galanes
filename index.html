@@ -7137,35 +7137,69 @@
     var f=fechas[fechas.length-1];
     var d=historico[f]||{};
     var nPed=Object.keys(d.pedidos||{}).length;
+    var fCorta=(+f.slice(8,10))+"/"+(+f.slice(5,7));
 
-    if(Object.keys(orders||{}).length){
-      if(!await confirmar("La mesa de hoy tiene pedidos cargados. Se reemplazan por los del "+f+".",
-        {titulo:"Hay una mesa en curso",icono:"⚠️",okTxt:"Reemplazar",peligro:true}))return;
-      await aPapelera("mesa","pedido/orders",orders,"Mesa reemplazada al reabrir el "+f);
+    // La mesa en curso solo se puede pisar si es una copia de un día que YA está archivado.
+    // Así reabrir dos veces no arrastra el sábado anterior ni pierde pagos.
+    var keysMesa=Object.keys(orders||{});
+    if(keysMesa.length){
+      var copiaDe=null;
+      fechas.forEach(function(fx){
+        var pk=Object.keys((historico[fx]||{}).pedidos||{});
+        if(pk.length&&pk.length===keysMesa.length&&keysMesa.every(function(k){return pk.indexOf(k)!==-1;}))copiaDe=fx;
+      });
+      if(!copiaDe){
+        await avisar("La mesa ya está abierta con pedidos. Reabrir no la pisa: cerrala o arreglala desde Pedidos y Pagos.",
+          {titulo:"La mesa ya está abierta",icono:"⚠️"});
+        return;
+      }
+      if(copiaDe===f){
+        await avisar("La mesa abierta ya es la del "+fCorta+".",{titulo:"Nada para reabrir",icono:"↩️"});
+        return;
+      }
+      if(!await confirmar("La mesa abierta es una copia del "+copiaDe+", que ya está en el historial. Se reemplaza por la del "+f+".",
+        {titulo:"Reemplazar copia",icono:"⚠️",okTxt:"Reemplazar",peligro:true}))return;
+      await aPapelera("mesa","pedido/orders",orders,"Copia del "+copiaDe+" reemplazada al reabrir el "+f);
     }
-    if(!await confirmar("Se vuelven a poner los "+nPed+" pedidos del "+f+" con sus pagos, y el día sale del historial.",
-      {titulo:"Reabrir ese sábado",icono:"↩️",okTxt:"Reabrir"}))return;
+
+    // Deudas: se deshace SOLO lo que hizo el cierre de ese día, renglón por renglón.
+    // Si un renglón ya no es de ese cierre (lo tocó otro día o ya se revirtió), no se toca.
+    var nuevas=JSON.parse(JSON.stringify(deudas||{})),cambiosD=[];
+    if(d.saldos){
+      Object.keys(d.saldos).forEach(function(pl){
+        var sd=Math.round((d.saldos[pl]||{}).saldo||0);if(Math.abs(sd)<1)return;
+        var k=normName(pl).replace(/[.#$/\[\]]/g,"_"),e=nuevas[k];
+        if(!e||e.ultima!==fCorta)return;
+        var m=Math.round((e.monto||0)-sd);
+        if(e.desde===fCorta||Math.abs(m)<1){delete nuevas[k];cambiosD.push(pl+": se borra");}
+        else{e.monto=m;cambiosD.push(pl+": queda "+(m>0?"debiendo ":"a favor ")+fmt$(Math.abs(m)));}
+      });
+    }else if(d.deudasPrev!==undefined){
+      nuevas=JSON.parse(JSON.stringify(d.deudasPrev||{}));cambiosD.push("vuelven como estaban antes del cierre");
+    }
+
+    if(!await confirmar("Vuelven tal cual los "+nPed+" pedidos del "+fCorta+", con sus pagos y enviados."
+      +(cambiosD.length?"\n\nCuentas que se deshacen:\n• "+cambiosD.join("\n• "):""),
+      {titulo:"Reabrir el "+fCorta,icono:"↩️",okTxt:"Reabrir"}))return;
 
     try{
-      await set(rO,d.pedidos||null);
-      await set(rP,d.pagos||null);
-      // Si el archivo no trae los "enviados", se arman: si se archivaron, ya estaban enviados
+      // "Enviados": si el archivo no los trae, todos los archivados ya estaban enviados
       var confR=d.confirmed;
       if(!confR||!Object.keys(confR).length){
         confR={};
         Object.values(d.pedidos||{}).forEach(function(o){if(o&&o.player)confR[o.player]=true;});
       }
+      await set(rO,d.pedidos||null);
+      await set(rP,d.pagos||null);
       await set(rC,Object.keys(confR).length?confR:null);
       await set(rB,d.totalBar||0);
-      // Revertir las deudas que había calculado ese cierre
-      if(d.deudasPrev!==undefined)
-        await set(rDeudas,Object.keys(d.deudasPrev||{}).length?d.deudasPrev:null);
-      // Dejar la mesa abierta
+      if(d.ticketFoto)await set(rTicket,d.ticketFoto);
+      await aPapelera("deuda","config/deudas",deudas||{},"Cuentas antes de reabrir el "+fCorta);
+      await set(rDeudas,Object.keys(nuevas).length?nuevas:null);
       await set(rS,Object.assign({},mesaState,{abiertaTs:Date.now(),cerradaTs:0}));
-      // El día sale del historial para que al cerrar se vuelva a archivar limpio
       await aPapelera("mesa","historial/"+f,d,"Sábado "+f+" reabierto");
       await set(ref(db,"historial/"+f),null);
-      showToast("↩️ Mesa del "+f+" reabierta · "+nPed+" pedidos");
+      showToast("↩️ Mesa del "+fCorta+" reabierta · "+nPed+" pedidos");
       switchAdminTab("pedidos");
     }catch(err){
       console.error("reabrir",err);
@@ -11559,7 +11593,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.23.1";
+  var APP_VERSION="10.23.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
