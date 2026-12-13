@@ -5924,7 +5924,7 @@
     if(pagoOk)estado="<span class='tp-chip ok'>✓ Pagado"+(saldo>0.5?" · sobran "+fmt$(saldo):"")+"</span>";
     else if(miReq)estado="<span class='tp-chip wait'>⏳ Esperando confirmación</span>";
     else if(pagado>0)estado="<span class='tp-chip warn'>Faltan "+fmt$(deuda-pagado)+"</span>";
-    else estado="<span class='tp-chip warn'>Pendiente</span>";
+    else estado="<span class='tp-chip warn'>Sin pagar</span>";
     var h="<div class='tp-card"+(pagoOk?" pagado":"")+"'>";
     h+="<div class='tp-top'><span class='tp-kick'>✓ PEDIDO ENVIADO</span>"+(hora?"<span class='tp-time'>"+fecha+" · "+hora+"</span>":"")+"</div>";
     h+="<div class='tp-drinks'>"+misPed.map(function(o){return "<div>"+(o.icon||"☕")+" "+esc(o.drink)+"</div>";}).join("")+"</div>";
@@ -11810,7 +11810,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.24.1";
+  var APP_VERSION="10.24.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
