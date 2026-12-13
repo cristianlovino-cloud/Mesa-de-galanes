@@ -2768,6 +2768,32 @@
     renderStats();
   };
 
+  // Cambiar la fecha de UNA propina (o borrarla) desde la lista
+  window.editarFechaPropina=async function(i){
+    if(!isAdmin())return;
+    var pSnap=await get(rPropina);if(!pSnap.exists())return;
+    var pd=pSnap.val(),hist=(pd.historial||[]).slice(),h=hist[i];if(!h)return;
+    var d=new Date((h.ts||Date.now())-3*3600000);
+    var actual=d.getUTCDate()+"/"+(d.getUTCMonth()+1)+"/"+d.getUTCFullYear();
+    var v=await pedirTexto("Fecha en que la puso "+h.nombre+" (día/mes/año). Dejalo vacío para borrarla.",actual,
+      {titulo:"Propina de "+h.nombre,icono:"🎲",placeholder:"12/12/2026"});
+    if(v===null||v===undefined)return;
+    v=String(v).trim();
+    window._propinaUndo={hist:hist.slice(),ts:Date.now()};
+    if(!v){
+      await aPapelera("propina","config/propina/historial",hist.slice(),"Propina de "+h.nombre+" · "+actual);
+      hist.splice(i,1);
+    }else{
+      var m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
+      if(!m){showToast("Fecha no válida, usá día/mes/año");return;}
+      var y=m[3]?(+m[3]<100?2000+(+m[3]):+m[3]):d.getUTCFullYear();
+      hist[i]=Object.assign({},h,{ts:Date.UTC(y,+m[2]-1,+m[1],13,0,0)});
+      hist.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+    }
+    await set(rPropina,Object.assign({},pd,{historial:hist}));
+    showToast(v?"✓ Fecha cambiada · tocá DESHACER si te equivocaste":"✓ Borrada · tocá DESHACER si te equivocaste");
+    renderStats();
+  };
   window.deshacerPropina=async function(){
     if(!isAdmin()||!window._propinaUndo)return;
     var pSnap=await get(rPropina);
@@ -2899,9 +2925,11 @@
       var ganador=pendientes[Math.floor(Math.random()*pendientes.length)];
       var hoy=new Date().toISOString().slice(0,10);
       var hh=(pData.historial||[]);
+      // Si ya se sorteó en esta mesa (últimas 12 h), se reemplaza: no suma dos propinas el mismo sábado
+      var _ul=hh[hh.length-1];if(_ul&&window._propinaTs&&_ul.ts&&Math.abs(_ul.ts-window._propinaTs)<60000&&Date.now()-_ul.ts<12*3600000)hh.pop();
       hh.push({nombre:ganador,ts:Date.now(),fecha:hoy,total:0});
       var restantes=pendientes.length-1;
-      await set(rPropina,{historial:hh.slice(-40),cicloDesdeTs:cicloDesdeTs});
+      await set(rPropina,{historial:hh.slice(-400),cicloDesdeTs:cicloDesdeTs});
       await set(ref(db,"pedido/propina"),{nombre:ganador,restantes:restantes,ts:Date.now()});
       console.log("Auto-propina sorteada:",ganador);
     }catch(e){console.error("sortearPropinaSilencioso error:",e);}
@@ -2931,9 +2959,11 @@
     var ganador=pendientes[Math.floor(Math.random()*pendientes.length)];
     var hoy=new Date().toISOString().slice(0,10);
     var hh=(pData.historial||[]);
-    hh.push({nombre:ganador,ts:Date.now(),fecha:hoy,total:0}); // total se actualiza al cerrar mesa
+    // Si ya se sorteó en esta mesa (últimas 12 h), se reemplaza: no suma dos propinas el mismo sábado
+      var _ul=hh[hh.length-1];if(_ul&&window._propinaTs&&_ul.ts&&Math.abs(_ul.ts-window._propinaTs)<60000&&Date.now()-_ul.ts<12*3600000)hh.pop();
+      hh.push({nombre:ganador,ts:Date.now(),fecha:hoy,total:0}); // total se actualiza al cerrar mesa
     var restantes=pendientes.length-1;
-    await set(rPropina,{historial:hh.slice(-40),cicloDesdeTs:cicloDesdeTs});
+    await set(rPropina,{historial:hh.slice(-400),cicloDesdeTs:cicloDesdeTs});
     // Guardar solo nombre, sin total (se calcula al cerrar)
     await set(ref(db,"pedido/propina"),{nombre:ganador,restantes:restantes,ts:Date.now()});
     showToast("🎲 Propina sorteada: "+ganador);
@@ -8708,10 +8738,11 @@
       if(!hh.length){estadoPanel("stats-propina-panel",{icono:"🎲",titulo:"Todavía no se sorteó ninguna propina",sub:isAdmin()?"Podés cargar una a mano con ➕ Agregar.":"El primer sorteo arranca el historial.",compacto:true});return;}
       // Contar cuántas veces le tocó a cada uno
       var conteo={},fechasDe={};
-      hh.forEach(function(h){conteo[h.nombre]=(conteo[h.nombre]||0)+1;(fechasDe[h.nombre]=fechasDe[h.nombre]||[]).push(h.ts||0);});
+      var _nh=hh.length;
+      hh.forEach(function(h,j){conteo[h.nombre]=(conteo[h.nombre]||0)+1;(fechasDe[h.nombre]=fechasDe[h.nombre]||[]).push({ts:h.ts||0,i:_nh-1-j});});
       var fc=function(ts){if(!ts)return "s/f";var d=new Date(ts);return d.getDate()+"/"+(d.getMonth()+1);};
       // Más veces primero; a igual cantidad, el que pagó hace más tiempo arriba
-      var ranking=Object.keys(conteo).sort(function(a,b){return (conteo[b]-conteo[a])||((fechasDe[a][0]||0)-(fechasDe[b][0]||0));});
+      var ranking=Object.keys(conteo).sort(function(a,b){return (conteo[b]-conteo[a])||((fechasDe[a][0].ts||0)-(fechasDe[b][0].ts||0));});
       var html="";
       if(isAdmin()){
         html+="<div style='display:flex;gap:7px;margin-bottom:10px'>"
@@ -8728,11 +8759,16 @@
           +"<span style='font-size:0.7rem;color:var(--mut);width:16px;text-align:center'>"+(i+1)+"</span>"
           +"<div style='width:28px;height:28px;border-radius:50%;background:"+col(n)+";display:flex;align-items:center;justify-content:center;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.7rem;color:#fff;flex-shrink:0'>"+ini(n)+"</div>"
           +"<span style='flex:1;min-width:0;cursor:pointer' onclick='var x=this.querySelector(\".pf-all\");if(x)x.style.display=x.style.display===\"none\"?\"block\":\"none\"'>"
-          +"<span style='display:block;font-size:0.72rem;font-weight:600;color:"+(esYo?"var(--t-bad)":"var(--ink)")+"'>"+esc(n)+(esYo?" 😬":"")+"</span>"
-          +"<span style='display:block;font-size:0.56rem;color:var(--mut)'>última "+fc(fechasDe[n][0])+(veces>1?" · ver fechas ▾":"")+"</span>"
-          +(veces>1?"<span class='pf-all' style='display:none;font-size:0.56rem;color:var(--mut);margin-top:2px'>"+fechasDe[n].map(fc).join(" · ")+"</span>":"")
+          +"<span style='display:block;font-size:0.8rem;font-weight:700;color:"+(esYo?"var(--t-bad)":"var(--ink)")+"'>"+esc(n)+(esYo?" 😬":"")+"</span>"
+          +"<span style='display:block;font-size:0.7rem;color:var(--mut);margin-top:1px'>última <b style='color:var(--ink)'>"+fc(fechasDe[n][0].ts)+"</b>"+((veces>1||isAdmin())?" · <u>"+(veces>1?"ver fechas":"editar")+"</u>":"")+"</span>"
+          +((veces>1||isAdmin())?"<span class='pf-all' style='display:none;margin-top:6px' onclick='event.stopPropagation()'>"
+            +fechasDe[n].map(function(x){
+              return isAdmin()
+                ?"<button onclick='editarFechaPropina("+x.i+")' style='margin:0 6px 6px 0;padding:5px 10px;border-radius:100px;border:1px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:0.72rem;font-weight:700;cursor:pointer'>"+fc(x.ts)+" ✏️</button>"
+                :"<span style='display:inline-block;margin:0 10px 4px 0;font-size:0.72rem;color:var(--ink)'>"+fc(x.ts)+"</span>";
+            }).join("")+"</span>":"")
           +"</span>"
-          +"<span style='font-size:0.65rem;color:var(--t-pur);font-weight:700'>"+veces+"x</span>"
+          +"<span style='font-size:0.85rem;color:var(--t-pur);font-weight:700'>"+veces+"x</span>"
           +(isAdmin()?"<button data-n='"+enc+"' onclick='borrarHistorialPropina(decodeURIComponent(this.dataset.n))' style='background:none;border:none;color:var(--mut);font-size:0.7rem;cursor:pointer;padding:2px 4px' title='Borrar del historial'>✕</button>":"")
           +"</div>";
       });
@@ -11823,7 +11859,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.24.6";
+  var APP_VERSION="10.24.7";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
