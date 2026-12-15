@@ -11261,7 +11261,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 <header>
   <div class="htop">
     <div class="htit">Mesa de <span>Galanes</span></div>
-    <img src="icon-transparent.png" style="width:40px;height:40px;object-fit:contain;flex-shrink:0;align-self:center;opacity:0.9;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--club-cel) 40%,transparent))">
+    <img src="icon-transparent.png" alt="7:45" style="width:40px;height:40px;object-fit:contain;flex-shrink:0;align-self:center;opacity:0.9;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--club-cel) 40%,transparent))" onerror="if(!this.dataset.r){this.dataset.r=1;var s=this;setTimeout(function(){s.src='icon-transparent.png?r='+Date.now();},1500);}else{this.replaceWith(Object.assign(document.createElement('span'),{textContent:'7:45',style:'font-weight:900;font-style:italic;font-size:0.9rem;color:var(--club-cel);align-self:center'}));}">
   </div>
   <div class="nz">
     <div id="prompt" onclick="showLoginScreen()" style="cursor:pointer">👤 Quien sos?</div>
@@ -11894,7 +11894,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.24.8";
+  var APP_VERSION="10.24.9";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
@@ -11977,7 +11977,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 
   if("serviceWorker"in navigator){
     window.addEventListener("load",function(){
-      navigator.serviceWorker.register("sw.js?v=26").then(function(reg){
+      navigator.serviceWorker.register("sw.js?v=27").then(function(reg){
         // Chequear actualizaciones cada vez que abre
         reg.update();
         // Si hay nueva versión esperando, activarla
