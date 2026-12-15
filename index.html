@@ -7165,6 +7165,194 @@
     },"image/png");
   };
 
+  // ══ MI AÑO EN LA MESA · en historias, tipo Instagram / Spotify Wrapped ══════════
+  // Los números de la mesa entera en el año
+  function mesaWrapped(){
+    var fechas=Object.keys(historico||{}).sort();
+    if(!fechas.length)return null;
+    var anio=String(new Date().getFullYear());
+    var delAnio=fechas.filter(function(f){return f.slice(0,4)===anio;});
+    if(delAnio.length<2)delAnio=fechas;
+    var pedidos=0,asis={},nombres={},lleno=null;
+    delAnio.forEach(function(f){
+      var dia=historico[f];if(!dia||!dia.pedidos)return;
+      var vistos={};
+      Object.values(dia.pedidos).forEach(function(o){
+        if(!o||!o.player)return;
+        if(!o.soloExtra)pedidos++;
+        var k=normName(o.player);
+        if(!nombres[k])nombres[k]=o.player;
+        if(vistos[k])return;vistos[k]=1;
+        asis[k]=(asis[k]||0)+1;
+      });
+      var n=Object.keys(vistos).length;
+      if(!lleno||n>lleno.n)lleno={fecha:f,n:n};
+    });
+    var orden=Object.keys(asis).sort(function(a,b){return asis[b]-asis[a];});
+    return {
+      sabados:delAnio.length,pedidos:pedidos,galanes:orden.length,
+      fiel:orden.length?{nombre:nombres[orden[0]],veces:asis[orden[0]]}:null,
+      lleno:lleno
+    };
+  }
+
+  var _hs=null;
+  function hsLindo(n){n=String(n||"").trim().toLowerCase();return n.replace(/(^|\s)\S/g,function(c){return c.toUpperCase();});}
+  function hsFecha(f){if(!f)return "";var p=f.split("-");return (+p[2])+"/"+(+p[1]);}
+
+  window.abrirHistorias=async function(quien){
+    var pl=quien||me;
+    if(!pl){showToast("Primero decí quién sos");return;}
+    var w=wrappedDe(pl);
+    if(!w){await avisar("Todavía no hay sábados archivados tuyos para armar el resumen.",{titulo:"Sin datos",icono:"🎁"});return;}
+    var m=mesaWrapped();
+    var nom=hsLindo(String(w.nombre).split(" ")[0]);
+    var S=[];
+
+    S.push({bg:"radial-gradient(circle at 30% 20%,#1d4ed8,#0b1023 70%)",h:
+      "<div class='hs-kick'>MESA DE GALANES · "+w.anio+"</div>"
+      +"<div class='hs-emoji hs-pop'>☕</div>"
+      +"<div class='hs-big'>"+esc(nom)+",</div>"
+      +"<div class='hs-mid'>este fue tu "+w.anio+" en la Mesa</div>"
+      +"<div class='hs-sub'>Tocá para seguir →</div>"});
+
+    var frase=w.pct>=90?"Fijo en la mesa 🏆":w.pct>=70?"Habitué de los sábados 💪":w.pct>=40?"Cuando venís, se nota 😎":"Te extrañamos, galán 🥲";
+    var C=2*Math.PI*86;
+    S.push({bg:"radial-gradient(circle at 70% 15%,#059669,#022c22 72%)",h:
+      "<div class='hs-kick'>TU ASISTENCIA</div>"
+      +"<div class='hs-ring'><svg viewBox='0 0 200 200'><circle cx='100' cy='100' r='86' class='hs-ring-bg'/>"
+      +"<circle cx='100' cy='100' r='86' class='hs-ring-fg' stroke-dasharray='"+C.toFixed(1)+"' stroke-dashoffset='"+C.toFixed(1)+"' data-off='"+(C*(1-w.pct/100)).toFixed(1)+"'/></svg>"
+      +"<div class='hs-ring-n'><span data-count='"+w.pct+"'>0</span><small>%</small></div></div>"
+      +"<div class='hs-mid'>Viniste <b data-count='"+w.fue+"'>0</b> de "+w.de+" sábados</div>"
+      +"<div class='hs-sub'>"+frase+"</div>"});
+
+    if(w.puesto)S.push({bg:"radial-gradient(circle at 25% 80%,#d97706,#451a03 75%)",h:
+      "<div class='hs-kick'>EN LA TABLA DE ASISTENCIA</div>"
+      +"<div class='hs-giant'>#<span data-count='"+w.puesto+"'>0</span></div>"
+      +"<div class='hs-mid'>de "+w.total+" galanes</div>"
+      +"<div class='hs-sub'>"+(w.puesto===1?"El más fiel de todos 🏆":w.puesto<=3?"En el podio 🥇🥈🥉":w.puesto<=w.total/2?"Mitad de tabla para arriba 👌":"En 2027 hay que apretar 💪")+"</div>"});
+
+    if(w.bebida)S.push({bg:"radial-gradient(circle at 75% 25%,#92400e,#1c0f06 72%)",h:
+      "<div class='hs-kick'>TU PEDIDO DE SIEMPRE</div>"
+      +"<div class='hs-emoji hs-pop'>☕</div>"
+      +"<div class='hs-big2'>"+esc(w.bebida.nombre)+"</div>"
+      +"<div class='hs-mid'><b data-count='"+w.bebida.veces+"'>0</b> veces</div>"
+      +"<div class='hs-sub'>el "+w.bebida.pct+"% de tus sábados · el bar ya lo sabe de memoria</div>"});
+
+    if(w.racha>=2)S.push({bg:"radial-gradient(circle at 30% 30%,#dc2626,#2a0707 72%)",h:
+      "<div class='hs-kick'>TU MEJOR RACHA</div>"
+      +"<div class='hs-emoji hs-pop'>🔥</div>"
+      +"<div class='hs-giant' data-count='"+w.racha+"'>0</div>"
+      +"<div class='hs-mid'>sábados seguidos sin faltar</div>"});
+
+    if(w.gasto>0)S.push({bg:"radial-gradient(circle at 70% 70%,#16a34a,#04210f 72%)",h:
+      "<div class='hs-kick'>LO QUE PUSISTE EN CAFÉ</div>"
+      +"<div class='hs-giant2'>$<span data-count='"+w.gasto+"' data-money='1'>0</span></div>"
+      +(w.maxDia&&w.maxDia.monto>0?"<div class='hs-sub'>Tu sábado más picante: el "+hsFecha(w.maxDia.fecha)+", "+fmt$(Math.round(w.maxDia.monto))+"</div>":"")});
+
+    S.push({bg:"radial-gradient(circle at 50% 20%,#7c3aed,#150a2e 72%)",h:
+      "<div class='hs-kick'>LA PROPINA</div>"
+      +"<div class='hs-emoji hs-pop'>🎲</div>"
+      +(w.propinas?"<div class='hs-giant' data-count='"+w.propinas+"'>0</div><div class='hs-mid'>"+(w.propinas>1?"veces te tocó poner":"vez te tocó poner")+"</div>"
+        +"<div class='hs-sub'>"+(w.propinas>=3?"La ruleta te tiene bronca 😬":"Cumpliste como un señor 🎩")+"</div>"
+        :"<div class='hs-big2'>Ni una</div><div class='hs-mid'>La ruleta no te encontró este año 😎</div>")});
+
+    if(m){
+      S.push({bg:"radial-gradient(circle at 30% 70%,#0369a1,#03141f 72%)",h:
+        "<div class='hs-kick'>LA MESA EN "+w.anio+"</div>"
+        +"<div class='hs-giant2' data-count='"+m.pedidos+"'>0</div>"
+        +"<div class='hs-mid'>pedidos servidos</div>"
+        +"<div class='hs-sub'>en "+m.sabados+" sábados · "+m.galanes+" galanes pasaron por la mesa</div>"});
+      if(m.fiel)S.push({bg:"radial-gradient(circle at 70% 30%,#ca8a04,#211502 72%)",h:
+        "<div class='hs-kick'>EL MÁS FIEL DE LA MESA</div>"
+        +"<div class='hs-emoji hs-pop'>🏆</div>"
+        +"<div class='hs-big2'>"+esc(hsLindo(m.fiel.nombre))+"</div>"
+        +"<div class='hs-mid'><b data-count='"+m.fiel.veces+"'>0</b> sábados de "+m.sabados+"</div>"});
+      if(m.lleno&&m.lleno.n>1)S.push({bg:"radial-gradient(circle at 30% 25%,#db2777,#2a0716 72%)",h:
+        "<div class='hs-kick'>EL SÁBADO MÁS LLENO</div>"
+        +"<div class='hs-big'>"+hsFecha(m.lleno.fecha)+"</div>"
+        +"<div class='hs-giant' data-count='"+m.lleno.n+"'>0</div>"
+        +"<div class='hs-mid'>galanes en la mesa</div>"});
+    }
+
+    S.push({bg:"radial-gradient(circle at 50% 30%,#1e40af,#0b1023 72%)",fin:true,h:
+      "<div class='hs-kick'>MESA DE GALANES · CRR TENIS · 7:45</div>"
+      +"<div class='hs-emoji hs-pop'>🥂</div>"
+      +"<div class='hs-big'>Nos vemos en "+(+w.anio+1)+"</div>"
+      +"<div class='hs-mid'>Sábado 7:45, misma mesa</div>"
+      +"<div class='hs-btns'><button class='hs-share' onclick='event.stopPropagation();generarWrapped("+JSON.stringify(pl).replace(/'/g,"&#39;")+")'>📤 Compartir mi resumen</button>"
+      +"<button class='hs-again' onclick='event.stopPropagation();hsIr(0)'>↺ Ver de nuevo</button></div>"
+      +"<div class='hs-sub'>Se arma una imagen vertical para tu estado de WhatsApp o historia de Instagram</div>"});
+
+    hsMontar(S);
+  };
+
+  function hsMontar(S){
+    hsCerrar();
+    var ov=document.createElement("div");ov.id="hstory";ov.className="hs";
+    ov.innerHTML="<div class='hs-bars'>"+S.map(function(){return "<i><b></b></i>";}).join("")+"</div>"
+      +"<button class='hs-x' aria-label='Cerrar' onclick='hsCerrar()'>✕</button>"
+      +"<div class='hs-slide'></div><div class='hs-tap hs-l'></div><div class='hs-tap hs-r'></div>";
+    document.body.appendChild(ov);document.body.style.overflow="hidden";
+    _hs={S:S,i:0,t0:0,acum:0,pausa:false,raf:0,ov:ov,DUR:5200};
+    var down=0,zona=null;
+    function pd(e){down=Date.now();zona=e.currentTarget.classList.contains("hs-l")?-1:1;_hs.pausa=true;}
+    function pu(){
+      if(!_hs)return;
+      var largo=Date.now()-down>260;_hs.pausa=false;_hs.t0=performance.now();
+      if(!largo)hsIr(_hs.i+zona);
+    }
+    ov.querySelectorAll(".hs-tap").forEach(function(z){
+      z.addEventListener("pointerdown",pd);z.addEventListener("pointerup",pu);
+      z.addEventListener("pointercancel",function(){if(_hs){_hs.pausa=false;_hs.t0=performance.now();}});
+    });
+    document.addEventListener("keydown",hsTecla);
+    hsIr(0);
+    _hs.raf=requestAnimationFrame(hsTick);
+  }
+  function hsTecla(e){if(!_hs)return;if(e.key==="Escape")hsCerrar();if(e.key==="ArrowRight")hsIr(_hs.i+1);if(e.key==="ArrowLeft")hsIr(_hs.i-1);}
+  window.hsCerrar=function(){
+    if(!_hs)return;
+    cancelAnimationFrame(_hs.raf);
+    document.removeEventListener("keydown",hsTecla);
+    if(_hs.ov)_hs.ov.remove();
+    document.body.style.overflow="";_hs=null;
+  };
+  function hsTick(now){
+    if(!_hs)return;
+    if(!_hs.pausa){_hs.acum+=now-_hs.t0;}
+    _hs.t0=now;
+    var p=Math.min(1,_hs.acum/_hs.DUR);
+    var bar=_hs.ov.querySelectorAll(".hs-bars b")[_hs.i];if(bar)bar.style.width=(p*100)+"%";
+    if(p>=1&&_hs.i<_hs.S.length-1)hsIr(_hs.i+1);
+    _hs.raf=requestAnimationFrame(hsTick);
+  }
+  window.hsIr=function(i){
+    if(!_hs)return;
+    if(i<0)i=0;
+    if(i>=_hs.S.length){hsCerrar();return;}
+    _hs.i=i;_hs.acum=0;_hs.t0=performance.now();
+    var s=_hs.S[i];
+    _hs.ov.style.background=s.bg;
+    _hs.ov.querySelectorAll(".hs-bars b").forEach(function(b,k){b.style.width=k<i?"100%":"0%";});
+    var sl=_hs.ov.querySelector(".hs-slide");
+    sl.classList.remove("hs-in");void sl.offsetWidth;
+    sl.innerHTML=s.h;sl.classList.add("hs-in");
+    _hs.ov.classList.toggle("hs-final",!!s.fin);
+    // Números que cuentan desde 0
+    sl.querySelectorAll("[data-count]").forEach(function(el){
+      var fin=+el.getAttribute("data-count")||0,money=el.hasAttribute("data-money"),t0=null;
+      function paso(t){
+        if(!t0)t0=t;var k=Math.min(1,(t-t0)/1300),v=Math.round(fin*(1-Math.pow(1-k,3)));
+        el.textContent=money?v.toLocaleString("es-AR"):v;
+        if(k<1&&document.body.contains(el))requestAnimationFrame(paso);
+      }
+      requestAnimationFrame(paso);
+    });
+    var fg=sl.querySelector(".hs-ring-fg");
+    if(fg)setTimeout(function(){fg.style.strokeDashoffset=fg.getAttribute("data-off");},60);
+  };
+
   function statsHistoricas(){
     var fechas=Object.keys(historico||{}).sort();
     if(!fechas.length)return null;
@@ -10823,6 +11011,43 @@ button.pay-ck:active{transform:scale(0.88);}
 .tp-pagar{width:100%;margin-top:14px;height:52px;border-radius:14px;border:none;background:#009EE3;color:#fff;font-family:var(--font-body);
   font-size:var(--fs-body);font-weight:700;letter-spacing:0.04em;cursor:pointer;box-shadow:0 4px 14px rgba(0,158,227,0.35);}
 .tp-pagar:active{transform:scale(0.98);}
+
+/* ══ Historias "Mi año en la Mesa" ══ */
+.hs{position:fixed;inset:0;z-index:100050;color:#fff;font-family:var(--font-body);display:flex;flex-direction:column;
+  transition:background .5s ease;user-select:none;-webkit-user-select:none;touch-action:manipulation;overflow:hidden;}
+.hs-bars{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:10px;right:10px;display:flex;gap:4px;z-index:3;}
+.hs-bars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,0.28);overflow:hidden;}
+.hs-bars b{display:block;height:100%;width:0;background:#fff;}
+.hs-x{position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);right:12px;z-index:5;width:40px;height:40px;border-radius:50%;
+  border:none;background:rgba(0,0,0,0.25);color:#fff;font-size:1.1rem;cursor:pointer;}
+.hs-tap{position:absolute;top:70px;bottom:0;z-index:2;}
+.hs-l{left:0;width:32%;}.hs-r{right:0;width:68%;}
+.hs-final .hs-tap{display:none;}
+.hs-slide{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:90px 30px 60px;gap:12px;position:relative;z-index:1;}
+.hs-in>*{animation:hsUp .55s cubic-bezier(.2,.8,.2,1) both;}
+.hs-in>*:nth-child(2){animation-delay:.08s}.hs-in>*:nth-child(3){animation-delay:.16s}.hs-in>*:nth-child(4){animation-delay:.24s}
+.hs-in>*:nth-child(5){animation-delay:.32s}.hs-in>*:nth-child(6){animation-delay:.4s}
+@keyframes hsUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.hs-kick{font-size:0.72rem;font-weight:800;letter-spacing:0.28em;opacity:0.75;}
+.hs-big{font-family:'Titillium Web',var(--font-body);font-weight:900;font-style:italic;font-size:2.6rem;line-height:1.05;}
+.hs-big2{font-family:'Titillium Web',var(--font-body);font-weight:900;font-size:1.9rem;line-height:1.15;max-width:100%;overflow-wrap:anywhere;}
+.hs-giant{font-family:'Titillium Web',var(--font-body);font-weight:900;font-size:7rem;line-height:0.95;letter-spacing:-0.02em;}
+.hs-giant2{font-family:'Titillium Web',var(--font-body);font-weight:900;font-size:3.6rem;line-height:1;letter-spacing:-0.02em;}
+.hs-mid{font-size:1.15rem;font-weight:600;opacity:0.95;}
+.hs-mid b{font-weight:900;}
+.hs-sub{font-size:0.88rem;opacity:0.72;max-width:300px;line-height:1.4;}
+.hs-emoji{font-size:4.2rem;line-height:1;}
+.hs-pop{animation:hsPop .7s cubic-bezier(.2,1.6,.4,1) both!important;}
+@keyframes hsPop{from{opacity:0;transform:scale(.3) rotate(-12deg)}to{opacity:1;transform:none}}
+.hs-ring{position:relative;width:210px;height:210px;}
+.hs-ring svg{width:100%;height:100%;transform:rotate(-90deg);}
+.hs-ring-bg{fill:none;stroke:rgba(255,255,255,0.15);stroke-width:14;}
+.hs-ring-fg{fill:none;stroke:#fff;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1);}
+.hs-ring-n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Titillium Web',var(--font-body);font-weight:900;font-size:3.6rem;}
+.hs-ring-n small{font-size:1.4rem;margin-left:2px;opacity:0.8;}
+.hs-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px;margin-top:10px;position:relative;z-index:4;}
+.hs-share{padding:16px;border-radius:100px;border:none;background:#fff;color:#0b1023;font-weight:800;font-size:1rem;cursor:pointer;font-family:inherit;}
+.hs-again{padding:12px;border-radius:100px;border:1.5px solid rgba(255,255,255,0.45);background:transparent;color:#fff;font-weight:700;font-size:0.9rem;cursor:pointer;font-family:inherit;}
 .tp-acts{display:flex;gap:8px;margin-top:10px;}
 .tp-acts .tp-anular{color:var(--t-bad);border-color:color-mix(in srgb,var(--t-bad) 30%,transparent);}
 .tp-acts button{flex:1;height:40px;border-radius:12px;border:1px solid var(--brd);background:transparent;color:var(--ink);
@@ -11307,7 +11532,7 @@ span.ct-x{cursor:default;opacity:0.4;}
     </div>
   </div>
   <div id="v-stats" style="display:none;padding:0 0 80px">
-    <button onclick="generarWrapped()" style="display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:14px 14px 4px;padding:15px 16px;
+    <button onclick="abrirHistorias()" style="display:flex;align-items:center;gap:12px;width:calc(100% - 28px);margin:14px 14px 4px;padding:15px 16px;
       background:linear-gradient(120deg,color-mix(in srgb,var(--gold) 16%,transparent),color-mix(in srgb,var(--t-pur) 14%,transparent));border:1.5px solid color-mix(in srgb,var(--gold) 40%,transparent);
       border-radius:16px;cursor:pointer;font-family:var(--font-body);text-align:left">
       <span style="font-size:1.7rem;flex-shrink:0">🎁</span>
@@ -11894,7 +12119,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.24.9";
+  var APP_VERSION="10.25.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
