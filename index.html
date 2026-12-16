@@ -402,7 +402,7 @@
     });
     onValue(rH,function(s){
       try{
-        historico=s.exists()?s.val():{};try{asegurarMenu();}catch(e){}
+        historico=s.exists()?s.val():{};try{asegurarMenu();}catch(e){}try{renderAnioPill();}catch(e){}
         if(typeof renderTitulos==="function")renderTitulos();
         if(typeof renderSabados==="function")renderSabados();
         if(typeof renderKPIs==="function")renderKPIs();
@@ -5788,6 +5788,7 @@
     grid.style.display="";if(slabel)slabel.style.display="";
     if(!drinks||!drinks.length){grid.innerHTML="<div style='grid-column:1/-1'>"+emptyState(isAdmin()?{ic:"☕",t:"No hay bebidas cargadas",s:"Cargá la primera para que la mesa pueda pedir.",cta:"+ Agregar bebida",fn:"openModal('mdrink')"}:{ic:"☕",t:"Todavía no hay carta",s:"En cuanto se carguen las bebidas, pedís desde acá."})+"</div>";return;}
     var myOrders=Object.values(orders).filter(function(o){return o.player===me;});
+    try{renderAnioPill();}catch(e){}
     var isEdit=editMode&&isAdmin();
     var enMenu=isEdit&&!!menuMesa();window._dragMenu=enMenu;
     var lista=enMenu?carta.menu.map(function(it){
@@ -7028,7 +7029,7 @@
   function wrappedDe(nombre){
     var fechas=Object.keys(historico||{}).sort();
     if(!fechas.length||!nombre)return null;
-    var anio=String(new Date().getFullYear());
+    var anio=String(new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear()); // en enero, el año que pasó
     var delAnio=fechas.filter(function(f){return f.slice(0,4)===anio;});
     if(delAnio.length<2)delAnio=fechas;      // si el año recién arranca, tomamos todo
 
@@ -7170,7 +7171,7 @@
   function mesaWrapped(){
     var fechas=Object.keys(historico||{}).sort();
     if(!fechas.length)return null;
-    var anio=String(new Date().getFullYear());
+    var anio=String(new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear()); // en enero, el año que pasó
     var delAnio=fechas.filter(function(f){return f.slice(0,4)===anio;});
     if(delAnio.length<2)delAnio=fechas;
     var pedidos=0,asis={},nombres={},lleno=null;
@@ -7196,7 +7197,23 @@
     };
   }
 
-  var _hs=null;
+  var _hs=null,_anioPillKey="";
+  // Burbuja "Tu año" arriba de Pedir: diciembre y enero, si ya tiene sábados archivados
+  function renderAnioPill(){
+    var el=document.getElementById("anio-pill");if(!el)return;
+    var d=new Date(),mes=d.getMonth();
+    var anio=mes===0?d.getFullYear()-1:d.getFullYear();
+    var temporada=(mes===11||mes===0);
+    var k=(me||"")+"|"+Object.keys(historico||{}).length+"|"+temporada;
+    if(k===_anioPillKey)return;_anioPillKey=k;
+    var ok=temporada&&me&&!!wrappedDe(me);
+    el.style.display=ok?"flex":"none";
+    if(!ok)return;
+    document.getElementById("anio-pill-t").textContent="Tu "+anio;
+    var visto=false;try{visto=localStorage.getItem("hs_visto_"+anio+"_"+normName(me))==="1";}catch(e){}
+    el.classList.toggle("visto",visto);
+  }
+  window.renderAnioPill=renderAnioPill;
   function hsLindo(n){n=String(n||"").trim().toLowerCase();return n.replace(/(^|\s)\S/g,function(c){return c.toUpperCase();});}
   function hsFecha(f){if(!f)return "";var p=f.split("-");return (+p[2])+"/"+(+p[1]);}
 
@@ -7205,6 +7222,8 @@
     if(!pl){showToast("Primero decí quién sos");return;}
     var w=wrappedDe(pl);
     if(!w){await avisar("Todavía no hay sábados archivados tuyos para armar el resumen.",{titulo:"Sin datos",icono:"🎁"});return;}
+    try{localStorage.setItem("hs_visto_"+w.anio+"_"+normName(pl),"1");}catch(e){}
+    var _ap=document.getElementById("anio-pill");if(_ap&&pl===me)_ap.classList.add("visto");
     var m=mesaWrapped();
     var nom=hsLindo(String(w.nombre).split(" ")[0]);
     var S=[];
@@ -11055,6 +11074,16 @@ button.pay-ck:active{transform:scale(0.88);}
 .tp-fin{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;font-size:var(--fs-caption);color:var(--mut);}
 .tp-fin button{background:none;border:none;color:var(--g2);font-weight:700;font-size:var(--fs-caption);cursor:pointer;font-family:var(--font-body);}
 .avisos-row{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 2px;}
+/* Burbuja "Tu año" estilo historia de Instagram: anillo de color hasta que la ves */
+.anio-pill{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:100px;border:1px solid var(--brd);background:var(--sur);
+  box-shadow:0 2px 8px rgba(0,0,0,0.06);cursor:pointer;font-family:var(--font-body);color:var(--ink);}
+.anio-pill b{font-size:0.82rem;font-weight:800;}
+.anio-ring{width:38px;height:38px;border-radius:50%;padding:2.5px;display:flex;
+  background:conic-gradient(#f59e0b,#ef4444,#d946ef,#8b5cf6,#f59e0b);animation:anioGira 3s linear infinite;}
+.anio-ring span{flex:1;border-radius:50%;background:var(--sur);display:flex;align-items:center;justify-content:center;font-size:1.05rem;animation:anioGira 3s linear infinite reverse;}
+.anio-pill.visto .anio-ring{background:color-mix(in srgb,var(--ink) 18%,transparent);animation:none;}
+.anio-pill.visto .anio-ring span{animation:none;}
+@keyframes anioGira{to{transform:rotate(360deg)}}
 .avisos-row::-webkit-scrollbar{display:none;}
 .avisos-row:not(:has(.aviso-chip)){display:none;}
 .avisos-row #asado-pill{display:contents!important;}
@@ -11497,7 +11526,7 @@ span.ct-x{cursor:default;opacity:0.4;}
   </div>
 </header>
 <div id="cumple-banner" style="display:none"></div>
-<div id="avisos-row" class="avisos-row"><div id="avisos-cumple" style="display:contents"></div><div id="asado-pill" style="display:none"></div></div>
+<div id="avisos-row" class="avisos-row"><button id="anio-pill" class="anio-pill" style="display:none" onclick="abrirHistorias()"><span class="anio-ring"><span>🎁</span></span><b id="anio-pill-t">Tu año</b></button><div id="avisos-cumple" style="display:contents"></div><div id="asado-pill" style="display:none"></div></div>
   <div id="votacion-banner" class="surf" style="display:none;margin:10px 12px 8px;overflow:hidden;border-radius:14px;border-left:3px solid #a855f7"></div>
   <div id="arg-banner" style="display:none;margin:10px 0 8px"></div>
 
@@ -12119,7 +12148,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.25.0";
+  var APP_VERSION="10.25.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
