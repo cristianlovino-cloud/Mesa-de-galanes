@@ -4644,9 +4644,37 @@
     b.barDesdeMP=b.barTuyo-b.barEfectivo;
     b.cubierto=b.juntado+b.propio+b.directo;
     b.resultado=b.bar>0?Math.round(b.cubierto-b.bar):null;
-    var fav=0,deb=0,nfav=0,ndeb=0;
-    Object.values(d.saldos||{}).forEach(function(s){var v=Math.round((s||{}).saldo||0);if(v<0){fav-=v;nfav++;}else if(v>0){deb+=v;ndeb++;}});
+    // Por galán: lo que consumió (precio guardado al cerrar, o el de hoy si es un sábado viejo) y lo que pagó
+    var gal={},precioViejo=false;
+    Object.values(ped).forEach(function(o){
+      if(!o||!o.player)return;var k=o.player;
+      if(!gal[k])gal[k]={nombre:k,peds:[],consumo:0,pagado:0,pg:{}};
+      gal[k].peds.push(o.drink||"?");
+    });
+    Object.keys(gal).forEach(function(k){
+      var sv=(d.saldos||{})[k];
+      if(sv&&typeof sv.consumo==="number")gal[k].consumo=sv.consumo;
+      else{precioViejo=true;Object.values(ped).forEach(function(o){if(o&&o.player===k)gal[k].consumo+=precioPedido(o);});}
+    });
+    var sinPedido=0,nSinPedido=0;
+    Object.keys(pg).forEach(function(k){
+      var p=pg[k]||{},tot=(p.cash||0)+(p.transfer||0)+(p.bar||0)+(p.propio||0);
+      if(gal[k]){gal[k].pagado=tot;gal[k].pg=p;}
+      else if(tot>0){sinPedido+=tot;nSinPedido++;gal[k]={nombre:k,peds:[],consumo:0,pagado:tot,pg:p,sinPedido:true};}
+    });
+    b.detalle=Object.values(gal).sort(function(x,y){return x.nombre.localeCompare(y.nombre);});
+    b.precioViejo=precioViejo;
+    var consumo=0,fav=0,deb=0,nfav=0,ndeb=0;
+    b.detalle.forEach(function(g){
+      if(g.sinPedido)return;
+      consumo+=g.consumo;
+      var dif=Math.round(g.pagado-g.consumo);
+      if(dif>0){fav+=dif;nfav++;}else if(dif<0){deb-=dif;ndeb++;}
+    });
+    b.consumo=Math.round(consumo);
     b.favor=fav;b.nfavor=nfav;b.debe=deb;b.ndebe=ndeb;
+    b.sinPedido=sinPedido;b.nSinPedido=nSinPedido;
+    b.difPrecios=b.bar>0?Math.round(consumo-b.bar):0;   // lo que cobró la app vs el ticket real
     b.caja=d.caja||null;b.propina=d.propina||null;
     return b;
   }
@@ -4723,9 +4751,37 @@
         :"<div style='font-size:0.72rem;color:var(--mut);padding:4px 0'>No se cargó el total del bar ese día.</div>")+"</div>";
     if(b.resultado!==null)h+="<div class='bal-final "+(Math.abs(b.resultado)<1?"ok":b.resultado>0?"pos":"neg")+"'><span>RESULTADO DEL DÍA</span><b>"
       +(Math.abs(b.resultado)<1?"✓ Cuadra":(b.resultado>0?"Sobraron ":"Faltaron ")+fmt$(Math.abs(b.resultado)))+"</b></div>";
-    if(b.nfavor||b.ndebe)h+="<div class='bal-sec'>👥 CUENTAS QUE QUEDARON</div><div class='bal-box'>"
-      +(b.nfavor?row("A favor de "+b.nfavor+" galán(es)",fmt$(b.favor)):"")
-      +(b.ndebe?row("Deben "+b.ndebe+" galán(es)",fmt$(b.debe)):"")+"</div>";
+    if(b.resultado!==null&&Math.abs(b.resultado)>=1){
+      var sg=function(n){return (n>=0?"+":"−")+fmt$(Math.abs(n));};
+      h+="<div class='bal-sec'>🔎 ¿POR QUÉ "+(b.resultado>0?"SOBRÓ":"FALTÓ")+"?</div><div class='bal-box'>"
+        +(b.favor?row("Pagaron de más (les queda a favor)",sg(b.favor)):"")
+        +(b.debe?row("Pagaron de menos (quedaron debiendo)",sg(-b.debe)):"")
+        +(b.sinPedido?row("Pagos sin pedido (deudas de antes)",sg(b.sinPedido)):"")
+        +(b.difPrecios?row(b.difPrecios>0?"La app cobró más que el ticket":"El ticket salió más que la app",sg(b.difPrecios)):"")
+        +row("Resultado",sg(b.resultado),"tot")+"</div>";
+      if(b.precioViejo)h+="<div class='bal-nota'>Ese sábado se cerró antes de que se guardaran los precios del día: el consumo de cada uno está calculado con los precios de hoy, así que la diferencia con el ticket puede no ser exacta.</div>";
+    }
+    if(b.detalle.length){
+      h+="<div class='bal-sec'>👥 QUIÉN PAGÓ QUÉ</div><div class='bal-box'>";
+      b.detalle.forEach(function(g){
+        var p=g.pg||{},m=[];
+        if(p.cash)m.push("💵 "+fmt$(p.cash));
+        if(p.transferMP)m.push("💚 "+fmt$(p.transferMP));
+        if(p.transferModo)m.push("🏦 "+fmt$(p.transferModo));
+        var otr=Math.max(0,(p.transfer||0)-(p.transferMP||0)-(p.transferModo||0));if(otr)m.push("📲 "+fmt$(otr));
+        if(p.bar)m.push("🍽️ "+fmt$(p.bar));
+        if(p.propio)m.push("👤 "+fmt$(p.propio));
+        var dif=Math.round(g.pagado-g.consumo);
+        var chip=g.sinPedido?"<span class='bal-chip gris'>sin pedido</span>"
+          :!g.pagado?"<span class='bal-chip falta'>no pagó</span>"
+          :Math.abs(dif)<1?"<span class='bal-chip ok'>✓</span>"
+          :dif>0?"<span class='bal-chip sobra'>+"+fmt$(dif)+"</span>":"<span class='bal-chip falta'>−"+fmt$(-dif)+"</span>";
+        h+="<div class='bal-g'><div class='bal-g-top'><b>"+esc(g.nombre)+"</b>"+chip+"</div>"
+          +(g.peds.length?"<div class='bal-g-ped'>"+esc(g.peds.join(" · "))+(g.consumo?" — "+fmt$(g.consumo):"")+"</div>":"")
+          +"<div class='bal-g-pag'>"+(m.length?m.join("  "):"sin pagos")+"</div></div>";
+      });
+      h+="</div>";
+    }
     if(b.caja&&(b.caja.inicio||b.caja.real)){
       var c=b.caja;
       h+="<div class='bal-sec'>💚 CAJA MERCADO PAGO</div><div class='bal-box'>"
@@ -11103,27 +11159,35 @@ button.pay-ck:active{transform:scale(0.88);}
 .pg-caja.bal{border-color:color-mix(in srgb,var(--gold) 40%,transparent);background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--gold);}
 .bal-res{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;}
 .bal-res>div{background:var(--sur2);border-radius:12px;padding:10px 12px;}
-.bal-res span{display:block;font-size:0.55rem;letter-spacing:0.08em;color:var(--mut);font-weight:700;}
-.bal-res b{font-size:1.05rem;color:var(--ink);}
+.bal-res span{display:block;font-size:0.68rem;letter-spacing:0.08em;color:var(--mut);font-weight:700;}
+.bal-res b{font-size:1.25rem;color:var(--ink);}
 .bal-res .pos b{color:var(--t-ok);}.bal-res .neg b{color:var(--t-bad);}
 .bal-list{display:flex;flex-direction:column;gap:6px;max-height:48vh;overflow-y:auto;}
 .bal-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--brd);background:var(--sur);cursor:pointer;font-family:var(--font-body);color:var(--ink);}
-.bal-row b{display:block;font-size:0.85rem;text-transform:capitalize;}
-.bal-row i{display:block;font-style:normal;font-size:0.66rem;color:var(--mut);}
-.bal-chip{flex-shrink:0;font-size:0.72rem;font-weight:800;padding:4px 10px;border-radius:100px;}
+.bal-row b{display:block;font-size:1rem;text-transform:capitalize;}
+.bal-row i{display:block;font-style:normal;font-size:0.8rem;color:var(--mut);}
+.bal-chip{flex-shrink:0;font-size:0.82rem;font-weight:800;padding:4px 10px;border-radius:100px;}
 .bal-chip.ok{background:color-mix(in srgb,var(--grn) 14%,transparent);color:var(--t-ok);}
 .bal-chip.sobra{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);}
 .bal-chip.falta{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--t-bad);}
 .bal-chip.gris{background:var(--sur2);color:var(--mut);font-weight:600;}
-.bal-sec{font-size:0.62rem;font-weight:800;letter-spacing:0.1em;color:var(--mut);margin:12px 0 6px;}
+.bal-sec{font-size:0.75rem;font-weight:800;letter-spacing:0.1em;color:var(--mut);margin:16px 0 8px;}
 .bal-box{background:var(--sur2);border-radius:12px;padding:6px 12px;}
-.bal-l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:0.78rem;color:var(--ink);}
+.bal-l{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:0.95rem;color:var(--ink);}
 .bal-l b{white-space:nowrap;}
 .bal-l.tot{border-top:1px solid var(--brd);font-weight:800;}
-.bal-l.sub{font-size:0.7rem;color:var(--mut);padding:3px 0 3px 10px;}
+.bal-l.sub{font-size:0.85rem;color:var(--mut);padding:4px 0 4px 10px;}
+.bal-nota{font-size:0.78rem;color:var(--mut);line-height:1.45;margin-top:8px;}
+.bal-g{padding:10px 0;border-bottom:1px solid var(--brd);}
+.bal-g:last-child{border-bottom:none;}
+.bal-g-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.bal-g-top b{font-size:0.95rem;}
+.bal-g-ped{font-size:0.8rem;color:var(--mut);margin-top:3px;}
+.bal-g-pag{font-size:0.85rem;color:var(--ink);margin-top:4px;font-weight:600;}
 .bal-l.warn b{color:var(--t-bad);}
 .bal-final{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:12px 14px;border-radius:12px;font-weight:800;}
-.bal-final span{font-size:0.6rem;letter-spacing:0.1em;}
+.bal-final span{font-size:0.72rem;letter-spacing:0.1em;}
+.bal-final b{font-size:1.15rem;}
 .bal-final.ok{background:color-mix(in srgb,var(--grn) 12%,transparent);color:var(--t-ok);}
 .bal-final.pos{background:color-mix(in srgb,var(--gold) 12%,transparent);color:var(--gold);}
 .bal-final.neg{background:color-mix(in srgb,var(--red) 10%,transparent);color:var(--t-bad);}
@@ -12325,7 +12389,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.26.0";
+  var APP_VERSION="10.26.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
