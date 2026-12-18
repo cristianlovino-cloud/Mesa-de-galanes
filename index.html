@@ -4653,8 +4653,9 @@
     });
     Object.keys(gal).forEach(function(k){
       var sv=(d.saldos||{})[k];
+      // Solo vale el precio guardado al cerrar. Si no hay, no se inventa con los precios de hoy.
       if(sv&&typeof sv.consumo==="number")gal[k].consumo=sv.consumo;
-      else{precioViejo=true;Object.values(ped).forEach(function(o){if(o&&o.player===k)gal[k].consumo+=precioPedido(o);});}
+      else{precioViejo=true;gal[k].consumo=null;}
     });
     var sinPedido=0,nSinPedido=0;
     Object.keys(pg).forEach(function(k){
@@ -4666,7 +4667,7 @@
     b.precioViejo=precioViejo;
     var consumo=0,fav=0,deb=0,nfav=0,ndeb=0;
     b.detalle.forEach(function(g){
-      if(g.sinPedido)return;
+      if(g.sinPedido||g.consumo===null)return;
       consumo+=g.consumo;
       var dif=Math.round(g.pagado-g.consumo);
       if(dif>0){fav+=dif;nfav++;}else if(dif<0){deb-=dif;ndeb++;}
@@ -4674,7 +4675,7 @@
     b.consumo=Math.round(consumo);
     b.favor=fav;b.nfavor=nfav;b.debe=deb;b.ndebe=ndeb;
     b.sinPedido=sinPedido;b.nSinPedido=nSinPedido;
-    b.difPrecios=b.bar>0?Math.round(consumo-b.bar):0;   // lo que cobró la app vs el ticket real
+    b.difPrecios=(b.bar>0&&!precioViejo)?Math.round(consumo-b.bar):0;   // lo que cobró la app vs el ticket real
     b.caja=d.caja||null;b.propina=d.propina||null;
     return b;
   }
@@ -4751,7 +4752,9 @@
         :"<div style='font-size:0.72rem;color:var(--mut);padding:4px 0'>No se cargó el total del bar ese día.</div>")+"</div>";
     if(b.resultado!==null)h+="<div class='bal-final "+(Math.abs(b.resultado)<1?"ok":b.resultado>0?"pos":"neg")+"'><span>RESULTADO DEL DÍA</span><b>"
       +(Math.abs(b.resultado)<1?"✓ Cuadra":(b.resultado>0?"Sobraron ":"Faltaron ")+fmt$(Math.abs(b.resultado)))+"</b></div>";
-    if(b.resultado!==null&&Math.abs(b.resultado)>=1){
+    if(b.precioViejo&&b.resultado!==null&&Math.abs(b.resultado)>=1)
+      h+="<div class='bal-nota'>El resultado es exacto: es lo que entró menos lo que se le pagó al bar. Lo que no se puede saber es quién pagó de más o de menos, porque ese sábado se cerró antes de que la app guardara los precios del día, y con los de hoy daría cualquier cosa.</div>";
+    if(!b.precioViejo&&b.resultado!==null&&Math.abs(b.resultado)>=1){
       var sg=function(n){return (n>=0?"+":"−")+fmt$(Math.abs(n));};
       h+="<div class='bal-sec'>🔎 ¿POR QUÉ "+(b.resultado>0?"SOBRÓ":"FALTÓ")+"?</div><div class='bal-box'>"
         +(b.favor?row("Pagaron de más (les queda a favor)",sg(b.favor)):"")
@@ -4759,7 +4762,6 @@
         +(b.sinPedido?row("Pagos sin pedido (deudas de antes)",sg(b.sinPedido)):"")
         +(b.difPrecios?row(b.difPrecios>0?"La app cobró más que el ticket":"El ticket salió más que la app",sg(b.difPrecios)):"")
         +row("Resultado",sg(b.resultado),"tot")+"</div>";
-      if(b.precioViejo)h+="<div class='bal-nota'>Ese sábado se cerró antes de que se guardaran los precios del día: el consumo de cada uno está calculado con los precios de hoy, así que la diferencia con el ticket puede no ser exacta.</div>";
     }
     if(b.detalle.length){
       h+="<details class='bal-det'><summary><span>👥 QUIÉN PAGÓ QUÉ</span><i>"+b.detalle.length+" galanes ▾</i></summary><div class='bal-box'>";
@@ -4773,6 +4775,7 @@
         if(p.propio)m.push("👤 "+fmt$(p.propio));
         var dif=Math.round(g.pagado-g.consumo);
         var chip=g.sinPedido?"<span class='bal-chip gris'>sin pedido</span>"
+          :g.consumo===null?(g.pagado?"":"<span class='bal-chip falta'>no pagó</span>")
           :!g.pagado?"<span class='bal-chip falta'>no pagó</span>"
           :Math.abs(dif)<1?"<span class='bal-chip ok'>✓</span>"
           :dif>0?"<span class='bal-chip sobra'>+"+fmt$(dif)+"</span>":"<span class='bal-chip falta'>−"+fmt$(-dif)+"</span>";
@@ -12396,7 +12399,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.26.2";
+  var APP_VERSION="10.26.3";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
