@@ -7405,6 +7405,7 @@
     if(k===_anioPillKey)return;_anioPillKey=k;
     var ok=temporada&&me&&!!wrappedDe(me);
     el.style.display=ok?"flex":"none";
+    var row=document.getElementById("avisos-row");if(row)row.classList.toggle("con-anio",!!ok);
     if(!ok)return;
     document.getElementById("anio-pill-t").textContent="Tu "+anio;
     var visto=false;try{visto=localStorage.getItem("hs_visto_"+anio+"_"+normName(me))==="1";}catch(e){}
@@ -11339,6 +11340,8 @@ button.pay-ck:active{transform:scale(0.88);}
 @keyframes anioGira{to{transform:rotate(360deg)}}
 .avisos-row::-webkit-scrollbar{display:none;}
 .avisos-row:not(:has(.aviso-chip)){display:none;}
+/* La burbuja "Tu año" alcanza para mostrar la fila, aunque no haya cumple ni asado */
+.avisos-row.con-anio{display:flex;}
 .avisos-row #asado-pill{display:contents!important;}
 /* En Admin no van los chips de cumple y asado: la navegación queda arriba y más grande */
 body.en-admin #avisos-row{display:none!important;}
@@ -12399,7 +12402,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.26.3";
+  var APP_VERSION="10.26.4";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
