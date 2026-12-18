@@ -4762,7 +4762,7 @@
       if(b.precioViejo)h+="<div class='bal-nota'>Ese sábado se cerró antes de que se guardaran los precios del día: el consumo de cada uno está calculado con los precios de hoy, así que la diferencia con el ticket puede no ser exacta.</div>";
     }
     if(b.detalle.length){
-      h+="<div class='bal-sec'>👥 QUIÉN PAGÓ QUÉ</div><div class='bal-box'>";
+      h+="<details class='bal-det'><summary><span>👥 QUIÉN PAGÓ QUÉ</span><i>"+b.detalle.length+" galanes ▾</i></summary><div class='bal-box'>";
       b.detalle.forEach(function(g){
         var p=g.pg||{},m=[];
         if(p.cash)m.push("💵 "+fmt$(p.cash));
@@ -4776,11 +4776,11 @@
           :!g.pagado?"<span class='bal-chip falta'>no pagó</span>"
           :Math.abs(dif)<1?"<span class='bal-chip ok'>✓</span>"
           :dif>0?"<span class='bal-chip sobra'>+"+fmt$(dif)+"</span>":"<span class='bal-chip falta'>−"+fmt$(-dif)+"</span>";
-        h+="<div class='bal-g'><div class='bal-g-top'><b>"+esc(g.nombre)+"</b>"+chip+"</div>"
-          +(g.peds.length?"<div class='bal-g-ped'>"+esc(g.peds.join(" · "))+(g.consumo?" — "+fmt$(g.consumo):"")+"</div>":"")
-          +"<div class='bal-g-pag'>"+(m.length?m.join("  "):"sin pagos")+"</div></div>";
+        h+="<div class='bal-g'><div class='bal-g-txt'><b>"+esc(g.nombre)+"</b>"
+          +"<span>"+(g.peds.length?esc(g.peds.join(" · ")):"")+"</span>"
+          +"<em>"+(g.consumo?"Salía "+fmt$(g.consumo)+" · ":"")+(m.length?"pagó "+m.join(" "):"sin pagos")+"</em></div>"+chip+"</div>";
       });
-      h+="</div>";
+      h+="</div></details>";
     }
     if(b.caja&&(b.caja.inicio||b.caja.real)){
       var c=b.caja;
@@ -11178,12 +11178,19 @@ button.pay-ck:active{transform:scale(0.88);}
 .bal-l.tot{border-top:1px solid var(--brd);font-weight:800;}
 .bal-l.sub{font-size:0.85rem;color:var(--mut);padding:4px 0 4px 10px;}
 .bal-nota{font-size:0.78rem;color:var(--mut);line-height:1.45;margin-top:8px;}
-.bal-g{padding:10px 0;border-bottom:1px solid var(--brd);}
+#mbalance .modal{max-height:90vh;overflow-y:auto;overflow-x:hidden;}
+.bal-det{margin-top:16px;}
+.bal-det summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-bottom:8px;}
+.bal-det summary::-webkit-details-marker{display:none;}
+.bal-det summary span{font-size:0.75rem;font-weight:800;letter-spacing:0.1em;color:var(--mut);}
+.bal-det summary i{font-style:normal;font-size:0.78rem;color:var(--gold);font-weight:700;}
+.bal-g{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--brd);}
 .bal-g:last-child{border-bottom:none;}
-.bal-g-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
-.bal-g-top b{font-size:0.95rem;}
-.bal-g-ped{font-size:0.8rem;color:var(--mut);margin-top:3px;}
-.bal-g-pag{font-size:0.85rem;color:var(--ink);margin-top:4px;font-weight:600;}
+.bal-g-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.bal-g-txt b{font-size:0.88rem;line-height:1.2;}
+.bal-g-txt span{font-size:0.74rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bal-g-txt em{font-style:normal;font-size:0.76rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bal-g .bal-chip{font-size:0.74rem;padding:3px 9px;}
 .bal-l.warn b{color:var(--t-bad);}
 .bal-final{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:12px 14px;border-radius:12px;font-weight:800;}
 .bal-final span{font-size:0.72rem;letter-spacing:0.1em;}
@@ -12389,7 +12396,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.26.1";
+  var APP_VERSION="10.26.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
