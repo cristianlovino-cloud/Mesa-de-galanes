@@ -1183,6 +1183,43 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(isAdmin()&&cartaActiva())analizarTicket(f,"totalbar");
     }catch(e){console.error("ticket",e);showToast("No se pudo leer la foto");renderTicketZona();}
   };
+  // ══ CONTROL DE BEBIDAS: el ticket tiene que cobrar tantas bebidas como se pidieron ══
+  function contarBebidasApp(){
+    var n=0,gal={};
+    Object.values(orders||{}).forEach(function(o){if(!o||!o.player)return;gal[normName(o.player)]=1;if(!o.soloExtra)n++;});
+    return {bebidas:n,galanes:Object.keys(gal).length};
+  }
+  function bebidasDelTicket(tk){
+    if(!tk||!tk.items||!tk.items.length)return null;
+    var n=0,dudas=0;
+    tk.items.forEach(function(it){
+      if(it.ign)return;var d=it.dest||"";
+      if(d.indexOf("b:")===0||d.indexOf("g:")===0)n+=it.q;else if(!d)dudas+=it.q;
+    });
+    return {n:n,dudas:dudas};
+  }
+  window.controlBebidas=async function(){
+    if(!puedeOperar())return;
+    var a=contarBebidasApp();if(!a.bebidas)return;
+    var tk=bebidasDelTicket(window._ticketLeido),nTk,porFoto=false;
+    if(tk&&tk.n>0&&!tk.dudas){nTk=tk.n;porFoto=true;}
+    else{
+      var v=await pedirTexto("En la app se pidieron "+a.bebidas+" bebidas ("+a.galanes+" galanes).\nContá en el ticket los cafés, cortados, infusiones, combos con café y gaseosas. ¿Cuántas son?","",
+        {titulo:"☕ Control de bebidas",icono:"🧾",placeholder:"Ej: "+a.bebidas,okTxt:"Controlar",numero:true});
+      if(v===null||v===undefined||String(v).trim()==="")return;
+      nTk=parseInt(String(v).replace(/\D/g,""),10);if(!(nTk>=0))return;
+    }
+    var ctl={app:a.bebidas,ticket:nTk,galanes:a.galanes,ts:Date.now(),porFoto:porFoto};
+    window._controlBeb=ctl;set(ref(db,"pedido/controlBebidas"),ctl).catch(function(){});
+    try{renderPagosDetail();}catch(e){}
+    if(nTk===a.bebidas){showToast("✓ Bebidas OK: "+nTk+" en el ticket, "+a.bebidas+" pedidas");return;}
+    var dif=nTk-a.bebidas;
+    await avisar(dif>0
+      ?"El ticket cobra "+nTk+" bebidas y en la app se pidieron "+a.bebidas+".\n\nHay "+dif+" de más en el ticket"+(dif===1?" (≈ un café)":"")+". Reclamalo al bar antes de pagar, o fijate si alguien tomó algo sin pedirlo en la app."
+      :"El ticket cobra "+nTk+" bebidas y en la app se pidieron "+a.bebidas+".\n\nFalta"+(-dif>1?"n ":" ")+(-dif)+" en el ticket: puede que el bar no haya cobrado algo, o que en la app haya un pedido de más.",
+      {titulo:dif>0?"⚠️ El ticket cobra de más":"⚠️ No coinciden las bebidas",icono:"🧾"});
+  };
+  onValue(ref(db,"pedido/controlBebidas"),function(s){window._controlBeb=s.exists()?s.val():null;try{renderPagosDetail();}catch(e){}});
   window.saveTotalBar=async function(){
     var b=document.getElementById("tb-save");if(b&&b.disabled)return;
     var val=parseFloat(document.getElementById("total-bar-input").value)||0;
@@ -1197,6 +1234,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       _ticketPend=undefined;
       closeModal("mtotalbar");
       showToast(val>0?"✓ Total del bar guardado"+(ticketActual()?" con foto":""):"Total del bar borrado");
+      if(val>0)setTimeout(function(){controlBebidas();},600);
     }catch(e){console.error("saveTotalBar",e);showToast("⚠ No se pudo guardar, revisá la conexión");}
     finally{if(b){b.disabled=false;b.textContent="Guardar";}}
   };
@@ -2286,7 +2324,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(pSnapC.exists()&&pSnapC.val().nombre)propinaNombre=pSnapC.val().nombre;
     }catch(e){}
     var _dirBar=0;Object.values(pagos).forEach(function(pg){_dirBar+=(pg.bar||0);});
-    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,directoBar:_dirBar,caja:_cajaDia,ticketLeido:window._ticketLeido||null,ticketFoto:window._ticketFoto||null,precios:precios,propina:propinaNombre});
+    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,directoBar:_dirBar,caja:_cajaDia,ticketLeido:window._ticketLeido||null,controlBebidas:window._controlBeb||null,ticketFoto:window._ticketFoto||null,precios:precios,propina:propinaNombre});
 
     // ── Lo que quedó debiendo cada uno se arrastra al próximo sábado ──
     try{
@@ -2344,7 +2382,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         await set(rPropina,Object.assign({},pfVal,{historial:pfHh}));
       }
     }
-    await Promise.all([set(ref(db,"pedido/caja"),null),set(ref(db,"pedido/ticketLeido"),null),set(rO,null),set(rC,null),set(rP,null),set(rT,null),set(rB,0),set(rTicket,null),set(rPres,null),set(rR,null),
+    await Promise.all([set(ref(db,"pedido/caja"),null),set(ref(db,"pedido/ticketLeido"),null),set(ref(db,"pedido/controlBebidas"),null),set(rO,null),set(rC,null),set(rP,null),set(rT,null),set(rB,0),set(rTicket,null),set(rPres,null),set(rR,null),
       set(ref(db,"pedido/propina"),null),set(ref(db,"config/nuevos"),null),
       set(rS,Object.assign({},mesaState,{cerradaTs:Date.now()}))]);
     // Notificar a todos los que tenían pedido hoy
@@ -4748,7 +4786,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(!window._ticketFoto)return;
     if(btn){btn.disabled=true;btn.textContent="🔎 Leyendo… (puede tardar un poco)";}
     try{
-      var blob=await (await fetch(window._ticketFoto)).blob();
+      var src=(window._ticketFoto&&window._ticketFoto.img)||window._ticketFoto;
+      var blob=await (await fetch(src)).blob();
       var txt=await leerTextoTicket(blob);
       var r=parsearTicket(txt);
       if(!r.items.length){showToast("No pude leer los renglones");if(btn){btn.disabled=false;btn.textContent="🔎 Volver a intentar";}return;}
@@ -8548,6 +8587,11 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         +(totalBar>0?(window._ticketFoto&&window._ticketFoto.img
           ?"<button class='tk-chip' onclick='verTicket()'>🧾 Ver foto del ticket</button>"
           :"<button class='tk-chip warn' onclick='openTotalBar()'>📸 Falta la foto del ticket</button>"):"");
+      if(totalBar>0){
+        var cb=window._controlBeb;
+        if(cb)h+="<button class='tk-chip"+(cb.ticket===cb.app?"":" warn")+"' onclick='controlBebidas()'>"+(cb.ticket===cb.app?"☕ "+cb.app+" bebidas · ✓ coincide con el ticket":"⚠️ Ticket "+cb.ticket+" bebidas · app "+cb.app)+"</button>";
+        else h+="<button class='tk-chip warn' onclick='controlBebidas()'>☕ Controlar bebidas con el ticket</button>";
+      }
       if(totalBar>0)h+="<div class='pres-dif' style='color:"+difColor+"'>"+difStr+"</div>";
       if(totalBar>0&&Math.abs(dif)>=1)h+="<button class='cmp-btn' onclick='abrirComparacion()'>🧾 Ver por qué no cuadra</button>";
       h+=faltan>0?"<div class='pres-falta'>⚠️ "+faltan+" sin pagar</div>":"<div class='pres-ok'>✓ Todos pagaron</div>";
@@ -12587,7 +12631,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.27.2";
+  var APP_VERSION="10.28.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
