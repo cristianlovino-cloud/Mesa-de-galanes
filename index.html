@@ -2475,16 +2475,19 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     function opts(sel){
       return "<option value=''>— elegí —</option>"+(drinks||[]).filter(function(d){return d&&d.name;}).map(function(d){
         var k=ckey(d.name);
-        return "<option value='"+k+"'"+(k===sel?" selected":"")+">"+esc(d.name)+(d.precio?" · "+fmt$(d.precio):"")+"</option>";
+        return "<option value='"+k+"'"+(k===sel?" selected":"")+">"+esc(d.name)+(d.precio?"  —  "+fmt$(d.precio):"  (sin precio)")+"</option>";
       }).join("");
     }
-    var h="<div class='ct-sec'>👀 LO QUE VEN LOS GALANES <span>· y con qué del ticket se cobra</span></div><div class='surf ct-box'>";
+    var h="<div class='ct-sec'>👀 LO QUE PIDEN LOS GALANES</div>"
+      +"<div class='mn-hint'>Cada cosa que piden se cobra como un renglón del ticket.<br>Ej: <b>Café con leche</b> → <b>Promo infusión clásica</b></div>"
+      +"<div class='surf ct-box'>";
     mm.forEach(function(it,i){
       if(!it)return;
       var ok=idxCartaPorKey(it.beb)>=0;
-      h+="<div class='ct-row"+(ok?"":" ct-falta")+"'><span class='ct-n'>"+esc(it.icon||"☕")+" "+esc(it.name)+"</span>"
-        +"<select class='ct-sel' onchange='menuBeb("+i+",this.value)'>"+opts(it.beb)+"</select>"
-        +"<button class='ct-x' onclick='menuQuitar("+i+")' aria-label='Quitar'>✕</button></div>";
+      h+="<div class='mn-row"+(ok?"":" falta")+"'>"
+        +"<div class='mn-top'><b>"+esc(it.icon||"☕")+" "+esc(it.name)+"</b><button class='ct-x' onclick='menuQuitar("+i+")' aria-label='Quitar'>✕</button></div>"
+        +"<label class='mn-cobro'><span>se cobra como</span><select class='mn-sel' onchange='menuBeb("+i+",this.value)'>"+opts(it.beb)+"</select></label>"
+        +"</div>";
     });
     h+="<div class='ct-add'><input id='ct-nm' placeholder='Agregar (ej: Café con leche)'><button onclick='menuAgregar()'>+</button></div></div>";
     h+="<button class='ct-volver' onclick='menuRearmar()'>↻ Rearmar con lo que piden siempre</button>";
@@ -4108,7 +4111,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var h=menuEditorHtml()+"<div class='ct-sec'>🧾 DEL TICKET <span>· un precio cada una</span></div><div class='surf ct-box'>";
     (drinks||[]).forEach(function(d,i){
       if(!d||!d.name)return;
-      h+="<div class='ct-row"+(d.precio?"":" ct-falta")+"'><span class='ct-n'>"+(d.icon||"☕")+" "+esc(d.name)+(d.sub?"<small>"+esc(d.sub)+"</small>":"")+"</span>"
+      h+="<div class='ct-row"+(d.precio?"":" ct-falta")+"'><span class='ct-n' onclick='cartaRenombrar("+i+")' style='cursor:pointer'>"+(d.icon||"☕")+" "+esc(d.name)+" <u style='font-size:0.7em;opacity:0.6'>✏️</u>"+(d.sub?"<small>"+esc(d.sub)+"</small>":"")+"</span>"
         +inp("data-beb='"+i+"'",d.precio)
         +(hoyUsa[ckey(d.name)]?"<span class='ct-x' title='Pedido hoy'>·</span>":"<button class='ct-x' onclick='cartaQuitar(\"b\","+i+")' aria-label='Quitar'>✕</button>")+"</div>";
     });
@@ -4133,6 +4136,26 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     setupPreciosAutoSave();
     openModal("mprecios");
   }
+  // Renombrar un renglón del ticket sin romper lo que está atado a él (menú y lector de tickets)
+  window.cartaRenombrar=async function(i){
+    if(!isAdmin())return;
+    var d=drinks[i];if(!d)return;
+    var n=await pedirTexto("Ponele el nombre que tiene en el ticket.",d.name,{titulo:"Renombrar",icono:"✏️",placeholder:"Ej: Promo infusión clásica"});
+    if(!n||!n.trim()||n.trim()===d.name)return;n=n.trim();
+    if((drinks||[]).some(function(x,j){return j!==i&&x&&ckey(x.name)===ckey(n);})){showToast("Ya hay uno con ese nombre");return;}
+    if(_preciosSucio){clearTimeout(_preciosTimer);await window.guardarPreciosAuto();}
+    var viejo=ckey(d.name),nuevo=ckey(n);
+    var nd=drinks.slice();nd[i]=Object.assign({},d,{name:n});
+    var c2=Object.assign({},carta||{});
+    if(Array.isArray(c2.menu))c2.menu=c2.menu.map(function(m){return m&&m.beb===viejo?Object.assign({},m,{beb:nuevo}):m;});
+    if(c2.alias){var al={};Object.keys(c2.alias).forEach(function(k){al[k]=c2.alias[k]==="b:"+viejo?"b:"+nuevo:c2.alias[k];});c2.alias=al;}
+    drinks=nd;carta=c2;
+    await set(rD,nd);
+    if(c2.menu)await set(ref(db,"config/carta/menu"),c2.menu);
+    if(c2.alias)await set(ref(db,"config/carta/alias"),c2.alias);
+    showToast("✏️ Ahora se llama "+n);
+    abrirCarta();
+  };
   window.cartaAgregar=async function(t){
     var el=document.getElementById(t==="b"?"ct-nb":"ct-nc");var n=el&&el.value.trim();
     if(!n){if(el)el.focus();return;}
@@ -11721,6 +11744,18 @@ button.tko-al{display:block;width:100%;background:color-mix(in srgb,var(--t-warn
 .ct-sec{font-size:0.62rem;color:var(--mut);letter-spacing:0.11em;font-weight:700;margin:14px 2px 7px;}
 .ct-sec span{font-weight:400;letter-spacing:0.02em;}
 .ct-box{padding:0;overflow:hidden;}
+.mn-hint{font-size:0.82rem;color:var(--mut);line-height:1.45;margin:-2px 2px 10px;}
+.mn-hint b{color:var(--ink);}
+.mn-row{padding:12px 14px;border-bottom:1px solid var(--brd);}
+.mn-row:last-child{border-bottom:none;}
+.mn-row.falta{background:color-mix(in srgb,var(--t-bad) 6%,transparent);}
+.mn-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.mn-top b{font-size:1rem;font-weight:700;color:var(--ink);}
+.mn-cobro{display:flex;flex-direction:column;gap:4px;margin-top:8px;}
+.mn-cobro span{font-size:0.72rem;font-weight:700;letter-spacing:0.04em;color:var(--mut);text-transform:uppercase;}
+.mn-sel{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);
+  font-family:var(--font-body);font-size:0.95rem;font-weight:600;}
+.mn-row.falta .mn-sel{border-color:color-mix(in srgb,var(--t-bad) 45%,transparent);}
 .ct-row{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 12px;border-bottom:1px solid var(--brd);}
 .ct-n{flex:1;min-width:0;font-size:0.8rem;font-weight:600;color:var(--ink);line-height:1.25;}
 .ct-n small{display:block;font-size:0.62rem;font-weight:400;color:var(--mut);}
@@ -12537,7 +12572,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.27.0";
+  var APP_VERSION="10.27.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
