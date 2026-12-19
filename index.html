@@ -2405,7 +2405,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(!m)return (drinks||[]).map(function(d,i){return Object.assign({},d,{idx:i});});
     var out=[];
     m.forEach(function(it){
-      if(!it||!it.name)return;
+      if(!it||!it.name||it.oculto)return;   // oculto: no se muestra para pedir, pero sigue cobrando bien los pedidos viejos
       var ci=idxCartaPorKey(it.beb);if(ci<0)return;
       var d=drinks[ci];
       out.push({name:it.name,icon:it.icon||d.icon||"☕",sub:it.sub||"",idx:ci,precio:d.precio||0,tipo:"bebida",deMenu:true});
@@ -2485,7 +2485,9 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(!it)return;
       var ok=idxCartaPorKey(it.beb)>=0;
       h+="<div class='mn-row"+(ok?"":" falta")+"'>"
-        +"<div class='mn-top'><b>"+esc(it.icon||"☕")+" "+esc(it.name)+"</b><button class='ct-x' onclick='menuQuitar("+i+")' aria-label='Quitar'>✕</button></div>"
+        +"<div class='mn-top'><b style='"+(it.oculto?"opacity:0.5":"")+"'>"+esc(it.icon||"☕")+" "+esc(it.name)+(it.oculto?" <small style='font-weight:600;color:var(--mut)'>· oculto</small>":"")+"</b>"
+        +"<span style='display:flex;gap:6px;align-items:center'><button class='mn-ojo' onclick='menuOcultar("+i+")'>"+(it.oculto?"👁 Mostrar":"🙈 Ocultar")+"</button>"
+        +"<button class='ct-x' onclick='menuQuitar("+i+")' aria-label='Quitar'>✕</button></span></div>"
         +"<label class='mn-cobro'><span>se cobra como</span><select class='mn-sel' onchange='menuBeb("+i+",this.value)'>"+opts(it.beb)+"</select></label>"
         +"</div>";
     });
@@ -2500,6 +2502,13 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(mp&&mp.classList.contains("open"))abrirCarta();else renderDrinks();
   }
   window.menuQuitarEv=function(i,e){if(e)e.stopPropagation();menuQuitar(i);};
+  // Ocultar: deja de aparecer para pedir, pero no se borra (los pedidos viejos se siguen cobrando bien)
+  window.menuOcultar=function(i){
+    if(!isAdmin())return;var m=(carta.menu||[]).slice();if(!m[i])return;
+    var oc=!m[i].oculto;m[i]=Object.assign({},m[i],{oculto:oc||null});
+    showToast(oc?"🙈 "+m[i].name+" ya no aparece para pedir":"👁 "+m[i].name+" vuelve a aparecer");
+    guardarMenu(m);
+  };
   window.menuAgregarPrompt=async function(){
     if(!isAdmin())return;
     var n=await pedirTexto("¿Cómo lo piden en la mesa?","",{titulo:"Agregar al menú",icono:"☕",placeholder:"Ej: Café con leche"});
@@ -6125,8 +6134,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var enMenu=isEdit&&!!menuMesa();window._dragMenu=enMenu;
     var lista=enMenu?carta.menu.map(function(it){
         var ci=idxCartaPorKey(it&&it.beb),cd=ci>=0?drinks[ci]:null;
-        return {name:(it&&it.name)||"?",icon:(it&&it.icon)||"☕",
-                sub:cd?("se cobra "+cd.name+(cd.precio?" "+fmt$(cd.precio):"")):"⚠ sin cobro asignado",idx:ci};
+        return {name:(it&&it.name)||"?",icon:(it&&it.icon)||"☕",oculto:!!(it&&it.oculto),
+                sub:(it&&it.oculto?"🙈 oculto · ":"")+(cd?("se cobra "+cd.name+(cd.precio?" "+fmt$(cd.precio):"")):"⚠ sin cobro asignado"),idx:ci};
       })
       :isEdit?drinks.map(function(d,i){return Object.assign({},d,{idx:i});}):itemsPedir();
     var myIdxs=myOrders.map(function(o){return isEdit?o.drinkIdx:itemIdxDeOrden(o,lista);});
@@ -6136,7 +6145,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var cnt=myIdxs.filter(function(x){return x===i;}).length;
       var isSel=cnt>0;
       var dcOff=!isEdit&&(typeof mesaAbierta==="function")&&!mesaAbierta();
-      html+="<div class='dc"+(isSel?" sel":"")+(isEdit?" dc-edit":"")+(dcOff?" dc-off":"")+"'";
+      html+="<div class='dc"+(isSel?" sel":"")+(isEdit?" dc-edit":"")+(dcOff?" dc-off":"")+(d.oculto?" dc-oculto":"")+"'";
       if(!isEdit){
         html+=" onclick='selectDrink("+i+")'";
         html+=" oncontextmenu='guardarFavoritoDesdeDrink("+i+",event)'";
@@ -6158,6 +6167,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(isEdit&&d.pendingReview)html+="<div class='cx' onclick='aprobarBebida("+i+",event)' style='cursor:pointer'>✓ APROBAR</div>";
       if(isEdit&&d.createdBy)html+="<div class='ccreated'>Por "+d.createdBy+"</div>";
       if(isEdit)html+="<button class='ch' style='background:color-mix(in srgb,var(--ink) 8%,transparent);border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);border-radius:6px;padding:3px 8px;font-size:0.55rem;cursor:pointer;color:var(--ink)' onclick='"+(enMenu?"menuCobro":"editarExtras")+"("+i+");event.stopPropagation()'>"+(enMenu?"⚙ cobro":"⚙ extras")+"</button>";
+      if(enMenu)html+="<button class='dc-ojo' onclick='menuOcultar("+i+");event.stopPropagation()'>"+(d.oculto?"👁 Mostrar":"🙈 Ocultar")+"</button>";
       html+="</div></div>";
     }
     // Botón agregar bebida solo en edit mode
@@ -11670,8 +11680,12 @@ body.en-admin .admin-stab{padding:14px 4px;font-size:0.78rem;font-weight:700;}
 .qk-tx i{font-style:normal;font-size:10px;font-weight:700;letter-spacing:0.12em;color:var(--g2);}
 .qk-tx b{font-size:var(--fs-label);font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .qk-go{flex-shrink:0;height:34px;padding:0 13px;border-radius:var(--r-full);background:var(--gold);color:var(--on-acc);font-size:12px;font-weight:700;display:flex;align-items:center;}
-#v-pedir .dc .cn{font-size:0.9rem!important;}
-#v-pedir .dc{min-height:60px;}
+#v-pedir .dc .cn{font-size:1.12rem!important;font-weight:700;line-height:1.2;}
+#v-pedir .dc{min-height:78px;}
+#v-pedir .dc .ce{font-size:1.55rem!important;width:44px!important;height:44px!important;}
+#v-pedir .dc.dc-oculto{opacity:0.45;border-style:dashed;}
+#v-pedir .dc .dc-ojo{border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);background:color-mix(in srgb,var(--ink) 6%,transparent);
+  border-radius:6px;padding:3px 8px;font-size:0.6rem;cursor:pointer;color:var(--ink);font-family:var(--font-body);}
 /* ══ STATS ══ */
 .k-hero{display:flex;align-items:center;gap:16px;padding:16px;margin-bottom:10px;border-radius:var(--r-xl);background:var(--card);border:1px solid var(--brd);box-shadow:var(--sh-card);text-transform:none;letter-spacing:0;}
 .k-ring{--p:0;--c:var(--t-ok);width:84px;height:84px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
@@ -11751,6 +11765,7 @@ button.tko-al{display:block;width:100%;background:color-mix(in srgb,var(--t-warn
 .mn-row.falta{background:color-mix(in srgb,var(--t-bad) 6%,transparent);}
 .mn-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .mn-top b{font-size:1rem;font-weight:700;color:var(--ink);}
+.mn-ojo{border:1px solid var(--brd);background:var(--sur2);border-radius:100px;padding:5px 10px;font-size:0.75rem;font-weight:700;color:var(--ink);cursor:pointer;font-family:var(--font-body);}
 .mn-cobro{display:flex;flex-direction:column;gap:4px;margin-top:8px;}
 .mn-cobro span{font-size:0.72rem;font-weight:700;letter-spacing:0.04em;color:var(--mut);text-transform:uppercase;}
 .mn-sel{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);
@@ -12572,7 +12587,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.27.1";
+  var APP_VERSION="10.27.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
