@@ -1234,7 +1234,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       _ticketPend=undefined;
       closeModal("mtotalbar");
       showToast(val>0?"✓ Total del bar guardado"+(ticketActual()?" con foto":""):"Total del bar borrado");
-      if(val>0)setTimeout(function(){controlBebidas();},600);
+      if(val>0)setTimeout(function(){abrirControlTicket();},500);
     }catch(e){console.error("saveTotalBar",e);showToast("⚠ No se pudo guardar, revisá la conexión");}
     finally{if(b){b.disabled=false;b.textContent="Guardar";}}
   };
@@ -4803,6 +4803,104 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     set(ref(db,"pedido/ticketLeido"),lim).catch(function(){});
   }
   onValue(ref(db,"pedido/ticketLeido"),function(s){window._ticketLeido=s.exists()?s.val():null;});
+
+  // ══ CONTROL DEL TICKET: renglón por renglón, con los mismos nombres del ticket ══
+  // Cada renglón es algo de la carta del ticket. "App" lo cuenta la app sola; "Ticket" lo confirmás vos (o la foto, si se leyó bien).
+  function filasControl(){
+    var app=lineasApp(orders),filas=[],vistos={};
+    (drinks||[]).forEach(function(d){
+      if(!d||!d.name)return;var k="b:"+ckey(d.name);vistos[k]=1;
+      filas.push({k:k,tipo:"b",label:d.name,icon:d.icon||"☕",u:d.precio||0,app:app[k]?app[k].q:0});
+    });
+    comidaCarta().forEach(function(c){
+      var k="c:"+ckey(c);vistos[k]=1;
+      filas.push({k:k,tipo:"c",label:c,icon:"🍽️",u:(preciosSolos||{})[ckey(c)]||0,app:app[k]?app[k].q:0});
+    });
+    Object.keys(app).forEach(function(k){
+      if(vistos[k])return;var a=app[k];
+      filas.push({k:k,tipo:k.indexOf("b:")===0?"b":"c",label:a.label,icon:"❔",u:a.q?Math.round(a.t/a.q):0,app:a.q});
+    });
+    return filas;
+  }
+  // La lectura de la foto solo se usa si es confiable: los renglones suman el total y el total es el que cargaste
+  function ticketConfiable(){
+    var tk=window._ticketLeido;if(!tk||!tk.items||!tk.items.length)return null;
+    var tot=tk.total||0,suma=tk.suma||0;
+    if(!(totalBar>0)||Math.abs(tot-totalBar)>1||Math.abs(suma-tot)>1)return null;
+    var porK={};
+    tk.items.forEach(function(it){if(it.ign||!it.dest||it.dest.indexOf("g:")===0)return;porK[it.dest]=(porK[it.dest]||0)+it.q;});
+    return porK;
+  }
+  window.abrirControlTicket=function(){
+    if(!puedeOperar())return;
+    var filas=filasControl(),guard=(window._controlBeb&&window._controlBeb.cant)||null,foto=ticketConfiable();
+    window._ctlFilas=filas;
+    var h="<div class='mh2'></div><h3 style='margin-bottom:2px'>🧾 Control del ticket</h3>"
+      +"<div class='mn-hint' style='margin-top:4px'>Fijate en el ticket cuántos cobra de cada cosa. Si coincide con la app no toques nada; si no, cambiá el número.</div>";
+    if(window._ticketFoto)h+="<button class='tk-chip' style='margin:0 0 10px' onclick='verTicket()'>🧾 Ver la foto del ticket</button>";
+    if(foto)h+="<div class='bal-nota' style='margin:0 0 10px'>📷 Los números de \"Ticket\" salen de la foto. Revisalos igual.</div>";
+    h+="<div class='ctl-head'><span></span><span>APP</span><span>TICKET</span></div><div class='bal-box' style='padding:0 12px'>";
+    var sec="";
+    filas.forEach(function(f,i){
+      var s=f.tipo==="b"?"☕ BEBIDAS":"🍽️ PARA COMER";
+      if(s!==sec){sec=s;h+="<div class='ctl-sec'>"+s+"</div>";}
+      var v=guard&&guard[f.k]!==undefined?guard[f.k]:(foto&&foto[f.k]!==undefined?foto[f.k]:f.app);
+      if(!f.app&&!v&&!(guard&&guard[f.k]))h+="";
+      h+="<div class='ctl-row"+(f.app||v?"":" cero")+"' id='ctl-r"+i+"'>"
+        +"<div class='ctl-n'><b>"+esc(f.label)+"</b><span>"+(f.u?fmt$(f.u)+" c/u":"sin precio")+"</span></div>"
+        +"<div class='ctl-app'>"+f.app+"</div>"
+        +"<div class='ctl-tk'><button onclick='ctlMas("+i+",-1)'>−</button><input id='ctl-i"+i+"' type='number' inputmode='numeric' min='0' value='"+v+"' oninput='ctlCalc()'><button onclick='ctlMas("+i+",1)'>+</button></div>"
+        +"</div>";
+    });
+    h+="</div><div id='ctl-res'></div>"
+      +"<div class='ma' style='margin-top:12px'><button class='bs' onclick='closeModal(\"mbalance\")'>Cerrar</button><button class='bp' onclick='ctlGuardar()'>Guardar control</button></div>";
+    var body=balOverlay();body.innerHTML=h;openModal("mbalance");
+    ctlCalc();
+  };
+  window.ctlMas=function(i,d){var el=document.getElementById("ctl-i"+i);if(!el)return;el.value=Math.max(0,(parseInt(el.value,10)||0)+d);ctlCalc();};
+  function ctlLeer(){
+    var filas=window._ctlFilas||[],r={cant:{},bApp:0,bTk:0,difs:[],totTk:0,totApp:0};
+    filas.forEach(function(f,i){
+      var el=document.getElementById("ctl-i"+i),v=el?Math.max(0,parseInt(el.value,10)||0):f.app;
+      r.cant[f.k]=v;
+      if(f.tipo==="b"){r.bApp+=f.app;r.bTk+=v;}
+      r.totTk+=v*f.u;r.totApp+=f.app*f.u;
+      var row=document.getElementById("ctl-r"+i);if(row)row.classList.toggle("dif",v!==f.app);
+      if(v!==f.app)r.difs.push({label:f.label,app:f.app,tk:v,plata:(v-f.app)*f.u});
+    });
+    return r;
+  }
+  window.ctlCalc=function(){
+    var r=ctlLeer(),box=document.getElementById("ctl-res");if(!box)return;
+    var h="<div class='ctl-res "+(r.bTk===r.bApp?"ok":"bad")+"'><span>BEBIDAS</span><b>Ticket "+r.bTk+" · App "+r.bApp+"</b><em>"
+      +(r.bTk===r.bApp?"✓ coinciden":(r.bTk>r.bApp?"el ticket cobra "+(r.bTk-r.bApp)+" de más":"el ticket cobra "+(r.bApp-r.bTk)+" de menos"))+"</em></div>";
+    if(r.difs.length){
+      h+="<div class='bal-box' style='margin-top:8px'>";
+      r.difs.forEach(function(d){h+="<div class='bal-l'><span>"+esc(d.label)+": ticket "+d.tk+", app "+d.app+"</span><b style='color:var(--t-bad)'>"+(d.plata>=0?"+":"−")+fmt$(Math.abs(d.plata))+"</b></div>";});
+      h+="</div>";
+    }
+    if(totalBar>0){
+      var resto=Math.round(totalBar-r.totTk);
+      h+="<div class='bal-box' style='margin-top:8px'>"
+        +"<div class='bal-l'><span>Ticket contado × precios de la app</span><b>"+fmt$(r.totTk)+"</b></div>"
+        +"<div class='bal-l'><span>Total del ticket</span><b>"+fmt$(totalBar)+"</b></div>"
+        +"<div class='bal-l tot'><span>"+(Math.abs(resto)<1?"✓ Precios al día":"Diferencia de precios")+"</span><b style='color:"+(Math.abs(resto)<1?"var(--t-ok)":"var(--t-bad)")+"'>"+(Math.abs(resto)<1?"":(resto>0?"+":"−")+fmt$(Math.abs(resto)))+"</b></div></div>";
+      if(Math.abs(resto)>=1)h+="<div class='bal-nota'>Si las cantidades están bien, algún precio del ticket cambió: actualizalo en Precios.</div>";
+    }
+    box.innerHTML=h;
+  };
+  window.ctlGuardar=async function(){
+    var r=ctlLeer();
+    var ctl={app:r.bApp,ticket:r.bTk,cant:r.cant,difs:r.difs,ts:Date.now(),galanes:contarBebidasApp().galanes};
+    window._controlBeb=ctl;
+    try{await set(ref(db,"pedido/controlBebidas"),ctl);}catch(e){}
+    closeModal("mbalance");
+    showToast(r.bTk===r.bApp&&!r.difs.length?"✓ Ticket controlado: todo coincide":"⚠️ Guardado: "+r.difs.length+" renglón(es) no coinciden");
+    try{renderPagosDetail();}catch(e){}
+  };
+  // Los botones viejos abren el control nuevo
+  window.abrirComparacion=function(){abrirControlTicket();};
+  window.controlBebidas=function(){abrirControlTicket();};
 
   // ══ BALANCE POR SÁBADO ══════════════════════════════════════════════
   // Cuentas de un día (archivado o el de hoy). Tu transferencia "a vos mismo" se toma como plata tuya.
@@ -8589,11 +8687,12 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
           :"<button class='tk-chip warn' onclick='openTotalBar()'>📸 Falta la foto del ticket</button>"):"");
       if(totalBar>0){
         var cb=window._controlBeb;
-        if(cb)h+="<button class='tk-chip"+(cb.ticket===cb.app?"":" warn")+"' onclick='controlBebidas()'>"+(cb.ticket===cb.app?"☕ "+cb.app+" bebidas · ✓ coincide con el ticket":"⚠️ Ticket "+cb.ticket+" bebidas · app "+cb.app)+"</button>";
-        else h+="<button class='tk-chip warn' onclick='controlBebidas()'>☕ Controlar bebidas con el ticket</button>";
+        var cbOk=cb&&cb.ticket===cb.app&&!(cb.difs&&cb.difs.length);
+        if(cb)h+="<button class='tk-chip"+(cbOk?"":" warn")+"' onclick='abrirControlTicket()'>"+(cbOk?"🧾 Ticket controlado · ✓ coincide":"⚠️ Ticket: "+cb.ticket+" bebidas · app "+cb.app+(cb.difs&&cb.difs.length?" · "+cb.difs.length+" dif.":""))+"</button>";
+        else h+="<button class='tk-chip warn' onclick='abrirControlTicket()'>🧾 Controlar el ticket</button>";
       }
       if(totalBar>0)h+="<div class='pres-dif' style='color:"+difColor+"'>"+difStr+"</div>";
-      if(totalBar>0&&Math.abs(dif)>=1)h+="<button class='cmp-btn' onclick='abrirComparacion()'>🧾 Ver por qué no cuadra</button>";
+      if(totalBar>0&&Math.abs(dif)>=1)h+="<button class='cmp-btn' onclick='abrirControlTicket()'>🧾 Ver por qué no cuadra</button>";
       h+=faltan>0?"<div class='pres-falta'>⚠️ "+faltan+" sin pagar</div>":"<div class='pres-ok'>✓ Todos pagaron</div>";
       pb.innerHTML=h;pb.style.display="block";
     }else pb.style.display="none";
@@ -11355,6 +11454,26 @@ button.pay-ck:active{transform:scale(0.88);}
   font-family:var(--font-body);font-size:var(--fs-micro);font-weight:700;cursor:pointer;}
 #mmaspagos .modal{max-height:88vh;overflow-y:auto;}
 .pg-caja.bal{border-color:color-mix(in srgb,var(--gold) 40%,transparent);background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--gold);}
+.ctl-head{display:grid;grid-template-columns:1fr 48px 124px;gap:8px;padding:0 12px 4px;font-size:0.68rem;font-weight:800;letter-spacing:0.08em;color:var(--mut);text-align:center;}
+.ctl-sec{font-size:0.7rem;font-weight:800;letter-spacing:0.08em;color:var(--mut);padding:12px 0 4px;}
+.ctl-row{display:grid;grid-template-columns:1fr 48px 124px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--brd);}
+.ctl-row.cero{opacity:0.55;}
+.ctl-row.dif{background:color-mix(in srgb,var(--t-bad) 8%,transparent);margin:0 -12px;padding:8px 12px;opacity:1;}
+.ctl-n{min-width:0;}
+.ctl-n b{display:block;font-size:0.92rem;color:var(--ink);line-height:1.2;}
+.ctl-n span{font-size:0.72rem;color:var(--mut);}
+.ctl-app{text-align:center;font-size:1.15rem;font-weight:800;color:var(--mut);}
+.ctl-tk{display:flex;align-items:center;gap:4px;}
+.ctl-tk button{width:34px;height:36px;border-radius:10px;border:1px solid var(--brd);background:var(--sur);font-size:1.1rem;font-weight:800;color:var(--ink);cursor:pointer;}
+.ctl-tk input{width:44px;height:36px;text-align:center;border-radius:10px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:1.1rem;font-weight:800;font-family:var(--font-body);-moz-appearance:textfield;}
+.ctl-tk input::-webkit-inner-spin-button{display:none;}
+.ctl-row.dif .ctl-tk input{border-color:var(--t-bad);color:var(--t-bad);}
+.ctl-res{margin-top:12px;padding:12px 14px;border-radius:12px;display:flex;flex-direction:column;gap:2px;}
+.ctl-res span{font-size:0.68rem;font-weight:800;letter-spacing:0.1em;}
+.ctl-res b{font-size:1.15rem;}
+.ctl-res em{font-style:normal;font-size:0.85rem;font-weight:700;}
+.ctl-res.ok{background:color-mix(in srgb,var(--grn) 12%,transparent);color:var(--t-ok);}
+.ctl-res.bad{background:color-mix(in srgb,var(--t-bad) 10%,transparent);color:var(--t-bad);}
 .cmp-btn{display:block;width:100%;margin:8px 0 4px;padding:12px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--t-bad) 45%,transparent);
   background:color-mix(in srgb,var(--t-bad) 6%,transparent);color:var(--t-bad);font-family:var(--font-body);font-weight:800;font-size:0.9rem;cursor:pointer;}
 .cmp-res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;}
@@ -12631,7 +12750,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.28.1";
+  var APP_VERSION="10.29.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
