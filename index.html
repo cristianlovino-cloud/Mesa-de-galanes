@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+/* Tamaño de letra elegido por cada uno: se aplica antes de pintar */
+(function(){try{var n=+localStorage.getItem("letra")||0;document.documentElement.style.fontSize=[100,112,124][n]+"%";}catch(e){}})();
+window.cambiarLetra=function(){
+  var n=0;try{n=((+localStorage.getItem("letra")||0)+1)%3;localStorage.setItem("letra",n);}catch(e){}
+  document.documentElement.style.fontSize=[100,112,124][n]+"%";
+  var b=document.getElementById("letra-btn");if(b)b.setAttribute("data-n",n);
+  if(window.showToast)showToast(["Letra normal","Letra grande","Letra muy grande"][n]);
+};
+document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("letra-btn");if(b){try{b.setAttribute("data-n",+localStorage.getItem("letra")||0);}catch(e){}}});
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mesa de Galanes</title>
@@ -10260,6 +10271,10 @@ header::after{
 #badge{display:none;align-items:center;gap:8px;background:color-mix(in srgb,var(--gold) 12%,transparent);backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--gold) 30%,transparent);color:var(--gl);border-radius:100px;padding:8px 16px;font-size:0.88rem;font-weight:700;cursor:pointer;color:var(--g2);}
 .lx{color:var(--mut);font-size:0.9rem;cursor:pointer;margin-left:2px;}.lx:hover{color:var(--red);}
 #vbtn{background:none;border:none;font-size:1.2rem;cursor:pointer;padding:4px;opacity:0.6;flex-shrink:0;}
+#letra-btn{background:none;border:1.5px solid var(--brd);border-radius:10px;font-family:'Titillium Web',var(--font-body);font-weight:900;
+  font-size:15px;color:var(--ink);cursor:pointer;padding:3px 7px;flex-shrink:0;line-height:1.1;}
+#letra-btn[data-n="1"]{font-size:17px;border-color:var(--gold);color:var(--gold);}
+#letra-btn[data-n="2"]{font-size:19px;border-color:var(--gold);color:var(--gold);}
 #theme-toggle-btn{
   background:var(--sur2);border:1px solid var(--brd);border-radius:100px;
   cursor:pointer;padding:5px 10px;font-size:1rem;line-height:1;flex-shrink:0;
@@ -11777,6 +11792,7 @@ span.ct-x{cursor:default;opacity:0.4;}
     <div id="prompt" onclick="showLoginScreen()" style="cursor:pointer">👤 Quien sos?</div>
     <div id="badge" onclick="toggleBadgeMenu()" style="cursor:pointer;position:relative"></div>
     <button id="campana-btn" onclick="abrirAvisos()" style="margin-left:auto;position:relative" title="Avisos">🔔<span id="campana-cnt" style="display:none"></span></button>
+    <button id="letra-btn" onclick="cambiarLetra()" title="Tamaño de letra" aria-label="Tamaño de letra">Aa</button>
     <button id="theme-toggle-btn" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
     <button id="vbtn" onclick="toggleVoice()">🔇</button>
   </div>
@@ -12402,7 +12418,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.26.4";
+  var APP_VERSION="10.26.5";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
