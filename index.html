@@ -3,14 +3,14 @@
 <head>
 <script>
 /* Tamaño de letra elegido por cada uno: se aplica antes de pintar */
-(function(){try{var n=+localStorage.getItem("letra")||0;document.documentElement.style.fontSize=[100,112,124][n]+"%";}catch(e){}})();
+(function(){try{var v=localStorage.getItem("letra"),n=v===null?1:+v;document.documentElement.style.fontSize=[100,112,124][n]+"%";}catch(e){document.documentElement.style.fontSize="112%";}})();
 window.cambiarLetra=function(){
-  var n=0;try{n=((+localStorage.getItem("letra")||0)+1)%3;localStorage.setItem("letra",n);}catch(e){}
+  var n=1;try{var v=localStorage.getItem("letra");n=((v===null?1:+v)+1)%3;localStorage.setItem("letra",n);}catch(e){}
   document.documentElement.style.fontSize=[100,112,124][n]+"%";
   var b=document.getElementById("letra-btn");if(b)b.setAttribute("data-n",n);
   if(window.showToast)showToast(["Letra normal","Letra grande","Letra muy grande"][n]);
 };
-document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("letra-btn");if(b){try{b.setAttribute("data-n",+localStorage.getItem("letra")||0);}catch(e){}}});
+document.addEventListener("DOMContentLoaded",function(){var b=document.getElementById("letra-btn");if(b){try{var v=localStorage.getItem("letra");b.setAttribute("data-n",v===null?1:+v);}catch(e){}}});
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2286,7 +2286,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(pSnapC.exists()&&pSnapC.val().nombre)propinaNombre=pSnapC.val().nombre;
     }catch(e){}
     var _dirBar=0;Object.values(pagos).forEach(function(pg){_dirBar+=(pg.bar||0);});
-    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,directoBar:_dirBar,caja:_cajaDia,ticketFoto:window._ticketFoto||null,precios:precios,propina:propinaNombre});
+    await set(ref(db,"historial/"+fecha),{fecha:fecha,hora:hora,pedidos:orders,pagos:pagos,totalBar:totalBar,recaudado:sumC+sumT,directoBar:_dirBar,caja:_cajaDia,ticketLeido:window._ticketLeido||null,ticketFoto:window._ticketFoto||null,precios:precios,propina:propinaNombre});
 
     // ── Lo que quedó debiendo cada uno se arrastra al próximo sábado ──
     try{
@@ -2344,7 +2344,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         await set(rPropina,Object.assign({},pfVal,{historial:pfHh}));
       }
     }
-    await Promise.all([set(ref(db,"pedido/caja"),null),set(rO,null),set(rC,null),set(rP,null),set(rT,null),set(rB,0),set(rTicket,null),set(rPres,null),set(rR,null),
+    await Promise.all([set(ref(db,"pedido/caja"),null),set(ref(db,"pedido/ticketLeido"),null),set(rO,null),set(rC,null),set(rP,null),set(rT,null),set(rB,0),set(rTicket,null),set(rPres,null),set(rR,null),
       set(ref(db,"pedido/propina"),null),set(ref(db,"config/nuevos"),null),
       set(rS,Object.assign({},mesaState,{cerradaTs:Date.now()}))]);
     // Notificar a todos los que tenían pedido hoy
@@ -3986,6 +3986,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var cs=candidatosCarta();
       r.items.forEach(function(it){var m=matchTk(it.desc,cs);it.ign=!!(m&&m.ignorar);it.dest=m&&m.c?m.c.id:"";it.seguro=!!(m&&m.seguro);});
       _tkRev=r;
+      if(origen==="totalbar")guardarTicketLeido(r);
       var inp=document.getElementById("total-bar-input");
       var tot=r.total||r.suma;
       if(origen==="totalbar"&&inp&&!inp.value&&tot>0)inp.value=tot;
@@ -4030,6 +4031,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   window.tkDestino=function(i,v){
     var it=_tkRev&&_tkRev.items[i];if(!it)return;
     it.ign=v==="x";it.dest=v==="x"?"":v;it.elegido=true;abrirRevisionTicket();
+    if(window._ticketLeido)guardarTicketLeido(_tkRev);
   };
   window.aplicarTicket=async function(btn){
     var r=_tkRev;if(!r)return;if(btn){btn.disabled=true;btn.textContent="Guardando…";}
@@ -4632,6 +4634,105 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   };
 
   // Config asado: admin puede setear fecha del próximo asado
+  // ══ COMPARAR CON EL TICKET: renglón por renglón, qué cobra el bar y qué cobra la app ══
+  function lineasApp(ords){
+    var L={};
+    function add(k,label,u){if(!L[k])L[k]={k:k,label:label,q:0,us:{},t:0};L[k].q++;L[k].t+=u;L[k].us[u]=(L[k].us[u]||0)+1;}
+    Object.values(ords||{}).forEach(function(o){
+      if(!o||!o.player)return;
+      var pd=precioDetalle(o);
+      if(o.precioManual>0){add("m:"+ckey(o.drink||"?"),(o.drink||"?")+" (precio a mano)",pd.total);return;}
+      if(o.soloExtra){add("c:"+ckey(o.drink),o.drink,pd.total);return;}
+      add("b:"+ckey(pd.nombre),pd.nombre,pd.base);
+      if(pd.extra)add("c:"+ckey(pd.extra),pd.extra,pd.add);
+    });
+    return L;
+  }
+  function compararTicket(ords,tk){
+    var app=lineasApp(ords),filas=[],usadas={},directas={};
+    // Lo que el ticket nombra con su propio renglón no lo absorbe un grupo ("Cortado Jarra" aparte de "Promo infusión")
+    (tk&&tk.items||[]).forEach(function(it){if(it.dest&&it.dest.indexOf("b:")===0&&!it.ign)directas[it.dest]=1;});
+    // Grupo del ticket ("Promo infusión") = todas las bebidas de la app con ese subtítulo
+    function claveDe(dest){
+      if(!dest)return null;
+      if(dest.indexOf("g:")===0){
+        var sub=dest.slice(2);
+        return Object.keys(app).filter(function(k){
+          if(k.indexOf("b:")!==0||directas[k])return false;
+          var d=(drinks||[]).filter(function(x){return x&&"b:"+ckey(x.name)===k;})[0];
+          return d&&ckey(d.sub||"")===sub;
+        });
+      }
+      return [dest];
+    }
+    (tk&&tk.items||[]).forEach(function(it){
+      if(it.ign)return;
+      var ks=claveDe(it.dest)||[],q=0,t=0,label=it.desc;
+      ks.forEach(function(k){if(app[k]&&!usadas[k]){usadas[k]=1;q+=app[k].q;t+=app[k].t;}});
+      filas.push({label:label,tq:it.q,tu:it.u,tt:it.q*it.u,aq:q,at:Math.round(t),au:q?Math.round(t/q):0,sinMatch:!it.dest});
+    });
+    Object.keys(app).forEach(function(k){
+      if(usadas[k])return;var a=app[k];
+      filas.push({label:a.label,tq:0,tu:0,tt:0,aq:a.q,at:Math.round(a.t),au:a.q?Math.round(a.t/a.q):0,soloApp:true});
+    });
+    return filas;
+  }
+  window.abrirComparacion=function(){
+    var tk=window._ticketLeido||null;
+    var filas=tk?compararTicket(orders,tk):Object.values(lineasApp(orders)).map(function(a){return {label:a.label,aq:a.q,at:Math.round(a.t),au:a.q?Math.round(a.t/a.q):0};});
+    var totApp=0;filas.forEach(function(f){totApp+=f.at;});
+    var h="<div class='mh2'></div><h3 style='margin-bottom:2px'>🧾 Ticket vs app</h3>"
+      +"<div style='font-size:0.85rem;color:var(--mut);margin-bottom:12px'>"+(tk?"Lo que cobra el bar y lo que cobra la app, renglón por renglón":"Lo que la app cobró hoy. Leé el ticket para compararlo solo.")+"</div>";
+    if(tk){
+      var malas=filas.filter(function(f){return Math.abs(f.tt-f.at)>=1;});
+      h+="<div class='cmp-res'><div><span>TICKET</span><b>"+fmt$(tk.total||tk.suma)+"</b></div><div><span>APP</span><b>"+fmt$(totApp)+"</b></div>"
+        +"<div class='"+(Math.abs((tk.total||tk.suma)-totApp)<1?"ok":"bad")+"'><span>DIFERENCIA</span><b>"+fmt$(Math.abs((tk.total||tk.suma)-totApp))+"</b></div></div>";
+      if(malas.length){
+        h+="<div class='bal-sec'>⚠️ DÓNDE NO CUADRA</div>";
+        malas.forEach(function(f){
+          var dif=f.tt-f.at,txt;
+          if(f.soloApp)txt="La app lo cobra pero no está en el ticket ("+f.aq+"× "+fmt$(f.au)+")";
+          else if(f.sinMatch)txt="No sé qué es en la app: elegilo en Precios → leer ticket";
+          else if(f.aq!==f.tq)txt="El bar cobra "+f.tq+", en la app hay "+f.aq;
+          else txt="El bar lo cobra "+fmt$(f.tu)+", la app "+fmt$(f.au)+" (×"+f.tq+")";
+          h+="<div class='cmp-mal'><div><b>"+esc(f.label)+"</b><span>"+txt+"</span></div><em>"+(dif>0?"+":"−")+fmt$(Math.abs(dif))+"</em></div>";
+        });
+      }else h+="<div class='bal-final ok'><span>RENGLÓN POR RENGLÓN</span><b>✓ Todo igual</b></div>";
+      if(!malas.length&&Math.abs((tk.total||tk.suma)-totApp)<1)h+="<div class='bal-nota'>La app cobra lo mismo que el ticket. Si la caja no cierra, la diferencia está en los pagos: mirá 📒 Balance → Hoy → Quién pagó qué.</div>";
+    }
+    h+="<div class='bal-sec'>"+(tk?"TODOS LOS RENGLONES":"LO QUE COBRA LA APP")+"</div><div class='bal-box'>";
+    filas.forEach(function(f){
+      var mal=tk&&Math.abs((f.tt||0)-f.at)>=1;
+      h+="<div class='cmp-row"+(mal?" mal":"")+"'><b>"+esc(f.label)+"</b>"
+        +(tk?"<span>🧾 "+(f.tq?f.tq+"× "+fmt$(f.tu):"—")+"</span>":"")
+        +"<span>📱 "+(f.aq?f.aq+"× "+fmt$(f.au):"—")+"</span></div>";
+    });
+    h+="</div>";
+    if(window._ticketFoto)h+="<button class='hs-again' style='width:100%;margin-top:12px;color:var(--ink);border-color:var(--brd)' onclick='releerTicket(this)'>🔎 "+(tk?"Volver a leer":"Leer")+" el ticket de la foto</button>";
+    h+="<div class='ma' style='margin-top:12px'><button class='bs' onclick='closeModal(\"mbalance\")'>Cerrar</button></div>";
+    var body=balOverlay();body.innerHTML=h;openModal("mbalance");
+  };
+  window.releerTicket=async function(btn){
+    if(!window._ticketFoto)return;
+    if(btn){btn.disabled=true;btn.textContent="🔎 Leyendo… (puede tardar un poco)";}
+    try{
+      var blob=await (await fetch(window._ticketFoto)).blob();
+      var txt=await leerTextoTicket(blob);
+      var r=parsearTicket(txt);
+      if(!r.items.length){showToast("No pude leer los renglones");if(btn){btn.disabled=false;btn.textContent="🔎 Volver a intentar";}return;}
+      var cs=candidatosCarta();
+      r.items.forEach(function(it){var m=matchTk(it.desc,cs);it.ign=!!(m&&m.ignorar);it.dest=m&&m.c?m.c.id:"";});
+      guardarTicketLeido(r);
+      abrirComparacion();
+    }catch(e){console.error("releerTicket",e);showToast("No se pudo leer el ticket");if(btn){btn.disabled=false;btn.textContent="🔎 Volver a intentar";}}
+  };
+  function guardarTicketLeido(r){
+    var lim={total:r.total||0,suma:r.suma||0,items:(r.items||[]).map(function(i){return {q:i.q,desc:i.desc,u:i.u,dest:i.dest||"",ign:!!i.ign};})};
+    window._ticketLeido=lim;
+    set(ref(db,"pedido/ticketLeido"),lim).catch(function(){});
+  }
+  onValue(ref(db,"pedido/ticketLeido"),function(s){window._ticketLeido=s.exists()?s.val():null;});
+
   // ══ BALANCE POR SÁBADO ══════════════════════════════════════════════
   // Cuentas de un día (archivado o el de hoy). Tu transferencia "a vos mismo" se toma como plata tuya.
   function balanceDe(d){
@@ -8415,6 +8516,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
           ?"<button class='tk-chip' onclick='verTicket()'>🧾 Ver foto del ticket</button>"
           :"<button class='tk-chip warn' onclick='openTotalBar()'>📸 Falta la foto del ticket</button>"):"");
       if(totalBar>0)h+="<div class='pres-dif' style='color:"+difColor+"'>"+difStr+"</div>";
+      if(totalBar>0&&Math.abs(dif)>=1)h+="<button class='cmp-btn' onclick='abrirComparacion()'>🧾 Ver por qué no cuadra</button>";
       h+=faltan>0?"<div class='pres-falta'>⚠️ "+faltan+" sin pagar</div>":"<div class='pres-ok'>✓ Todos pagaron</div>";
       pb.innerHTML=h;pb.style.display="block";
     }else pb.style.display="none";
@@ -11176,6 +11278,23 @@ button.pay-ck:active{transform:scale(0.88);}
   font-family:var(--font-body);font-size:var(--fs-micro);font-weight:700;cursor:pointer;}
 #mmaspagos .modal{max-height:88vh;overflow-y:auto;}
 .pg-caja.bal{border-color:color-mix(in srgb,var(--gold) 40%,transparent);background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--gold);}
+.cmp-btn{display:block;width:100%;margin:8px 0 4px;padding:12px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--t-bad) 45%,transparent);
+  background:color-mix(in srgb,var(--t-bad) 6%,transparent);color:var(--t-bad);font-family:var(--font-body);font-weight:800;font-size:0.9rem;cursor:pointer;}
+.cmp-res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;}
+.cmp-res>div{background:var(--sur2);border-radius:12px;padding:10px;}
+.cmp-res span{display:block;font-size:0.62rem;font-weight:800;letter-spacing:0.08em;color:var(--mut);}
+.cmp-res b{font-size:1.05rem;color:var(--ink);}
+.cmp-res .bad b{color:var(--t-bad);}.cmp-res .ok b{color:var(--t-ok);}
+.cmp-mal{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px;border-radius:12px;
+  background:color-mix(in srgb,var(--t-bad) 7%,transparent);border:1px solid color-mix(in srgb,var(--t-bad) 22%,transparent);}
+.cmp-mal b{display:block;font-size:0.92rem;color:var(--ink);}
+.cmp-mal span{display:block;font-size:0.8rem;color:var(--mut);margin-top:2px;}
+.cmp-mal em{font-style:normal;font-weight:900;font-size:1rem;color:var(--t-bad);white-space:nowrap;}
+.cmp-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--brd);font-size:0.85rem;}
+.cmp-row:last-child{border-bottom:none;}
+.cmp-row b{font-weight:700;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cmp-row span{color:var(--mut);white-space:nowrap;font-size:0.8rem;}
+.cmp-row.mal b,.cmp-row.mal span{color:var(--t-bad);}
 .bal-res{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;}
 .bal-res>div{background:var(--sur2);border-radius:12px;padding:10px 12px;}
 .bal-res span{display:block;font-size:0.68rem;letter-spacing:0.08em;color:var(--mut);font-weight:700;}
@@ -12418,7 +12537,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.26.5";
+  var APP_VERSION="10.27.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
