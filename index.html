@@ -11540,12 +11540,12 @@ button.pay-ck:active{transform:scale(0.88);}
 .tp-fin button{background:none;border:none;color:var(--g2);font-weight:700;font-size:var(--fs-caption);cursor:pointer;font-family:var(--font-body);}
 .avisos-row{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px 2px;}
 /* Burbuja "Tu año" estilo historia de Instagram: anillo de color hasta que la ves */
-.anio-pill{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:100px;border:1px solid var(--brd);background:var(--sur);
+.anio-pill{display:flex;align-items:center;gap:12px;padding:7px 22px 7px 7px;border-radius:100px;border:1px solid var(--brd);background:var(--sur);
   box-shadow:0 2px 8px rgba(0,0,0,0.06);cursor:pointer;font-family:var(--font-body);color:var(--ink);}
-.anio-pill b{font-size:0.82rem;font-weight:800;}
-.anio-ring{width:38px;height:38px;border-radius:50%;padding:2.5px;display:flex;
+.anio-pill b{font-size:1.15rem;font-weight:800;}
+.anio-ring{width:54px;height:54px;border-radius:50%;padding:3px;display:flex;
   background:conic-gradient(#f59e0b,#ef4444,#d946ef,#8b5cf6,#f59e0b);animation:anioGira 3s linear infinite;}
-.anio-ring span{flex:1;border-radius:50%;background:var(--sur);display:flex;align-items:center;justify-content:center;font-size:1.05rem;animation:anioGira 3s linear infinite reverse;}
+.anio-ring span{flex:1;border-radius:50%;background:var(--sur);display:flex;align-items:center;justify-content:center;font-size:1.5rem;animation:anioGira 3s linear infinite reverse;}
 .anio-pill.visto .anio-ring{background:color-mix(in srgb,var(--ink) 18%,transparent);animation:none;}
 .anio-pill.visto .anio-ring span{animation:none;}
 @keyframes anioGira{to{transform:rotate(360deg)}}
@@ -12011,7 +12011,7 @@ span.ct-x{cursor:default;opacity:0.4;}
   </div>
 </header>
 <div id="cumple-banner" style="display:none"></div>
-<div id="avisos-row" class="avisos-row"><button id="anio-pill" class="anio-pill" style="display:none" onclick="abrirHistorias()"><span class="anio-ring"><span>🎁</span></span><b id="anio-pill-t">Tu año</b></button><div id="avisos-cumple" style="display:contents"></div><div id="asado-pill" style="display:none"></div></div>
+<div id="avisos-row" class="avisos-row"><button id="anio-pill" class="anio-pill" style="display:none" onclick="abrirHistorias()"><span class="anio-ring"><span>🎁</span></span><b id="anio-pill-t">Tu año</b></button><div id="avisos-cumple" style="display:contents"></div></div>
   <div id="votacion-banner" class="surf" style="display:none;margin:10px 12px 8px;overflow:hidden;border-radius:14px;border-left:3px solid #a855f7"></div>
   <div id="arg-banner" style="display:none;margin:10px 0 8px"></div>
 
@@ -12631,7 +12631,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.28.0";
+  var APP_VERSION="10.28.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
