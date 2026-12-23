@@ -9033,6 +9033,15 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var statsEl=document.getElementById("galanes-stats");
     if(statsEl){var pend=Math.max(0,lista.length-pidieron);statsEl.innerHTML="<div class='pd-sum' style='padding:0'><b>"+lista.length+"</b> galanes <span>·</span> <b class='ok'>"+(pidieron+extras.length)+"</b> pidieron"+(pend?" <span>·</span> <b class='warn'>"+pend+"</b> faltan":"")+"</div>";}
 
+    // El cumple solo se muestra si viene en los próximos 7 días (la fecha completa está en la ficha)
+    function cumpleCerca(c){
+      if(!c||!c.dia||!c.mes)return "";
+      var hoy=new Date();hoy.setHours(0,0,0,0);
+      var prox=new Date(hoy.getFullYear(),c.mes-1,c.dia);if(prox<hoy)prox=new Date(hoy.getFullYear()+1,c.mes-1,c.dia);
+      var d=Math.round((prox-hoy)/86400000);
+      if(d>7)return "";
+      return " <em class='gl-cum cerca'>🎂 "+(d===0?"¡hoy!":d===1?"mañana":"en "+d+" días")+"</em>";
+    }
     function makeRow(pl,esExtra){
       var peds=byPlayer[pl]||[],conf=confirmed[pl],pg=pagos[pl]||{},pago=pagoTotal(pg)>0;
       var res=reservas[pl],cumpl=cumples[pl];
@@ -9043,7 +9052,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var medio=((pg.cash||0)>0?"💵":"")+((pg.transfer||0)>0?"📲":"")+((pg.bar||0)>0?"🍽️":"");
       return "<button class='pd-row gl-"+estado+(esExtra?" gl-extra":"")+"' data-gal='"+enc+"' onclick='abrirGalanSheet(decodeURIComponent(this.dataset.gal))'>"
         +"<span class='pd-av' style='background:"+col(pl)+"'>"+ini(pl)+"</span>"
-        +"<span class='pd-info'><b>"+esc(pl)+(cumpl?" <em class='gl-cum'>🎂 "+cumpl.dia+"/"+cumpl.mes+"</em>":"")+"</b><span"+(peds.length?"":" class='gl-nd'")+">"+desc+"</span></span>"
+        +"<span class='pd-info'><b>"+esc(pl)+cumpleCerca(cumpl)+"</b><span"+(peds.length?"":" class='gl-nd'")+">"+desc+"</span></span>"
         +"<span class='pd-st'>"
           +(esExtra?"<span class='pd-ic sin'>invitado</span>":(presente?"<span class='pd-ic ok' title='Va'>VA</span>":""))
           +(pago?"<span class='pd-ic pago' title='Pagó'>"+medio+"</span>":"")
@@ -11800,7 +11809,7 @@ body.en-admin .admin-stab{padding:14px 4px;font-size:0.78rem;font-weight:700;}
 .pd-row:active{transform:scale(0.985);}
 .pd-av{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;}
 .pd-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
-.pd-info b{font-size:var(--fs-caption);font-weight:700;text-transform:uppercase;letter-spacing:0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pd-info b{font-size:0.95rem;font-weight:700;text-transform:uppercase;letter-spacing:0.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .pd-info>span{font-size:var(--fs-micro);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .pd-vos{font-style:normal;font-size:10px;font-weight:700;color:var(--g2);background:color-mix(in srgb,var(--gold) 14%,transparent);padding:1px 6px;border-radius:6px;margin-left:2px;}
 .pd-st{display:flex;align-items:center;gap:5px;flex-shrink:0;}
@@ -11890,7 +11899,9 @@ body{font-family:var(--font-body);font-variant-numeric:tabular-nums;}
   font-size:clamp(1.35rem,6.6vw,2.1rem);letter-spacing:0.01em;white-space:nowrap;line-height:1.05;}
 .htit span,[data-theme="club"] .htit span{font-style:inherit;font-weight:inherit;}
 button,input,select,textarea{font-family:var(--font-body);}
-.gl-cum{font-style:normal;font-size:11px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0;margin-left:4px;}
+.pd-info>span{font-size:0.9rem;}
+.gl-cum.cerca{color:var(--gold);font-weight:800;}
+.gl-cum{font-style:normal;font-size:12px;font-weight:600;color:var(--mut);text-transform:none;letter-spacing:0;margin-left:4px;}
 .pd-row.gl-pendiente{border-left-color:var(--b2);}
 .pd-row.gl-pidio{border-left-color:var(--gold);}
 .pd-row.gl-pagado{border-left-color:var(--t-ok);}
@@ -12782,7 +12793,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.29.1";
+  var APP_VERSION="10.29.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
