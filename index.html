@@ -7679,7 +7679,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   var _hs=null,_anioPillKey="";
   // Burbuja "Tu año" arriba de Pedir: diciembre y enero, si ya tiene sábados archivados
   function renderAnioPill(){
-    var el=document.getElementById("anio-pill");if(!el)return;
+    var el=document.getElementById("anio-hdr");if(!el)return;
+    var vieja=document.getElementById("anio-pill");if(vieja)vieja.style.display="none";
     var d=new Date(),mes=d.getMonth();
     var anio=mes===0?d.getFullYear()-1:d.getFullYear();
     var temporada=(mes===11||mes===0);
@@ -7687,9 +7688,9 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(k===_anioPillKey)return;_anioPillKey=k;
     var ok=temporada&&me&&!!wrappedDe(me);
     el.style.display=ok?"flex":"none";
-    var row=document.getElementById("avisos-row");if(row)row.classList.toggle("con-anio",!!ok);
+    var row=document.getElementById("avisos-row");if(row)row.classList.remove("con-anio");
     if(!ok)return;
-    document.getElementById("anio-pill-t").textContent="Tu "+anio;
+    document.getElementById("anio-hdr-t").textContent=anio;
     var visto=false;try{visto=localStorage.getItem("hs_visto_"+anio+"_"+normName(me))==="1";}catch(e){}
     el.classList.toggle("visto",visto);
   }
@@ -7703,7 +7704,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var w=wrappedDe(pl);
     if(!w){await avisar("Todavía no hay sábados archivados tuyos para armar el resumen.",{titulo:"Sin datos",icono:"🎁"});return;}
     try{localStorage.setItem("hs_visto_"+w.anio+"_"+normName(pl),"1");}catch(e){}
-    var _ap=document.getElementById("anio-pill");if(_ap&&pl===me)_ap.classList.add("visto");
+    var _ap=document.getElementById("anio-hdr");if(_ap&&pl===me)_ap.classList.add("visto");
     var m=mesaWrapped();
     var nom=hsLindo(String(w.nombre).split(" ")[0]);
     var S=[];
@@ -11665,6 +11666,12 @@ button.pay-ck:active{transform:scale(0.88);}
 .anio-ring{width:54px;height:54px;border-radius:50%;padding:3px;display:flex;
   background:conic-gradient(#f59e0b,#ef4444,#d946ef,#8b5cf6,#f59e0b);animation:anioGira 3s linear infinite;}
 .anio-ring span{flex:1;border-radius:50%;background:var(--sur);display:flex;align-items:center;justify-content:center;font-size:1.5rem;animation:anioGira 3s linear infinite reverse;}
+.anio-hdr{display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:none;padding:0;margin-left:8px;cursor:pointer;flex-shrink:0;font-family:var(--font-body);}
+.anio-hdr .anio-ring{width:40px;height:40px;padding:2.5px;}
+.anio-hdr .anio-ring span{font-size:1.1rem;}
+.anio-hdr b{font-size:10px;font-weight:800;color:var(--ink);line-height:1;}
+.anio-hdr.visto .anio-ring{background:color-mix(in srgb,var(--ink) 18%,transparent);animation:none;}
+.anio-hdr.visto .anio-ring span{animation:none;}
 .anio-pill.visto .anio-ring{background:color-mix(in srgb,var(--ink) 18%,transparent);animation:none;}
 .anio-pill.visto .anio-ring span{animation:none;}
 @keyframes anioGira{to{transform:rotate(360deg)}}
@@ -11707,6 +11714,11 @@ body.en-admin .admin-stab{padding:14px 4px;font-size:0.78rem;font-weight:700;}
 .sp-tiles.fila.oscuro{padding:22px 0 0;}
 .sp-tiles.fila.oscuro .sp-tile{width:52px;height:52px;border-radius:14px;}
 .sp-slot:empty{display:none;}
+.sp-slot.sp-arriba{padding:4px 0 2px;}
+.sp-tiles.foco{padding:10px 10px 14px;}
+.sp-tiles.foco .sp-tiles-in{gap:14px;padding:10px 0;flex-wrap:wrap;row-gap:18px;}
+.sp-tiles.foco .sp-tile{width:66px;height:66px;transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s ease;}
+.sp-tiles.foco .sp-tile.sp-big{transform:scale(1.28);z-index:2;box-shadow:0 10px 26px rgba(0,0,0,0.2),0 0 0 2px color-mix(in srgb,var(--gold) 55%,transparent);}
 .sp-slot{padding-bottom:12px;}
 
 .sp-splash{margin-top:34px;min-height:60px;}
@@ -12057,9 +12069,14 @@ span.ct-x{cursor:default;opacity:0.4;}
     TABS.forEach(function(t){
       var v=document.getElementById("v-"+t);if(!v)return;
       var slot=document.getElementById("sp-slot-"+t);
-      if(!slot){slot=document.createElement("div");slot.id="sp-slot-"+t;slot.className="sp-slot";v.appendChild(slot);}
+      if(!slot){
+        slot=document.createElement("div");slot.id="sp-slot-"+t;slot.className="sp-slot";
+        if(t==="pedir"){slot.classList.add("sp-arriba");v.insertBefore(slot,v.firstChild);}   // en Pedir van arriba de todo
+        else v.appendChild(slot);
+      }
       if(!l.length){slot.innerHTML="";return;}
-      if(t===_top)slot.innerHTML=carrusel();
+      if(t==="pedir")slot.innerHTML=spTilesHtml(6,"fila foco");
+      else if(t===_top)slot.innerHTML=carrusel();
       else if(t==="resumen")slot.innerHTML=""; // en Mesa van dentro de la tarjeta en vivo
       else slot.innerHTML=spTilesHtml(6,"fila");
     });
@@ -12090,6 +12107,20 @@ span.ct-x{cursor:default;opacity:0.4;}
       });
     },4500);
   }
+  // Foco: cada 5 s un sponsor se agranda, y el foco va pasando hacia la derecha
+  var _focoI=-1;
+  setInterval(function(){
+    if(document.hidden)return;
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    _focoI++;
+    document.querySelectorAll(".sp-tiles.foco").forEach(function(box){
+      if(!box.offsetParent)return;
+      var ts=box.querySelectorAll(".sp-tile");if(!ts.length)return;
+      var k=_focoI%ts.length;
+      ts.forEach(function(t,j){t.classList.toggle("sp-big",j===k);});
+    });
+  },5000);
+  setTimeout(function(){_focoI=-1;document.querySelectorAll(".sp-tiles.foco .sp-tile:first-child").forEach(function(t){t.classList.add("sp-big");});_focoI=0;},800);
   // Medición de tiempo por tab (solo en este dispositivo)
   setInterval(function(){
     if(document.hidden)return;
@@ -12123,6 +12154,7 @@ span.ct-x{cursor:default;opacity:0.4;}
   <div class="nz">
     <div id="prompt" onclick="showLoginScreen()" style="cursor:pointer">👤 Quien sos?</div>
     <div id="badge" onclick="toggleBadgeMenu()" style="cursor:pointer;position:relative"></div>
+    <button id="anio-hdr" class="anio-hdr" style="display:none" onclick="abrirHistorias()" aria-label="Tu año en la Mesa"><span class="anio-ring"><span>🎁</span></span><b id="anio-hdr-t">2026</b></button>
     <button id="campana-btn" onclick="abrirAvisos()" style="margin-left:auto;position:relative" title="Avisos">🔔<span id="campana-cnt" style="display:none"></span></button>
     <button id="letra-btn" onclick="cambiarLetra()" title="Tamaño de letra" aria-label="Tamaño de letra">Aa</button>
     <button id="theme-toggle-btn" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
@@ -12750,7 +12782,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.29.0";
+  var APP_VERSION="10.29.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
