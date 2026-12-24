@@ -6442,14 +6442,15 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(!md)return "";
     var debe=md.monto>0;
     return "<div onclick='verDetalleDeuda(\""+esc(md.nombre||"").replace(/"/g,"")+"\")' "
-      +"style='cursor:pointer;margin-top:9px;padding:10px 12px;border-radius:11px;line-height:1.45;"
+      +"style='cursor:pointer;margin-top:10px;padding:16px 16px 14px;border-radius:16px;line-height:1.35;"
       +"background:"+(debe?"color-mix(in srgb,var(--t-warn) 10%,transparent)":"color-mix(in srgb,var(--grn) 10%,transparent)")+";"
       +"border:1.5px solid "+(debe?"color-mix(in srgb,var(--t-warn) 35%,transparent)":"color-mix(in srgb,var(--grn) 35%,transparent)")+"'>"
-      +"<div style='font-size:0.62rem;font-weight:700;letter-spacing:0.06em;color:"+(debe?"#ea580c":"var(--grn)")+"'>"
-      +(debe?"\u23f3 TEN\u00c9S UNA CUENTA PENDIENTE":"\u2713 TEN\u00c9S SALDO A FAVOR")+"</div>"
-      +"<div style='font-size:0.74rem;color:var(--ink);margin-top:3px'>"
-      +(debe?"Deb\u00e9s ":"Te quedaron ")+"<b>"+fmt$(Math.abs(md.monto))+"</b> desde el "+esc(md.desde||"")+"</div>"
-      +"<div style='font-size:0.6rem;color:var(--gold);font-weight:700;margin-top:5px'>\u2192 Ver de d\u00f3nde sale</div>"
+      +"<div style='font-size:0.85rem;font-weight:800;letter-spacing:0.05em;color:"+(debe?"#ea580c":"var(--grn)")+"'>"
+      +(debe?"\u23f3 DEB\u00c9S DE ANTES":"\u2713 TEN\u00c9S A FAVOR")+"</div>"
+      +"<div style='font-family:\"Titillium Web\",var(--font-body);font-size:2.4rem;font-weight:900;line-height:1.05;margin-top:4px;color:"+(debe?"#ea580c":"var(--grn)")+"'>"
+      +(debe?"":"+")+fmt$(Math.abs(md.monto))+"</div>"
+      +"<div style='font-size:0.95rem;color:var(--ink);margin-top:4px'>"+(debe?"Te falta pagarlo":"Lo tenés para la próxima")+" · desde el "+esc(md.desde||"")+"</div>"
+      +"<div style='font-size:0.9rem;color:var(--gold);font-weight:800;margin-top:8px'>\u2192 Ver de d\u00f3nde sale</div>"
       +"</div>";
   }
 
@@ -11724,9 +11725,11 @@ body.en-admin .admin-stab{padding:14px 4px;font-size:0.78rem;font-weight:700;}
 .sp-tiles.fila.oscuro .sp-tile{width:52px;height:52px;border-radius:14px;}
 .sp-slot:empty{display:none;}
 .sp-slot.sp-arriba{padding:4px 0 2px;}
-.sp-tiles.foco{padding:10px 10px 14px;}
+.sp-tiles.foco{padding:10px 18px 14px;overflow:hidden;}
+html,body{overflow-x:hidden;}
+#badge{max-width:42vw;}
 .sp-tiles.foco .sp-tiles-in{gap:14px;padding:10px 0;flex-wrap:wrap;row-gap:18px;}
-.sp-tiles.foco .sp-tile{width:66px;height:66px;transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s ease;}
+.sp-tiles.foco .sp-tile{width:60px;height:60px;transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .6s ease;}
 .sp-tiles.foco .sp-tile.sp-big{transform:scale(1.28);z-index:2;box-shadow:0 10px 26px rgba(0,0,0,0.2),0 0 0 2px color-mix(in srgb,var(--gold) 55%,transparent);}
 .sp-slot{padding-bottom:12px;}
 
@@ -12793,7 +12796,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.29.2";
+  var APP_VERSION="10.29.3";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
