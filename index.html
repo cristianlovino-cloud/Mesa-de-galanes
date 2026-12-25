@@ -8532,7 +8532,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       :"<div style='text-align:center;color:var(--mut);font-size:0.72rem;padding:16px'>Nadie pidió todavía ☕</div>";
     // El hero "Mesa en vivo" ya muestra el conteo, el feed y la lista para el bar
     renderMesaLive();
-    var rankBox=rp&&rp.parentElement&&rp.parentElement.parentElement;
+    var rankBox=rp&&rp.parentElement;   // el contenedor de la carrera (antes había una tarjeta más en el medio)
     bp.innerHTML="";sp.innerHTML="";
     if(!sortedB.length){
       if(rankBox)rankBox.style.display="none";
@@ -12979,7 +12979,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.33.3";
+  var APP_VERSION="10.33.4";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
