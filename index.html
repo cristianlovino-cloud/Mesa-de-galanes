@@ -129,6 +129,9 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var d=nextSat();
     return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
   }
+  // Fecha AAAA-MM-DD en hora del celu (Argentina), no en UTC: antes después de las 21 h daba el día siguiente
+  function fechaLocal(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+  window.fechaLocal=fechaLocal;
   // Sábado de esta semana (o el pasado si hoy no es sábado) — para identificar reservas viejas
   function thisSatStr(){
     var now=new Date(),d=now.getDay();
@@ -136,7 +139,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     // Más simple: sábado más reciente
     var backDays=d===6?0:((d+1)%7);
     var r=new Date(now);r.setDate(now.getDate()-backDays);
-    return r.toISOString().slice(0,10);
+    return fechaLocal(r);
   }
   function isSat(){return new Date().getDay()===6;}
   function satLabel(d){var dt=d?new Date(d+"T12:00:00"):nextSat();return"Sáb "+dt.getDate()+" "+MESES_C[dt.getMonth()];}
@@ -483,6 +486,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     // Login: si ya tiene nombre guardado, entrar directo. Si no, mostrar login.
     if(me){
       renderMyName();
+      chequearAdmin();
       if(typeof renderAsadoBanner==="function")renderAsadoBanner();
       var ls0=document.getElementById("login-screen");
       if(ls0){ls0.style.transition="none";ls0.style.display="none";}
@@ -594,7 +598,80 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     switchTab("pedir",true);
     setTimeout(function(){showLoginScreen();},150);
   };
-  function isAdmin(){return me&&ADMIN&&me.trim().toLowerCase()===ADMIN.trim().toLowerCase();}
+  // ── PIN del admin: el nombre solo no alcanza ──
+  var _pinRemoto=null,_pinCargado=false;
+  function esNombreAdmin(n){return !!(n&&ADMIN&&String(n).trim().toLowerCase()===ADMIN.trim().toLowerCase());}
+  function _adminVerificado(){
+    var loc=localStorage.getItem("admin_ok")||"";
+    if(!_pinCargado)return !!loc;            // mientras carga, confía en un celu ya verificado
+    return !!_pinRemoto&&loc===_pinRemoto;   // si se cambia el PIN, los otros celus pierden el admin
+  }
+  function isAdmin(){return esNombreAdmin(me)&&_adminVerificado();}
+  async function _hashPin(pin){
+    var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("mesa-galanes|"+ADMIN.toLowerCase()+"|"+pin));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+  }
+  onValue(ref(db,"config/adminPin"),function(s){
+    _pinRemoto=s.exists()?s.val():null;_pinCargado=true;
+    chequearAdmin();
+  });
+  function chequearAdmin(){
+    if(!_pinCargado||!esNombreAdmin(me)||_adminVerificado())return;
+    abrirPinAdmin({modo:_pinRemoto?"entrar":"crear",enSesion:true});
+  }
+  window.abrirPinAdmin=function(opt){
+    opt=opt||{};
+    if(document.getElementById("pin-ov"))return;
+    var crear=opt.modo==="crear";
+    var ov=document.createElement("div");
+    ov.id="pin-ov";ov.className="modal-overlay mc";ov.style.zIndex="100010";
+    var inp="width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:1.6rem;letter-spacing:0.5em;text-align:center;font-weight:800;margin-top:10px";
+    ov.innerHTML="<div class='modal' style='max-width:320px;text-align:center'>"
+      +"<div style='font-size:2rem'>🔑</div>"
+      +"<div style='font-weight:800;font-size:1.15rem;color:var(--ink);margin-top:4px'>"+(crear?(opt.cambiar?"Nuevo PIN de admin":"Creá tu PIN de admin"):"PIN de admin")+"</div>"
+      +"<div style='font-size:0.85rem;color:var(--mut);margin-top:6px;line-height:1.35'>"+(crear?"De 4 a 6 números. Se pide una sola vez en cada celu.":"Para entrar como "+esc(ADMIN)+".")+"</div>"
+      +"<input id='pin-1' type='password' inputmode='numeric' maxlength='6' autocomplete='off' style='"+inp+"' placeholder='••••'>"
+      +(crear?"<input id='pin-2' type='password' inputmode='numeric' maxlength='6' autocomplete='off' style='"+inp+"' placeholder='repetir'>":"")
+      +"<div id='pin-err' style='min-height:1.2em;color:var(--t-bad);font-size:0.85rem;font-weight:700;margin-top:8px'></div>"
+      +"<div style='display:flex;gap:8px;margin-top:6px'>"
+      +"<button id='pin-cancel' style='flex:1;padding:13px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--mut);font-size:0.9rem;font-weight:700'>Cancelar</button>"
+      +"<button id='pin-ok' style='flex:1.4;padding:13px;border-radius:12px;border:none;background:var(--gold);color:var(--on-acc);font-size:0.9rem;font-weight:800'>"+(crear?"Guardar":"Entrar")+"</button>"
+      +"</div></div>";
+    document.body.appendChild(ov);
+    requestAnimationFrame(function(){ov.classList.add("open");var i=document.getElementById("pin-1");if(i)i.focus();});
+    var err=function(t){document.getElementById("pin-err").textContent=t;};
+    document.getElementById("pin-cancel").onclick=function(){
+      ov.remove();
+      if(opt.enSesion&&esNombreAdmin(me)&&!_adminVerificado()){showToast("Sin PIN no se entra como "+ADMIN);window.logout();}
+      if(opt.onCancel)opt.onCancel();
+    };
+    document.getElementById("pin-ok").onclick=async function(){
+      var p1=(document.getElementById("pin-1").value||"").trim();
+      if(!/^\d{4,6}$/.test(p1)){err("Tienen que ser de 4 a 6 números");return;}
+      if(crear){
+        var p2=(document.getElementById("pin-2").value||"").trim();
+        if(p1!==p2){err("No coinciden");return;}
+        var h=await _hashPin(p1);
+        try{await set(ref(db,"config/adminPin"),h);}catch(e){err("No se pudo guardar, probá de nuevo");return;}
+        localStorage.setItem("admin_ok",h);_pinRemoto=h;
+        ov.remove();showToast(opt.cambiar?"🔑 PIN cambiado. Los otros celus lo van a pedir":"🔑 PIN creado");
+      }else{
+        var bl=+localStorage.getItem("pin_bloq")||0;
+        if(Date.now()<bl){err("Muchos intentos. Esperá "+Math.ceil((bl-Date.now())/1000)+" s");return;}
+        var h2=await _hashPin(p1);
+        if(h2!==_pinRemoto){
+          var n=(+localStorage.getItem("pin_mal")||0)+1;localStorage.setItem("pin_mal",n);
+          if(n>=5){localStorage.setItem("pin_bloq",Date.now()+60000);localStorage.setItem("pin_mal",0);err("Muchos intentos. Esperá 60 s");}
+          else err("PIN incorrecto");
+          document.getElementById("pin-1").value="";return;
+        }
+        localStorage.setItem("pin_mal",0);localStorage.setItem("admin_ok",h2);
+        ov.remove();
+      }
+      if(opt.onOk)opt.onOk();
+      else if(esNombreAdmin(me)){try{renderMyName();renderDrinks();switchTab("pedir",true);}catch(e){}}
+    };
+  };
   // Mozo = galan designado por el admin (solo si el modo vacaciones está activo)
   function isMozo(){
     if(!me||isAdmin())return false;
@@ -2277,7 +2354,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       }
     }
     // Borrar SOLO las reservas de hoy que se importaron
-    var hoy=new Date().toISOString().slice(0,10);
+    var hoy=fechaLocal();
     for(var k=0;k<nuevos.length;k++){
       await set(ref(db,"reserva/"+nuevos[k]),null);
       delete reservas[nuevos[k]];
@@ -2313,7 +2390,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         {titulo:"Pedidos sin enviar",icono:"🟠",okTxt:"Cerrar igual",peligro:true}))return;
     }
     if(!await confirmar("Se archiva el día y se limpian los pedidos.",{titulo:"Cerrar la mesa?",icono:"🔒",okTxt:"Cerrar mesa",peligro:true}))return;
-    var now=new Date(),fecha=now.toISOString().slice(0,10),hora=now.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+    var now=new Date(),fecha=fechaLocal(now),hora=now.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
     var sumC=0,sumT=0;Object.values(pagos).forEach(function(pg){sumC+=(pg.cash||0);sumT+=(pg.transfer||0)+(pg.propio||0);});
     try{calcularSaldoMP();}catch(e){}
     var _cajaDia=Object.assign({},window._caja||{},{inicio:window._mpSaldoInicio||0,esperado:window._cajaEsperado||0});
@@ -2987,7 +3064,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         pendientes=jugadoresHoy.slice();
       }
       var ganador=pendientes[Math.floor(Math.random()*pendientes.length)];
-      var hoy=new Date().toISOString().slice(0,10);
+      var hoy=fechaLocal();
       var hh=(pData.historial||[]);
       // Si ya se sorteó en esta mesa (últimas 12 h), se reemplaza: no suma dos propinas el mismo sábado
       var _ul=hh[hh.length-1];if(_ul&&window._propinaTs&&_ul.ts&&Math.abs(_ul.ts-window._propinaTs)<60000&&Date.now()-_ul.ts<12*3600000)hh.pop();
@@ -3021,7 +3098,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       pendientes=elegibles.slice();
     }
     var ganador=pendientes[Math.floor(Math.random()*pendientes.length)];
-    var hoy=new Date().toISOString().slice(0,10);
+    var hoy=fechaLocal();
     var hh=(pData.historial||[]);
     // Si ya se sorteó en esta mesa (últimas 12 h), se reemplaza: no suma dos propinas el mismo sábado
       var _ul=hh[hh.length-1];if(_ul&&window._propinaTs&&_ul.ts&&Math.abs(_ul.ts-window._propinaTs)<60000&&Date.now()-_ul.ts<12*3600000)hh.pop();
@@ -4438,7 +4515,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var votaciones=res[0].data||[];
     var opciones=res[1].data||[];
     var votos=res[2].data||[];
-    var esAdmin=me&&me.toUpperCase()===ADMIN.toUpperCase();
+    var esAdmin=isAdmin();
     var hoy=new Date();
 
     var activas=votaciones.filter(function(v){
@@ -10152,6 +10229,10 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
 
   function renderLoginGrid(){} // ya no se usa
   window.loginSelectGalan=function(nombre){
+    if(esNombreAdmin(nombre)&&!_adminVerificado()){
+      if(!_pinCargado){showToast("⏳ Conectando, probá en un segundo");return;}
+      abrirPinAdmin({modo:_pinRemoto?"entrar":"crear",onOk:function(){window.loginSelectGalan(nombre);}});return;
+    }
     me=nombre;localStorage.setItem("galan_name",nombre);
     var sug=document.getElementById("login-sugerencias");if(sug)sug.style.display="none";
     loginEntrar();
@@ -10164,7 +10245,12 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     // Normalizar: usar nombre canónico si está en lista, sino usar el ingresado (nuevo)
     var exact=galanes.find(function(g){return normName(g)===normName(raw);});
     // Bloquear si intenta entrar como admin escribiendo el nombre
-    if(raw===ADMIN.toUpperCase()&&!exact){showToast("❌ Nombre no disponible");return;}
+    if(esNombreAdmin(raw)||(exact&&esNombreAdmin(exact))){
+      var _entrarAdmin=function(){me=ADMIN;localStorage.setItem("galan_name",me);loginEntrar();};
+      if(_adminVerificado()){_entrarAdmin();return;}
+      if(!_pinCargado){showToast("⏳ Conectando, probá en un segundo");return;}
+      abrirPinAdmin({modo:_pinRemoto?"entrar":"crear",onOk:_entrarAdmin});return;
+    }
     me=exact||raw.charAt(0)+raw.slice(1).toLowerCase(); // capitalize si es nuevo
     localStorage.setItem("galan_name",me);
     loginEntrar();
@@ -12979,7 +13065,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.33.4";
+  var APP_VERSION="10.34.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
@@ -13279,6 +13365,7 @@ window.addEventListener("load",function(){
   <div id="badge-menu-admin" style="display:none">
     <div onclick="toggleBadgeMenu();switchTab('admin')" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--t-tr)">⚙️ Panel admin</div>
     <div onclick="toggleBadgeMenu();publicarVersion&&publicarVersion()" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:#74aed6">📡 Publicar versión</div>
+    <div onclick="toggleBadgeMenu();abrirPinAdmin({modo:'crear',cambiar:true})" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink)">🔑 Cambiar PIN de admin</div>
     <div onclick="toggleBadgeMenu();kickAllUsers()" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--t-warn)">🚪 Cerrar sesiones</div>
   </div>
   <div id="pwa-install-btn" onclick="toggleBadgeMenu();installPWA()" style="display:flex;padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--t-ok);align-items:center;gap:8px">📲 Instalar app</div>
