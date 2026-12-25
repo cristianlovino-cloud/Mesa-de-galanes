@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
 <title>Mesa de Galanes</title>
 <meta name='app-version' content='2.16'>
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0F172A">
+<meta name="theme-color" content="#0A1B36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Mesa 7:45">
@@ -10420,17 +10420,17 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
 }
 /* TEMA OSCURO — slate + dorado (tokens v1). Cards sólidas, glass solo en header/dock/modales */
 :root,[data-theme="dark"]{
-  --bg:#0F172A;--sur:#1E293B;--sur2:#26334A;--hbg:rgba(15,23,42,0.78);
+  --bg:#0A1B36;--sur:#12284B;--sur2:#1A345C;--hbg:rgba(10,27,54,0.82);
   --club-cel:#74ACDF;--club-ama:#D4A017;
   --gold:#D4A017;--g2:#D4A017;--gl:#E8B923;--gd:#A87F12;
   --ink:#F8FAFC;--mut:#94A3B8;--brd:rgba(255,255,255,0.08);--b2:rgba(255,255,255,0.12);
   --grn:#4ADE80;--red:#F87171;--sh:rgba(212,160,23,0.06);
   --acc:#D4A017;--acc2:#A87F12;--acc-ama:#D4A017;
-  --card:#1E293B;--font-hd:'Titillium Web',sans-serif;
+  --card:#12284B;--font-hd:'Titillium Web',sans-serif;
   --font-display:'Titillium Web',sans-serif;
   --font-body:'Titillium Web',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   /* Texto sobre acento y texto de estado (legibles en cada tema) */
-  --on-acc:#0F172A;
+  --on-acc:#0A1B36;
   --t-ok:#4ADE80;--t-bad:#F87171;--t-warn:#FB923C;--t-tr:#A5B4FC;--t-pur:#C084FC;
   --grass-line:rgba(255,255,255,0);
   --watermark-op:0.04;
@@ -11532,6 +11532,9 @@ button.pay-ck:active{transform:scale(0.88);}
 .cb-chip.ok{border-color:color-mix(in srgb,var(--grn) 35%,transparent);color:var(--t-ok);}
 .cb-chip.warn{border-color:color-mix(in srgb,#ea580c 40%,transparent);color:#c2410c;background:color-mix(in srgb,#ea580c 6%,transparent);}
 .cb-pend{font-size:1rem!important;margin-top:4px;}
+/* Todo en mayúsculas, pedido del club. Para volver atrás, borrar estas dos líneas */
+body{text-transform:uppercase;}
+input,textarea,select,option,[contenteditable]{text-transform:none;}
 .cmp-btn{display:block;width:100%;margin:8px 0 4px;padding:12px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--t-bad) 45%,transparent);
   background:color-mix(in srgb,var(--t-bad) 6%,transparent);color:var(--t-bad);font-family:var(--font-body);font-weight:800;font-size:0.9rem;cursor:pointer;}
 .cmp-res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;}
@@ -12031,11 +12034,16 @@ span.ct-x{cursor:default;opacity:0.4;}
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
 (function(){
-  var saved=localStorage.getItem("theme");
-  var theme=saved||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");
-  document.documentElement.setAttribute("data-theme",theme);
-  var mtc=document.querySelector('meta[name="theme-color"]');
-  if(mtc)mtc.setAttribute("content",theme==="dark"?"#0F172A":theme==="light"?"#EEF0F3":"#ffffff");
+  // El tema lo decide el dispositivo: claro u oscuro (azul marino del club)
+  function aplicar(){
+    var theme=(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
+    document.documentElement.setAttribute("data-theme",theme);
+    var mtc=document.querySelector('meta[name="theme-color"]');
+    if(mtc)mtc.setAttribute("content",theme==="dark"?"#0A1B36":"#EEF0F3");
+  }
+  try{localStorage.removeItem("theme");}catch(e){}
+  aplicar();
+  if(window.matchMedia){var mq=window.matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",aplicar);else if(mq.addListener)mq.addListener(aplicar);}
 })();
 </script>
 </head>
@@ -12210,16 +12218,16 @@ span.ct-x{cursor:default;opacity:0.4;}
 <header>
   <div class="htop">
     <div class="htit">Mesa de <span>Galanes</span></div>
-    <img src="icon-transparent.png" alt="7:45" style="width:40px;height:40px;object-fit:contain;flex-shrink:0;align-self:center;opacity:0.9;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--club-cel) 40%,transparent))" onerror="if(!this.dataset.r){this.dataset.r=1;var s=this;setTimeout(function(){s.src='icon-transparent.png?r='+Date.now();},1500);}else{this.replaceWith(Object.assign(document.createElement('span'),{textContent:'7:45',style:'font-weight:900;font-style:italic;font-size:0.9rem;color:var(--club-cel);align-self:center'}));}">
+    <img src="icon-transparent.png" alt="7:45" style="width:68px;height:68px;object-fit:contain;flex-shrink:0;align-self:center;opacity:0.9;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--club-cel) 40%,transparent))" onerror="if(!this.dataset.r){this.dataset.r=1;var s=this;setTimeout(function(){s.src='icon-transparent.png?r='+Date.now();},1500);}else{this.replaceWith(Object.assign(document.createElement('span'),{textContent:'7:45',style:'font-weight:900;font-style:italic;font-size:0.9rem;color:var(--club-cel);align-self:center'}));}">
   </div>
   <div class="nz">
     <div id="prompt" onclick="showLoginScreen()" style="cursor:pointer">👤 Quien sos?</div>
     <div id="badge" onclick="toggleBadgeMenu()" style="cursor:pointer;position:relative"></div>
     <button id="anio-hdr" class="anio-hdr" style="display:none" onclick="abrirHistorias()" aria-label="Tu año en la Mesa"><span class="anio-ring"><span>🎁</span></span><b id="anio-hdr-t">2026</b></button>
     <button id="campana-btn" onclick="abrirAvisos()" style="margin-left:auto;position:relative" title="Avisos">🔔<span id="campana-cnt" style="display:none"></span></button>
-    <button id="letra-btn" onclick="cambiarLetra()" title="Tamaño de letra" aria-label="Tamaño de letra">Aa</button>
-    <button id="theme-toggle-btn" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
-    <button id="vbtn" onclick="toggleVoice()">🔇</button>
+    <button id="letra-btn" onclick="cambiarLetra()" style="display:none" aria-hidden="true">Aa</button>
+    <button id="theme-toggle-btn" style="display:none" aria-hidden="true"></button>
+    <button id="vbtn" onclick="toggleVoice()" style="display:none" aria-hidden="true">🔇</button>
   </div>
 </header>
 <div id="cumple-banner" style="display:none"></div>
@@ -12843,7 +12851,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.29.4";
+  var APP_VERSION="10.30.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
@@ -12979,11 +12987,16 @@ window.kickAllUsers=async function(){
   setTimeout(function(){t.remove();},3000);
 };
 
+window.bmRefrescar=function(){
+  var n=1;try{var v=localStorage.getItem("letra");n=v===null?1:+v;}catch(e){}
+  var a=document.getElementById("bm-letra");if(a)a.textContent=["Normal","Grande","Muy grande"][n]||"Grande";
+  var vz=document.getElementById("bm-voz");if(vz)vz.textContent=localStorage.getItem("voice")==="1"?"Prendida":"Apagada";
+};
 window.toggleBadgeMenu=function(){
   var m=document.getElementById("badge-menu");if(!m)return;
   var show=m.style.display==="none";
   m.style.display=show?"block":"none";
-  if(show){
+  if(show){bmRefrescar();
     var ao=document.getElementById("badge-menu-admin");
     if(ao)ao.style.display=(window._me&&window._isAdmin)?"block":"none";
     setTimeout(function(){
@@ -13124,7 +13137,9 @@ window.addEventListener("load",function(){
 </div>
 
 <div id="badge-menu" style="display:none;position:fixed;top:72px;left:12px;background:var(--card);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));border:1px solid var(--brd);border-radius:16px;z-index:9000;min-width:220px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.35)">
-  <div onclick="toggleBadgeMenu();showLoginScreen()" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink)">👤 Cambiar usuario</div>
+  <div onclick="cambiarLetra();bmRefrescar()" style="padding:14px 18px;font-size:0.95rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink);display:flex;justify-content:space-between;gap:12px"><span>🔠 Tamaño de letra</span><b id="bm-letra" style="color:var(--gold)">Grande</b></div>
+  <div onclick="toggleVoice();bmRefrescar()" style="padding:14px 18px;font-size:0.95rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink);display:flex;justify-content:space-between;gap:12px"><span>🔊 Voz</span><b id="bm-voz" style="color:var(--gold)">Apagada</b></div>
+  <div onclick="toggleBadgeMenu();showLoginScreen()" style="padding:14px 18px;font-size:0.95rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink)">👤 Cambiar usuario</div>
   <div id="badge-menu-admin" style="display:none">
     <div onclick="toggleBadgeMenu();switchTab('admin')" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--t-tr)">⚙️ Panel admin</div>
     <div onclick="toggleBadgeMenu();publicarVersion&&publicarVersion()" style="padding:14px 18px;font-size:0.8rem;cursor:pointer;border-bottom:1px solid var(--brd);color:#74aed6">📡 Publicar versión</div>
