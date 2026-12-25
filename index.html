@@ -660,7 +660,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     });
     document.body.classList.toggle("en-admin",tab==="admin");
     if(tab==="admin"){window._ordenesEnAdmin=true;window._adminStab=isAdmin()?"galanes":"pedidos";renderLista();renderMesa();renderPendientes();checkNuevosAlert();aplicarPermisosMozo();if(!isAdmin())switchAdminTab("pedidos");if(!window._cleaned){window._cleaned=true;limpiarHuerfanos();}}
-    if(tab==="resumen"){window._ordenesEnAdmin=false;renderOrders();}
+    if(tab==="resumen"){window._ordenesEnAdmin=false;renderOrders();try{window.renderMesaMio&&window.renderMesaMio();}catch(e){}}
+    else{var _mm=document.getElementById("mesa-mio");if(_mm)_mm.innerHTML="";}
     if(tab==="pedir"){renderMiSaldo();renderEstadoMesa();setTimeout(renderEstuvoCerca,500);}
     if(tab==="cumples"){renderCumples();renderFondo();renderAvisoFondo();}
     if(tab==="stats")renderStats();
@@ -6502,7 +6503,9 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   // En Mesa: recordatorio chico de tu pedido, con el botón de pagar si falta
   function renderMesaMio(){
     var el=document.getElementById("mesa-mio");if(!el)return;
-    if(!me){el.innerHTML="";return;}
+    // Solo cuando se está mirando Mesa sola: si Pedir está a la vista, ahí ya está la tarjeta completa
+    var vp=document.getElementById("v-pedir");
+    if(!me||(vp&&vp.style.display!=="none")){el.innerHTML="";return;}
     var misPed=Object.values(orders||{}).filter(function(o){return o.player===me;});
     if(!misPed.length){el.innerHTML="";return;}
     var pg=pagos[me]||{},pagado=pagoTotal(pg),deuda=0;
@@ -12971,7 +12974,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.33.1";
+  var APP_VERSION="10.33.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
