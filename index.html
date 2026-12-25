@@ -8547,35 +8547,50 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     // Ranking de hoy — velocidad de pedido
     if(rp){
       var pedidosHoy=Object.values(orders).filter(function(o){return o.player&&o.ts;});
-      if(!pedidosHoy.length){rp.innerHTML="<div style='font-size:0.65rem;color:var(--mut);text-align:center;padding:8px'>Nadie pidió todavía ☕</div>";}
+      if(!pedidosHoy.length){rp.innerHTML="<div class='vel-card'><div class='vel-tit'>🏁 CARRERA DEL PEDIDO</div><div class='vel-vacio'>Nadie pidió todavía. ¿Quién arranca? ☕</div></div>";}
       else{
         pedidosHoy.sort(function(a,b){return a.ts-b.ts;});
         var seen={},ranking=[];
         pedidosHoy.forEach(function(o){if(!seen[o.player]){seen[o.player]=true;ranking.push(o);}});
-        var primeraTs=ranking[0].ts,rhtml="";
+        var primeraTs=ranking[0].ts;
+        // Velocidad: cuánto tardó cada uno desde que abrió la mesa (si no hay apertura, desde el primero)
+        var abre=(mesaState&&mesaState.abiertaTs&&mesaState.abiertaTs<=primeraTs)?mesaState.abiertaTs:primeraTs;
+        var VENT=26*3600000; // de viernes 7:00 a sábado ~9:00
+        var vel=function(ts){return Math.max(0.04,1-Math.min(ts-abre,VENT)/VENT);};
+        var fmtDem=function(ms){var m=Math.floor(ms/60000);if(m<1)return Math.floor(ms/1000)+"s";if(m<60)return m+" min";var h=Math.floor(m/60);return h+"h "+(m%60)+"m";};
+        var lider=ranking[0],v0=vel(lider.ts),kmh=Math.round(v0*240);
+        var ang=-120+v0*240; // aguja de -120° a +120°
+        // Velocímetro
+        var arcos="";
+        for(var t=0;t<=12;t++){
+          var a=(-120+t*20)*Math.PI/180,r1=78,r2=t%3===0?66:71;
+          arcos+="<line x1='"+(100+r1*Math.sin(a)).toFixed(1)+"' y1='"+(100-r1*Math.cos(a)).toFixed(1)+"' x2='"+(100+r2*Math.sin(a)).toFixed(1)+"' y2='"+(100-r2*Math.cos(a)).toFixed(1)+"' class='vel-tick"+(t%3===0?" big":"")+"'/>";
+        }
+        var C=2*Math.PI*86,L=C*240/360;
+        var g="<svg viewBox='0 0 200 150' class='vel-gauge'><defs><linearGradient id='velg' x1='0' x2='1'><stop offset='0' stop-color='#22c55e'/><stop offset='0.5' stop-color='#f59e0b'/><stop offset='1' stop-color='#ef4444'/></linearGradient></defs>"
+          +"<circle cx='100' cy='100' r='86' fill='none' class='vel-bg' stroke-width='12' stroke-linecap='round' stroke-dasharray='"+L.toFixed(1)+" "+C.toFixed(1)+"' transform='rotate(150 100 100)'/>"
+          +"<circle cx='100' cy='100' r='86' fill='none' stroke='url(#velg)' stroke-width='12' stroke-linecap='round' stroke-dasharray='"+(L*v0).toFixed(1)+" "+C.toFixed(1)+"' transform='rotate(150 100 100)'/>"
+          +arcos
+          +"<g class='vel-aguja' style='transform:rotate("+ang.toFixed(1)+"deg)'><line x1='100' y1='100' x2='100' y2='30' stroke-width='4' stroke-linecap='round'/></g>"
+          +"<circle cx='100' cy='100' r='9' class='vel-eje'/>"
+          +"<text x='100' y='134' text-anchor='middle' class='vel-num'>"+kmh+"</text><text x='100' y='147' text-anchor='middle' class='vel-km'>KM/H</text></svg>";
+        var h="<div class='vel-card'><div class='vel-tit'>🏁 CARRERA DEL PEDIDO</div>"
+          +"<div class='vel-hero'>"+g+"<div class='vel-lider'><span>EL MÁS RÁPIDO</span><b>"+esc(lider.player)+"</b><i>"+(abre<lider.ts?"pidió a los "+fmtDem(lider.ts-abre)+" de abrir":"abrió la carrera")+"</i></div></div>";
+        h+="<div class='vel-list'>";
         ranking.forEach(function(o,i){
-          var demora=Math.floor((o.ts-primeraTs)/1000);
-          var mins=Math.floor(demora/60),segs=demora%60;
-          var label;
-          if(i===0){label="⚡ PRIMERO";}
-          else if(demora>10800){
-            // Más de 3hs de diferencia: son de días/momentos distintos, mostrar la hora
-            var dh=new Date(o.ts);
-            label=("0"+dh.getHours()).slice(-2)+":"+("0"+dh.getMinutes()).slice(-2)+" hs";
-          }
-          else if(mins>=60){label="+"+Math.floor(mins/60)+"h "+(mins%60)+"m";}
-          else {label=mins>0?"+"+mins+"m "+segs+"s":"+"+segs+"s";}
-          var esTardón=i===ranking.length-1&&ranking.length>2;
+          var dem=o.ts-primeraTs,v=vel(o.ts);
+          var esTardon=i===ranking.length-1&&ranking.length>2;
           var esYo=me&&o.player.toUpperCase()===me.toUpperCase();
-          rhtml+="<div style='display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--brd)'>"
-            +"<span style='font-size:0.65rem;color:var(--mut);width:18px;text-align:center'>"+(i+1)+"</span>"
-            +"<div style='width:26px;height:26px;border-radius:50%;background:"+col(o.player)+";display:flex;align-items:center;justify-content:center;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.65rem;color:#fff;flex-shrink:0'>"+ini(o.player)+"</div>"
-            +"<span style='flex:1;font-size:0.68rem;font-weight:600;color:"+(esYo?"var(--g2)":esTardón?"var(--t-bad)":"var(--ink)")+"'>"
-            +esc(o.player).toUpperCase()+(esTardón?" 🐢":"")+(esYo?" 👈":"")+"</span>"
-            +"<span style='font-size:0.6rem;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;color:"+(i===0?"var(--t-ok)":esTardón?"var(--t-bad)":"var(--mut)")+"'>"+label+"</span>"
-            +"</div>";
+          var pos=i===0?"🥇":i===1?"🥈":i===2?"🥉":(i+1);
+          var lbl=i===0?"⚡ 1°":dem>10800?(function(){var dh=new Date(o.ts);return ("0"+dh.getHours()).slice(-2)+":"+("0"+dh.getMinutes()).slice(-2)+" hs";})():"+"+fmtDem(dem);
+          h+="<div class='vel-row"+(esYo?" yo":"")+(esTardon?" tortuga":"")+"'>"
+            +"<span class='vel-pos'>"+pos+"</span>"
+            +"<span class='vel-av' style='background:"+col(o.player)+"'>"+ini(o.player)+"</span>"
+            +"<span class='vel-nm'><b>"+esc(o.player)+(esTardon?" 🐢":"")+(esYo?" · vos":"")+"</b><i class='vel-bar'><i style='width:"+Math.round(v*100)+"%'></i></i></span>"
+            +"<span class='vel-t'>"+lbl+"</span></div>";
         });
-        rp.innerHTML=rhtml;
+        h+="</div></div>";
+        rp.innerHTML=h;
       }
     }
    }catch(e){console.error("[renderMesaStats]",e);}
@@ -12075,6 +12090,38 @@ span.ct-x{cursor:default;opacity:0.4;}
 .slabel .ld{width:5px!important;height:20px!important;border-radius:4px!important;background:linear-gradient(180deg,var(--gold),var(--club-cel))!important;flex-shrink:0;animation:none!important;}
 .slabel::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 14%,transparent),transparent);}
 .ctl-sec,.bal-sec,.sp-lbl{letter-spacing:0.14em!important;}
+
+/* ══ Carrera del pedido (velocímetro) ══ */
+.vel-card{background:var(--card);border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);border-radius:20px;padding:16px;box-shadow:var(--sh-card-v2,0 6px 18px rgba(0,0,0,0.06));}
+.vel-tit{font-size:0.85rem;font-weight:800;letter-spacing:0.14em;color:var(--ink);}
+.vel-vacio{font-size:0.95rem;color:var(--mut);padding:14px 0 4px;text-align:center;}
+.vel-hero{display:flex;align-items:center;gap:12px;margin-top:6px;}
+.vel-gauge{width:150px;flex-shrink:0;overflow:visible;}
+.vel-bg{stroke:color-mix(in srgb,var(--ink) 10%,transparent);}
+.vel-tick{stroke:color-mix(in srgb,var(--ink) 28%,transparent);stroke-width:1.5;}
+.vel-tick.big{stroke:color-mix(in srgb,var(--ink) 55%,transparent);stroke-width:2.5;}
+.vel-aguja{transform-origin:100px 100px;transform-box:view-box;transition:transform 1.2s cubic-bezier(.2,1.4,.4,1);}
+.vel-aguja line{stroke:var(--ink);}
+.vel-eje{fill:var(--gold);stroke:var(--card);stroke-width:3;}
+.vel-num{font-family:'Titillium Web',sans-serif;font-weight:900;font-size:26px;fill:var(--ink);}
+.vel-km{font-size:9px;font-weight:800;letter-spacing:2px;fill:var(--mut);}
+.vel-lider{min-width:0;display:flex;flex-direction:column;gap:2px;}
+.vel-lider span{font-size:0.7rem;font-weight:800;letter-spacing:0.12em;color:var(--t-ok);}
+.vel-lider b{font-family:'Titillium Web',sans-serif;font-size:1.35rem;font-weight:900;line-height:1.1;color:var(--ink);overflow-wrap:anywhere;}
+.vel-lider i{font-style:normal;font-size:0.8rem;color:var(--mut);}
+.vel-list{margin-top:10px;display:flex;flex-direction:column;}
+.vel-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--brd);}
+.vel-row.yo{background:color-mix(in srgb,var(--gold) 8%,transparent);margin:0 -16px;padding:9px 16px;}
+.vel-pos{width:26px;text-align:center;font-size:1.1rem;font-weight:800;color:var(--mut);}
+.vel-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:0.8rem;flex-shrink:0;}
+.vel-nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;}
+.vel-nm b{font-size:0.95rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.vel-bar{display:block;height:5px;border-radius:5px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;}
+.vel-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#f59e0b,#22c55e);}
+.vel-row.tortuga .vel-bar i{background:linear-gradient(90deg,#ef4444,#f59e0b);}
+.vel-row.tortuga .vel-nm b{color:var(--t-bad);}
+.vel-t{font-family:'Titillium Web',sans-serif;font-size:0.9rem;font-weight:800;color:var(--mut);white-space:nowrap;}
+.vel-row:first-child .vel-t{color:var(--t-ok);}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -12362,10 +12409,7 @@ span.ct-x{cursor:default;opacity:0.4;}
     <div id="mesa-bebidas-panel"></div>
     <div id="mesa-sabado-panel"></div>
     <div style="padding:0 14px 12px">
-      <div style="background:color-mix(in srgb,var(--red) 6%,transparent);border:1px solid color-mix(in srgb,var(--red) 15%,transparent);border-radius:14px;padding:14px">
-        <div style="font-size:0.6rem;font-weight:700;color:var(--t-bad);letter-spacing:0.1em;margin-bottom:10px">🐢 RANKING DE HOY — VELOCIDAD DE PEDIDO</div>
-        <div id="stats-tardones-panel"></div>
-      </div>
+      <div id="stats-tardones-panel"></div>
     </div>
     <div id="comanda-panel" style="display:none"></div>
   </div>
@@ -12898,7 +12942,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.32.0";
+  var APP_VERSION="10.33.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
