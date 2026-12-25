@@ -302,7 +302,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(me&&typeof renderMyName==="function")renderMyName();
       if(typeof checkNuevosAlert==="function")checkNuevosAlert();
     });
-    onValue(rD,function(s){
+    onValue(rD,function(s){setTimeout(function(){try{avisarCambioPrecio();}catch(e){}},0);
       drinks=s.exists()?s.val():DRINKS_DEF.slice();
       if(!s.exists())set(rD,drinks);
       // Si las bebidas no tienen precio, traer del último historial
@@ -326,7 +326,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       renderDrinks();
       var sp=document.getElementById('splash-screen');if(sp){sp.style.opacity='0';setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},500);}
     });
-    onValue(rO,function(s){try{orders=s.exists()?s.val():{};renderDrinks();renderOrders();renderMesa();renderLista();renderConfirmBtn();maybeRenderStats();renderPagosDetail();if(typeof renderPagosHeader==="function")renderPagosHeader();_refrescarAccion();if(typeof renderCampana==="function")renderCampana();if(document.getElementById("mlive")&&document.getElementById("mlive").classList.contains("open"))renderLiveModal();}catch(e){console.error("rO",e);}});
+    onValue(rO,function(s){try{orders=s.exists()?s.val():{};setTimeout(sellarPrecios,600);renderDrinks();renderOrders();renderMesa();renderLista();renderConfirmBtn();maybeRenderStats();renderPagosDetail();if(typeof renderPagosHeader==="function")renderPagosHeader();_refrescarAccion();if(typeof renderCampana==="function")renderCampana();if(document.getElementById("mlive")&&document.getElementById("mlive").classList.contains("open"))renderLiveModal();}catch(e){console.error("rO",e);}});
     onValue(rC,function(s){try{confirmed=s.exists()?s.val():{};renderConfirmBtn();renderDrinks();renderMiSaldo();renderOrders();renderMesa();renderLista();_refrescarAccion();}catch(e){console.error("rC",e);}});
     onValue(rP,function(s){try{pagos=s.exists()?s.val():{};renderOrders();renderMesa();renderLista();renderPagosDetail();renderMiSaldo();renderConfirmBtn();if(typeof calcularSaldoMP==="function")calcularSaldoMP();if(typeof renderCierreResumen==="function")renderCierreResumen();_refrescarAccion();}catch(e){console.error("rP",e);}});
 
@@ -391,7 +391,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     onValue(rT,function(s){timerD=s.exists()?s.val():null;renderTimer();});
     onValue(rR,function(s){try{reservas=s.exists()?s.val():{};renderReserva();renderMesa();renderLista();if(document.getElementById("v-stats")&&document.getElementById("v-stats").style.display!=="none")renderStats();}catch(e){console.error("rR",e);}});
     onValue(rA,function(s){accesos=s.exists()?s.val():{};renderLista();});
-    onValue(rCump,function(s){cumples=s.exists()?s.val():{};renderCumples();renderCumpleBanner();if(typeof renderCampana==="function")renderCampana();});
+    onValue(rCump,function(s){cumples=s.exists()?s.val():{};renderCumples();renderCumpleBanner();if(typeof renderCampana==="function")renderCampana();setTimeout(function(){try{chequearMiCumple();}catch(e){}},1200);});
     setTimeout(function(){try{purgarSaludos();}catch(e){}},6000);
     onValue(rSaludos,function(s){
       try{
@@ -422,15 +422,15 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         if(typeof renderKPIs==="function")renderKPIs();
       }catch(e){console.error("rH",e);}
     });
-    onValue(rSolos,function(s){
+    onValue(rSolos,function(s){setTimeout(function(){try{avisarCambioPrecio();}catch(e){}},0);
       try{preciosSolos=s.exists()?s.val():{};renderOrders();renderMiSaldo();}catch(e){console.error("rSolos",e);}
     });
-    onValue(rCarta,function(s){
+    onValue(rCarta,function(s){setTimeout(function(){try{avisarCambioPrecio();}catch(e){}},0);
       try{carta=s.exists()?s.val():{};asegurarMenu();renderDrinks();renderOrders();renderMiSaldo();renderMesa();
         var mp=document.getElementById("mprecios");if(mp&&mp.classList.contains("open")&&!_preciosSucio)abrirPrecios();
       }catch(e){console.error("rCarta",e);}
     });
-    onValue(rLista,function(s){
+    onValue(rLista,function(s){setTimeout(function(){try{avisarCambioPrecio();}catch(e){}},0);
       try{listaPrecios=s.exists()?s.val():{};renderDrinks();renderOrders();renderMiSaldo();}catch(e){console.error("rLista",e);}
     });
     onValue(rDeudas,function(s){
@@ -487,6 +487,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(me){
       renderMyName();
       chequearAdmin();
+      setTimeout(function(){try{chequearMiCumple();}catch(e){}},2500);
       if(typeof renderAsadoBanner==="function")renderAsadoBanner();
       var ls0=document.getElementById("login-screen");
       if(ls0){ls0.style.transition="none";ls0.style.display="none";}
@@ -2713,7 +2714,64 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var k=keyLinea(o);
     return (k&&listaPrecios&&listaPrecios[k]>0)?listaPrecios[k]:0;
   }
+  // ── Precio congelado: el pedido guarda el precio que tenía al pedirse ──
+  // Si después cambia la bebida o el acompañamiento, la firma no coincide y se vuelve a calcular.
+  function firmaPedido(o){
+    return [o.soloExtra?1:0,(o.drinkIdx==null?"":o.drinkIdx),ckey(o.drink||""),ckey(o.extra||"")].join("|");
+  }
   function precioDetalle(o){
+    var v=precioDetalleVivo(o);
+    if(o&&!(o.precioManual>0)&&o.precioFijo>0&&o.precioFirma===firmaPedido(o)&&v.total!==o.precioFijo){
+      return Object.assign({},v,{ok:true,base:o.precioFijo,add:0,total:o.precioFijo,faltaBase:false,faltaAdd:false,congelado:true,precioHoy:v.total});
+    }
+    return v;
+  }
+  window._precioDetalleVivo=function(o){return precioDetalleVivo(o);};
+  // El celu del admin sella el precio de cada pedido nuevo (los de $0 quedan sin sellar hasta que tengan precio)
+  var _sellando=false;
+  async function sellarPrecios(){
+    if(_sellando||!isAdmin())return;
+    _sellando=true;
+    try{
+      var ks=Object.keys(orders||{});
+      for(var i=0;i<ks.length;i++){
+        var o=orders[ks[i]];if(!o||o.precioManual>0)continue;
+        var f=firmaPedido(o);if(o.precioFirma===f&&o.precioFijo>0)continue;
+        var pv=precioDetalleVivo(o).total;if(!(pv>0))continue;
+        await set(ref(db,"pedido/orders/"+ks[i]+"/precioFijo"),pv);
+        await set(ref(db,"pedido/orders/"+ks[i]+"/precioFirma"),f);
+      }
+    }catch(e){console.error("sellarPrecios",e);}
+    _sellando=false;
+  }
+  window._sellarPrecios=sellarPrecios;
+  // Si el admin cambia precios con pedidos ya hechos, pregunta si el cambio también va para hoy
+  var _avisoPrecioTo=null,_avisoPrecioUlt="";
+  function avisarCambioPrecio(){
+    if(!isAdmin())return;
+    clearTimeout(_avisoPrecioTo);
+    _avisoPrecioTo=setTimeout(async function(){
+      var dif=[];
+      Object.keys(orders||{}).forEach(function(k){
+        var o=orders[k];if(!o||o.precioManual>0||!(o.precioFijo>0)||o.precioFirma!==firmaPedido(o))return;
+        var pv=precioDetalleVivo(o).total;
+        if(pv>0&&pv!==o.precioFijo)dif.push({k:k,o:o,antes:o.precioFijo,ahora:pv});
+      });
+      if(!dif.length)return;
+      var firma=dif.map(function(x){return x.k+":"+x.ahora;}).join(",");
+      if(firma===_avisoPrecioUlt)return;_avisoPrecioUlt=firma;
+      var ej=dif.slice(0,4).map(function(x){return x.o.player+": $"+x.antes.toLocaleString("es-AR")+" → $"+x.ahora.toLocaleString("es-AR");}).join("\n");
+      var ok=await confirmar("Hay "+dif.length+" pedido"+(dif.length===1?"":"s")+" de hoy hecho"+(dif.length===1?"":"s")+" con el precio anterior.\n\n"+ej+(dif.length>4?"\n…":"")+"\n\nSi no, el precio nuevo vale desde el próximo pedido.",
+        {titulo:"¿Aplicar el precio nuevo a hoy?",icono:"💲",okTxt:"Sí, aplicar a hoy",cancelTxt:"No, solo a los nuevos"});
+      if(!ok)return;
+      for(var i=0;i<dif.length;i++){
+        await set(ref(db,"pedido/orders/"+dif[i].k+"/precioFijo"),dif[i].ahora);
+      }
+      showToast("💲 Precio nuevo aplicado a "+dif.length+" pedido"+(dif.length===1?"":"s"));
+    },1500);
+  }
+  window._avisarCambioPrecio=avisarCambioPrecio;
+  function precioDetalleVivo(o){
     // Precio cargado a mano: manda sobre cualquier cálculo
     if(o&&o.precioManual>0){
       return {ok:true,d:null,base:o.precioManual,add:0,total:o.precioManual,
@@ -3534,7 +3592,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var consumo={};
     Object.keys(dia.pedidos).forEach(function(i){
       var o=dia.pedidos[i]; if(!o||!o.player)return;
-      consumo[o.player]=(consumo[o.player]||0)+precioPedido(o);
+      consumo[o.player]=(consumo[o.player]||0)+precioDetalleVivo(o).total; // "con los precios de ahora": ignora el precio congelado
     });
 
     var cambios=[];
@@ -8693,6 +8751,64 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
    }catch(e){console.error("[renderMesaStats]",e);}
   }
 
+  // ── Racha: sábados seguidos en la mesa (contando hoy si ya pidió) ──
+  var _rachaCache={h:null,m:{}};
+  function rachaDe(pl){
+    if(_rachaCache.h!==historico){
+      _rachaCache={h:historico,m:{}};
+      var fechas=Object.keys(historico||{}).filter(function(f){var d=historico[f];return d&&d.pedidos&&f!==fechaLocal();}).sort().reverse();
+      var vivos=null;
+      fechas.forEach(function(f){
+        var vino={};Object.values(historico[f].pedidos).forEach(function(o){if(o&&o.player)vino[normName(o.player)]=1;});
+        if(vivos===null){vivos={};Object.keys(vino).forEach(function(k){vivos[k]=1;_rachaCache.m[k]=1;});return;}
+        Object.keys(vivos).forEach(function(k){if(vino[k])_rachaCache.m[k]++;else delete vivos[k];});
+      });
+    }
+    return (_rachaCache.m[normName(pl)]||0)+1;
+  }
+  window.rachaDe=rachaDe;
+  // ── Récord del año: la mesa más llena ──
+  function chequearRecord(n){
+    if(!n||n<5)return;
+    var anio=fechaLocal().slice(0,4),max=0;
+    Object.keys(historico||{}).forEach(function(f){
+      if(f.slice(0,4)!==anio||f===fechaLocal())return;
+      var d=historico[f];if(!d||!d.pedidos)return;
+      var v={};Object.values(d.pedidos).forEach(function(o){if(o&&o.player)v[normName(o.player)]=1;});
+      max=Math.max(max,Object.keys(v).length);
+    });
+    if(!max||n<=max)return;
+    var k="record_"+fechaLocal();
+    if((+localStorage.getItem(k)||0)>=n)return;
+    localStorage.setItem(k,n);
+    lluviaFestejo("🏆","RÉCORD "+anio,n+" galanes en la mesa · el anterior era "+max);
+  }
+  // ── Lluvia de emojis para festejar ──
+  window.lluviaFestejo=lluviaFestejo;
+  function lluviaFestejo(ic,tit,sub){
+    if(document.getElementById("fest-ov"))return;
+    var ov=document.createElement("div");ov.id="fest-ov";
+    var lluvia="";var em=[ic,"🎉","☕","🥐","🎊"];
+    var quieto=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+    if(!quieto)for(var i=0;i<28;i++){
+      lluvia+="<i style='left:"+(Math.random()*100).toFixed(1)+"%;animation-delay:"+(Math.random()*1.6).toFixed(2)+"s;animation-duration:"+(2.6+Math.random()*1.8).toFixed(2)+"s;font-size:"+(18+Math.random()*18|0)+"px'>"+em[i%em.length]+"</i>";
+    }
+    ov.innerHTML="<div class='fest-lluvia'>"+lluvia+"</div><div class='fest-card'><div class='fest-ic'>"+ic+"</div><div class='fest-t'>"+esc(tit)+"</div><div class='fest-s'>"+esc(sub)+"</div><button onclick=\"document.getElementById('fest-ov').remove()\">¡Vamos!</button></div>";
+    ov.onclick=function(e){if(e.target===ov)ov.remove();};
+    document.body.appendChild(ov);
+    if(navigator.vibrate)navigator.vibrate([30,60,30]);
+    setTimeout(function(){var o=document.getElementById("fest-ov");if(o)o.remove();},9000);
+  }
+  // ── Cumple: el día de tu cumple, festejo al abrir la app (una vez) ──
+  function chequearMiCumple(){
+    if(!me||!cumples||!cumples[me])return;
+    var c=cumples[me],h=new Date();
+    if(c.dia!==h.getDate()||c.mes!==h.getMonth()+1)return;
+    var k="cumple_fest_"+fechaLocal();if(localStorage.getItem(k))return;
+    localStorage.setItem(k,"1");
+    lluviaFestejo("🎂","¡FELIZ CUMPLE, "+String(me).toUpperCase()+"!","La mesa entera te saluda ☕");
+  }
+  window.chequearMiCumple=chequearMiCumple;
   function renderOrders(){
     var total=Object.keys(orders).length;
     var by={},en=Object.entries(orders).sort(function(a,b){return a[1].ts-b[1].ts;});
@@ -8843,6 +8959,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var cumpl=cumples[pl],hoy=new Date(),esCumple=cumpl&&cumpl.dia===hoy.getDate()&&cumpl.mes===hoy.getMonth()+1;
       return {pl:pl,items:po[pl],env:env,pag:pag,pg:pg,cumple:esCumple,orden:!env?0:(!pag?1:2)};
     });
+    try{chequearRecord(players.length);}catch(e){}
     var nSin=filas.filter(function(f){return !f.env;}).length;
     var nImp=filas.filter(function(f){return !f.pag;}).length;
     var filtro=window._pedFiltro||"todos";
@@ -8866,7 +8983,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var desc=f.items.map(function(it){return it.icon+" "+esc(it.drink);}).join(" · ");
       rows2.push("<button class='pd-row"+(f.env?"":" sin")+(isMe?" me":"")+"' data-pl='"+enc+"' onclick='abrirPedidoSheet(decodeURIComponent(this.dataset.pl))'>"
         +"<span class='pd-av' style='background:"+col(f.pl)+"'>"+ini(f.pl)+"</span>"
-        +"<span class='pd-info'><b>"+esc(f.pl)+(isMe?" <em class='pd-vos'>vos</em>":"")+(f.cumple?" 🎂":"")+"</b><span>"+desc+"</span></span>"
+        +"<span class='pd-info'><b>"+esc(f.pl)+(isMe?" <em class='pd-vos'>vos</em>":"")+(f.cumple?" 🎂":"")+(function(){var r=rachaDe(f.pl);return r>=3?" <em class='pd-racha' title='Sábados seguidos'>🔥"+r+"</em>":"";})()+"</b><span>"+desc+"</span></span>"
         +"<span class='pd-st'>"
           +(f.env?"<span class='pd-ic ok' title='Enviado'>✓</span>":"<span class='pd-ic sin'>sin enviar</span>")
           +(f.pag?"<span class='pd-ic pago' title='Pagó'>"+medio+"</span>":"<span class='pd-ic nopago' title='No pagó'>$</span>")
@@ -12244,6 +12361,18 @@ span.ct-x{cursor:default;opacity:0.4;}
 .mh-row.no .mh-fecha{background:var(--sur2);}
 .mh-row.no .mh-fecha i{color:var(--mut);}
 .mh-row.no .mh-tx{color:var(--mut);font-style:italic;}
+
+/* v10.35 festejos y rachas */
+.pd-racha{font-style:normal;font-size:0.8em;font-weight:800;color:#f97316;margin-left:4px;white-space:nowrap;}
+#fest-ov{position:fixed;inset:0;z-index:100020;background:rgba(5,12,28,0.62);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.fest-lluvia{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.fest-lluvia i{position:absolute;top:-40px;font-style:normal;animation:festCae linear infinite;}
+@keyframes festCae{0%{transform:translateY(-40px) rotate(0)}100%{transform:translateY(110vh) rotate(320deg)}}
+.fest-card{position:relative;background:var(--card);border:1px solid var(--brd);border-radius:24px;padding:26px 22px 20px;max-width:300px;margin:0 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.45);animation:popIn 0.3s ease;}
+.fest-ic{font-size:3.4rem;line-height:1;}
+.fest-t{font-weight:900;font-size:1.35rem;color:var(--ink);margin-top:10px;letter-spacing:0.02em;}
+.fest-s{font-size:0.95rem;color:var(--mut);margin-top:6px;line-height:1.35;}
+.fest-card button{margin-top:16px;width:100%;padding:13px;border:none;border-radius:14px;background:var(--gold);color:var(--on-acc);font-weight:800;font-size:1rem;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -13065,7 +13194,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.34.0";
+  var APP_VERSION="10.35.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
