@@ -12851,7 +12851,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.30.0";
+  var APP_VERSION="10.30.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
@@ -12992,21 +12992,28 @@ window.bmRefrescar=function(){
   var a=document.getElementById("bm-letra");if(a)a.textContent=["Normal","Grande","Muy grande"][n]||"Grande";
   var vz=document.getElementById("bm-voz");if(vz)vz.textContent=localStorage.getItem("voice")==="1"?"Prendida":"Apagada";
 };
+// Se cierra tocando afuera, con la ✕ o con "atrás"; tocar adentro (letra, voz) no lo cierra
+function _bmAfuera(e){
+  var mb=document.getElementById("badge-menu"),bb=document.getElementById("badge");
+  if(!mb||mb.style.display==="none")return;
+  if(mb.contains(e.target)||(bb&&bb.contains(e.target)))return;
+  cerrarBadgeMenu();
+}
+window.cerrarBadgeMenu=function(){
+  var m=document.getElementById("badge-menu");if(m)m.style.display="none";
+  document.removeEventListener("pointerdown",_bmAfuera,true);
+};
 window.toggleBadgeMenu=function(){
   var m=document.getElementById("badge-menu");if(!m)return;
   var show=m.style.display==="none";
-  m.style.display=show?"block":"none";
-  if(show){bmRefrescar();
-    var ao=document.getElementById("badge-menu-admin");
-    if(ao)ao.style.display=(window._me&&window._isAdmin)?"block":"none";
-    setTimeout(function(){
-      document.addEventListener("click",function _c(e){
-        var mb=document.getElementById("badge-menu"),bb=document.getElementById("badge");
-        if(mb&&bb&&!mb.contains(e.target)&&!bb.contains(e.target))mb.style.display="none";
-        document.removeEventListener("click",_c);
-      });
-    },10);
-  }
+  if(!show){cerrarBadgeMenu();return;}
+  // Justo debajo del nombre, para no taparlo
+  var bb=document.getElementById("badge");
+  if(bb){var r=bb.getBoundingClientRect();m.style.top=Math.round(r.bottom+8)+"px";m.style.left=Math.max(8,Math.round(r.left))+"px";}
+  m.style.display="block";bmRefrescar();
+  var ao=document.getElementById("badge-menu-admin");
+  if(ao)ao.style.display=(window._me&&window._isAdmin)?"block":"none";
+  setTimeout(function(){document.addEventListener("pointerdown",_bmAfuera,true);},10);
 };
 </script>
 <script>
@@ -13137,6 +13144,7 @@ window.addEventListener("load",function(){
 </div>
 
 <div id="badge-menu" style="display:none;position:fixed;top:72px;left:12px;background:var(--card);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));border:1px solid var(--brd);border-radius:16px;z-index:9000;min-width:220px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.35)">
+  <div onclick="cerrarBadgeMenu()" style="padding:10px 14px 6px;display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:0.8rem;font-weight:800;letter-spacing:0.08em;cursor:pointer"><span>MI MENÚ</span><span style="font-size:1.3rem;line-height:1;padding:4px 6px">✕</span></div>
   <div onclick="cambiarLetra();bmRefrescar()" style="padding:14px 18px;font-size:0.95rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink);display:flex;justify-content:space-between;gap:12px"><span>🔠 Tamaño de letra</span><b id="bm-letra" style="color:var(--gold)">Grande</b></div>
   <div onclick="toggleVoice();bmRefrescar()" style="padding:14px 18px;font-size:0.95rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink);display:flex;justify-content:space-between;gap:12px"><span>🔊 Voz</span><b id="bm-voz" style="color:var(--gold)">Apagada</b></div>
   <div onclick="toggleBadgeMenu();showLoginScreen()" style="padding:14px 18px;font-size:0.95rem;cursor:pointer;border-bottom:1px solid var(--brd);color:var(--ink)">👤 Cambiar usuario</div>
