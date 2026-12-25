@@ -6499,7 +6499,24 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     setTimeout(function(){var g=document.getElementById("drinks-grid");if(g)g.scrollIntoView({block:"start",behavior:"smooth"});},150);
   };
 
+  // En Mesa: recordatorio chico de tu pedido, con el botón de pagar si falta
+  function renderMesaMio(){
+    var el=document.getElementById("mesa-mio");if(!el)return;
+    if(!me){el.innerHTML="";return;}
+    var misPed=Object.values(orders||{}).filter(function(o){return o.player===me;});
+    if(!misPed.length){el.innerHTML="";return;}
+    var pg=pagos[me]||{},pagado=pagoTotal(pg),deuda=0;
+    misPed.forEach(function(o){deuda+=precioPedido(o);});
+    var falta=Math.round(deuda-pagado);
+    var txt=misPed.map(function(o){return esc(o.drink);}).join(" · ");
+    var req=null;Object.keys(pagoReqs||{}).forEach(function(k){var r=pagoReqs[k];if(r&&r.player===me&&r.estado==="pendiente")req=r;});
+    el.innerHTML="<div class='mm-card"+(falta<=0?" ok":"")+"'><div class='mm-tx'><span>TU PEDIDO</span><b>"+(misPed[0].icon||"☕")+" "+txt+"</b></div>"
+      +(falta>0&&deuda>0&&!req?"<button class='mm-pagar' onclick='abrirPagoModal("+falta+")'>💳 PAGAR "+fmt$(falta)+"</button>"
+        :"<button class='mm-ver' onclick=\"switchTab('pedir')\">"+(req?"⏳ AVISADO":falta<=0&&deuda>0?"✓ PAGADO":"VER")+"</button>")+"</div>";
+  }
+  window.renderMesaMio=renderMesaMio;
   function renderMiSaldo(){
+    try{renderMesaMio();}catch(e){}
     var card=document.getElementById("mi-saldo-card");if(!card||!me)return;
     var pg=pagos[me]||{},pagado=pagoTotal(pg);
     var misPed=Object.values(orders).filter(function(o){return o.player===me;});
@@ -12122,6 +12139,17 @@ span.ct-x{cursor:default;opacity:0.4;}
 .vel-row.tortuga .vel-nm b{color:var(--t-bad);}
 .vel-t{font-family:'Titillium Web',sans-serif;font-size:0.9rem;font-weight:800;color:var(--mut);white-space:nowrap;}
 .vel-row:first-child .vel-t{color:var(--t-ok);}
+
+/* Mesa: tu pedido arriba, con pagar */
+.mm-card{display:flex;align-items:center;gap:10px;margin:12px 14px 6px;padding:12px 12px 12px 16px;border-radius:18px;background:var(--card);
+  border:1.5px solid color-mix(in srgb,#009EE3 35%,transparent);box-shadow:var(--sh-card-v2,0 6px 18px rgba(0,0,0,0.06));}
+.mm-card.ok{border-color:color-mix(in srgb,var(--grn) 35%,transparent);}
+.mm-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.mm-tx span{font-size:0.68rem;font-weight:800;letter-spacing:0.12em;color:var(--mut);}
+.mm-tx b{font-size:0.95rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mm-pagar{flex-shrink:0;padding:12px 14px;border-radius:12px;border:none;background:#009EE3;color:#fff;font-family:var(--font-body);font-weight:800;font-size:0.9rem;cursor:pointer;}
+.mm-ver{flex-shrink:0;padding:11px 14px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur);color:var(--ink);font-family:var(--font-body);font-weight:800;font-size:0.85rem;cursor:pointer;}
+.mm-card.ok .mm-ver{color:var(--t-ok);border-color:color-mix(in srgb,var(--grn) 35%,transparent);}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -12405,6 +12433,7 @@ span.ct-x{cursor:default;opacity:0.4;}
   </div>
 
   <div id="v-resumen" style="display:none">
+    <div id="mesa-mio"></div>
     <div id="mesa-live-hero"></div>
     <div id="mesa-bebidas-panel"></div>
     <div id="mesa-sabado-panel"></div>
@@ -12942,7 +12971,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.33.0";
+  var APP_VERSION="10.33.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
