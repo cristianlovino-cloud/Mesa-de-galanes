@@ -12050,6 +12050,31 @@ span.ct-x{cursor:default;opacity:0.4;}
 .xbtn-c{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .xbtn-c em.sp{color:var(--mut);font-weight:600;}
 .xbtn-c em{font-style:normal;font-size:0.72rem;color:var(--gold);font-weight:700;white-space:nowrap;text-transform:none;font-variant-numeric:tabular-nums;}
+
+/* ══ AGGIORNADA v10.32 · barra de abajo, tarjetas y títulos de sección ══ */
+/* 1) Barra de abajo: solapa activa con pastilla de color, PEDIR integrado */
+.tabs{border-radius:30px!important;padding:8px 8px!important;}
+.tabs .tab:not(.tab-center){font-size:0.62rem!important;gap:4px!important;padding:7px 2px!important;border-radius:18px!important;}
+.tabs .tab:not(.tab-center) span:first-child{font-size:1.2rem!important;transform:none!important;}
+.tabs .tab.active:not(.tab-center){background:color-mix(in srgb,var(--gold) 14%,transparent)!important;color:var(--gold)!important;}
+.tabs .tab.active:not(.tab-center) span:first-child{font-size:1.3rem!important;}
+.tabs .tab.active:not(.tab-center)::after{content:"";position:absolute;bottom:2px;left:50%;width:16px;height:3px;border-radius:3px;background:var(--gold);transform:translateX(-50%);}
+.tabs .tab-center{width:62px!important;height:62px!important;margin-top:-26px!important;border-radius:22px!important;
+  box-shadow:0 8px 20px color-mix(in srgb,var(--gold) 40%,transparent),0 0 0 4px var(--bg)!important;}
+.tabs .tab-center.active{transform:translateY(-2px)!important;}
+/* 2) Tarjetas: mismas esquinas, sombra y espacio en todas las pantallas */
+:root{--r-card:20px;--sh-card-v2:0 1px 2px rgba(15,23,42,0.04),0 6px 18px rgba(15,23,42,0.06);}
+[data-theme="dark"]{--sh-card-v2:0 1px 0 rgba(255,255,255,0.04) inset,0 8px 22px rgba(0,0,0,0.25);}
+.surf,.pay-prog,.dc,.pd-row,.bal-row,.tarj-ped,.ml-card,.lista-row,.mi-pedido,.pay-row{border-radius:var(--r-card)!important;}
+.surf,.pay-prog,.pd-row,.lista-row,.pay-row{box-shadow:var(--sh-card-v2)!important;border-color:color-mix(in srgb,var(--ink) 7%,transparent)!important;}
+.dc{box-shadow:var(--sh-card-v2)!important;}
+.dc:active,.pd-row:active{transform:scale(0.98);}
+/* 3) Títulos de sección: mismo estilo con una rayita de color */
+.slabel{font-family:'Titillium Web',var(--font-body)!important;font-weight:800!important;font-size:1rem!important;letter-spacing:0.14em!important;
+  color:var(--ink)!important;padding:22px 16px 10px!important;gap:10px!important;font-style:normal!important;}
+.slabel .ld{width:5px!important;height:20px!important;border-radius:4px!important;background:linear-gradient(180deg,var(--gold),var(--club-cel))!important;flex-shrink:0;animation:none!important;}
+.slabel::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 14%,transparent),transparent);}
+.ctl-sec,.bal-sec,.sp-lbl{letter-spacing:0.14em!important;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -12873,7 +12898,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.31.0";
+  var APP_VERSION="10.32.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
