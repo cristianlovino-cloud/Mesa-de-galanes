@@ -3595,6 +3595,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   }
 
   window.verDetalleDeuda=function(nombre){
+   try{
     var md=null;
     Object.keys(deudas||{}).forEach(function(k){
       if(deudas[k]&&normName(deudas[k].nombre||"")===normName(nombre))md=deudas[k];
@@ -3642,6 +3643,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     ov.onclick=function(e){if(e.target===ov)ov.remove();};
     document.body.appendChild(ov);
     requestAnimationFrame(function(){ov.classList.add("open");});
+   }catch(e){console.error("verDetalleDeuda",e);showToast("No se pudo armar el detalle: "+(e&&e.message||e));}
   };
 
   // El nombre del pedido a veces ya trae el acompanamiento adentro.
@@ -3796,7 +3798,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       +"</div>";
     h+=items.map(function(d){
       var debe=d.monto>0;
-      return "<div style='display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
+      return "<div onclick='if(!event.target.closest(\"button\"))verDetalleDeuda(decodeURIComponent(\""+encodeURIComponent(d.nombre)+"\"))' style='cursor:pointer;display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
         +"<span style='width:28px;height:28px;border-radius:50%;background:"+col(d.nombre)+";color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.56rem;font-weight:700;flex-shrink:0'>"+esc(ini(d.nombre))+"</span>"
         +"<div style='flex:1;min-width:0'>"
         +"<div style='font-size:0.74rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(d.nombre)+"</div>"
@@ -5323,6 +5325,32 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     calcularSaldoMP();
   };
 
+  // Tira arriba de Cobranza: saldo de MP al empezar y cómo va quedando con cada pago
+  window.renderPagosHeader=function(){
+    var el=document.getElementById("mp-tira");if(!el)return;
+    if(!isAdmin()){el.style.display="none";return;}
+    var inicio=+window._mpSaldoInicio||0,entra=0,nTr=0;
+    Object.keys(pagos||{}).forEach(function(k){
+      var t=(pagos[k]||{}).transfer||0;if(!t)return;
+      if(me&&normName(k)===normName(me))return; // tu propio pago no entra plata
+      entra+=t;nTr++;
+    });
+    var pagueBar=!!(window._caja&&window._caja.pagueBar),sale=0;
+    if(pagueBar){
+      var directo=0,efe=0;Object.keys(pagos||{}).forEach(function(k){directo+=((pagos[k]||{}).bar||0);efe+=((pagos[k]||{}).cash||0);});
+      var neto=Math.max(0,(totalBar||0)-directo);sale=Math.max(0,neto-Math.min(efe,neto));
+    }
+    var ahora=inicio+entra-sale;
+    el.style.display="flex";
+    el.innerHTML="<span class='btn-mp'><img src='"+LOGO_MP+"' alt=''></span>"
+      +"<div class='mpt-c'><small>Al empezar</small><b>"+(inicio?fmt$(inicio):"—")+"</b></div>"
+      +"<div class='mpt-flecha'>→</div>"
+      +"<div class='mpt-c'><small>Entró</small><b class='ok'>+"+fmt$(entra)+"</b><em>"+nTr+" transfer"+(nTr===1?"":"s")+"</em></div>"
+      +(sale?"<div class='mpt-c'><small>Al bar</small><b class='bad'>−"+fmt$(sale)+"</b></div>":"")
+      +"<div class='mpt-flecha'>→</div>"
+      +"<div class='mpt-c fin'><small>Debería haber</small><b>"+fmt$(ahora)+"</b></div>"
+      +(inicio?"":"<div class='mpt-falta'>Cargá el saldo de inicio en Caja</div>");
+  };
   window.calcularSaldoMP=function(){
     var res=document.getElementById("mp-saldo-resultado");if(!res)return;
     var inicio=parseFloat((document.getElementById("mp-saldo-inicio")||{}).value)||0;
@@ -5416,7 +5444,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   onValue(ref(db,"config/mpSaldoInicio"),function(s){
     if(!s.exists())return;
     var val=s.val().valor||0;
-    window._mpSaldoInicio=val;
+    window._mpSaldoInicio=val;try{window.renderPagosHeader();}catch(e){}
     var inp=document.getElementById("mp-saldo-inicio");
     if(inp)inp.value=val;
     calcularSaldoMP();
@@ -9166,6 +9194,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   }
 
   function renderPagosDetail(){
+    try{window.renderPagosHeader();}catch(e){}
     var panel=document.getElementById("pagos-detail-panel");if(!panel)return;
     // Propina: usar pedido/propina (se borra al cerrar mesa, así no persiste)
     get(ref(db,"pedido/propina")).then(function(ps){
@@ -12550,6 +12579,18 @@ html{font-synthesis:none;}
 .gp-opt .logo-medio.lm-mp{height:26px;}
 .gp-opt .logo-medio.lm-modo{height:22px;}
 .pg-caja .btn-mp{padding:2px 6px;margin-right:6px;}
+
+/* v10.37.4 tira caja MP */
+.mp-tira{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 12px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid color-mix(in srgb,#009EE3 30%,var(--brd));cursor:pointer;}
+.mp-tira .btn-mp{margin:0;}
+.mpt-c{display:flex;flex-direction:column;line-height:1.1;}
+.mpt-c small{font-size:0.68rem;color:var(--mut);}
+.mpt-c b{font-size:1.02rem;font-weight:600;color:var(--ink);}
+.mpt-c b.ok{color:var(--t-ok);} .mpt-c b.bad{color:var(--t-bad);}
+.mpt-c em{font-style:normal;font-size:0.66rem;color:var(--mut);}
+.mpt-c.fin b{font-size:1.15rem;color:#009EE3;}
+.mpt-flecha{color:var(--mut);font-size:0.9rem;}
+.mpt-falta{flex-basis:100%;font-size:0.72rem;color:var(--t-warn);}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -12993,9 +13034,10 @@ html{font-synthesis:none;}
     <div id="vadmin-pagos" style="display:none">
       <div style="padding:12px 14px 80px">
         <div class="pg-head">
-          <div><div class="pg-head-t">Cobranza</div><div class="pg-head-s">Tocá el cuadradito de cada uno para cargar su pago</div></div>
+          <div><div class="pg-head-t">Cobranza</div></div>
           <div style="display:flex;gap:6px;flex-shrink:0"><button class="pg-caja bal" onclick="abrirBalance()">📒 Balance</button><button class="pg-caja" onclick="openModal('mmaspagos')" aria-label="Caja Mercado Pago"><span class="btn-mp" id="caja-mp-logo"></span>Caja</button></div>
         </div>
+        <div id="mp-tira" class="mp-tira" onclick="openModal('mmaspagos')"></div>
         <!-- Verificador saldo MP -->
         <div id="deudas-wrap" class="surf" style="display:none;margin:0 0 12px;padding:14px 16px;border-left:3px solid #ea580c">
           <div id="deudas-panel"></div>
@@ -13369,7 +13411,7 @@ html{font-synthesis:none;}
 </div>
 
 <script>
-  var APP_VERSION="10.37.3";
+  var APP_VERSION="10.37.4";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
