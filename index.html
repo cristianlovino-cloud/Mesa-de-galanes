@@ -72,6 +72,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     return "";
   }
   window.logoMedio=logoMedio;
+  setTimeout(function(){var c=document.getElementById("caja-mp-logo");if(c)c.innerHTML="<img src='"+LOGO_MP+"' alt=''>";},0);
   // Logo de MP en el botón de pagar, en una burbuja blanca para que se vea sobre el azul
   function logoBtnMP(){return "<span class='btn-mp'><img src='"+LOGO_MP+"' alt=''></span>";}
   function normName(n){
@@ -9302,7 +9303,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var _medios=[["cash","💵","Efectivo"],["modo",logoMedio("modo"),"MODO"],["mp",logoMedio("mp"),"Mercado Pago"],["bar","🍽️","Al bar"]];
     if(_esYo)_medios.unshift(["propio","👤","Lo pongo yo"]);
     _medios.forEach(function(m){
-      h+="<button role='radio' class='gp-opt"+(window._gpMedio===m[0]?" on":"")+"' data-m='"+m[0]+"' aria-checked='"+(window._gpMedio===m[0])+"' onclick='gpMedio(this)'><span>"+m[1]+"</span>"+m[2]+(m[0]===_favM?"<em class='gp-fav'>⭐ suele</em>":"")+"</button>";
+      h+="<button role='radio' class='gp-opt"+(window._gpMedio===m[0]?" on":"")+"' data-m='"+m[0]+"' aria-checked='"+(window._gpMedio===m[0])+"' onclick='gpMedio(this)' aria-label='"+m[2]+"'><span>"+m[1]+"</span>"+((m[0]==="mp"||m[0]==="modo")?"":m[2])+(m[0]===_favM?"<em class='gp-fav'>⭐ suele</em>":"")+"</button>";
     });
     h+="</div>";
     h+="<div class='gp-nota' id='gp-nota' style='display:"+(window._gpMedio==="bar"?"block":"none")+"'>Le pagó directo al bar: queda pagado, pero no entra en tu caja ni en tu MP, y se descuenta de lo que vos le pagás al bar.</div>";
@@ -10714,7 +10715,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   });
 </script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,300;0,400;0,600;0,700;0,900;1,700;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,300;0,400;0,600;0,700;1,700;1,900&display=swap');
 /* TEMA — dorado/carbón con glassmorphism */
 /* ══ DESIGN TOKENS v1 — globales (no cambian por tema) ══ */
 :root{
@@ -12542,6 +12543,13 @@ span.ct-x{cursor:default;opacity:0.4;}
 
 .btn-mp{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:999px;padding:3px 7px;margin-right:6px;vertical-align:middle;box-shadow:0 1px 3px rgba(0,0,0,0.15);}
 .btn-mp img{height:1.05em;width:auto;display:block;}
+
+/* v10.37.3 sin negrita pesada */
+html{font-synthesis:none;}
+.mm-pagar,.tp-pagar,.pg-caja,.mm-racha,.ml-racha,.pd-racha,.gp-opt,.gp-save{font-weight:600!important;}
+.gp-opt .logo-medio.lm-mp{height:26px;}
+.gp-opt .logo-medio.lm-modo{height:22px;}
+.pg-caja .btn-mp{padding:2px 6px;margin-right:6px;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -12986,7 +12994,7 @@ span.ct-x{cursor:default;opacity:0.4;}
       <div style="padding:12px 14px 80px">
         <div class="pg-head">
           <div><div class="pg-head-t">Cobranza</div><div class="pg-head-s">Tocá el cuadradito de cada uno para cargar su pago</div></div>
-          <div style="display:flex;gap:6px;flex-shrink:0"><button class="pg-caja bal" onclick="abrirBalance()">📒 Balance</button><button class="pg-caja" onclick="openModal('mmaspagos')" aria-label="Caja Mercado Pago">💚 Caja MP</button></div>
+          <div style="display:flex;gap:6px;flex-shrink:0"><button class="pg-caja bal" onclick="abrirBalance()">📒 Balance</button><button class="pg-caja" onclick="openModal('mmaspagos')" aria-label="Caja Mercado Pago"><span class="btn-mp" id="caja-mp-logo"></span>Caja</button></div>
         </div>
         <!-- Verificador saldo MP -->
         <div id="deudas-wrap" class="surf" style="display:none;margin:0 0 12px;padding:14px 16px;border-left:3px solid #ea580c">
@@ -13361,7 +13369,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.37.2";
+  var APP_VERSION="10.37.3";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
