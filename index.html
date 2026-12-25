@@ -9459,41 +9459,24 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
             return {fecha:f,drink:miPed?miPed.drink:null,icon:miPed?miPed.icon||"☕":null,pagado:pagado,faltó:!miPed};
           });
 
-          // Top 3 mis bebidas
+          // Top 3 mis bebidas: lista con barra
           var top3=Object.entries(miTops).sort(function(a,b){return b[1].count-a[1].count;}).slice(0,3);
           var top3Html="";
           if(top3.length){
-            var medals=["🥇","🥈","🥉"];
-            top3Html="<div style='display:flex;gap:8px;justify-content:center;margin-bottom:16px'>"
-              +top3.map(function(e,i){
-                return "<div style='flex:1;background:var(--sur2);border:1px solid var(--brd);border-radius:14px;padding:10px 8px;text-align:center'>"
-                  +"<div style='font-size:1.4rem'>"+e[1].icon+"</div>"
-                  +"<div style='font-size:1.2rem;margin:2px 0'>"+medals[i]+"</div>"
-                  +"<div style='font-size:0.58rem;color:var(--mut);line-height:1.2'>"+e[0].split("+")[0].trim().toUpperCase()+"</div>"
-                  +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.7rem;color:var(--grn);margin-top:4px'>"+e[1].count+"x</div>"
-                  +"</div>";
-              }).join("")
-              +"</div>";
+            var medals=["🥇","🥈","🥉"],maxC=top3[0][1].count||1;
+            top3Html="<div class='mh-top'>"+top3.map(function(e,i){
+              return "<div class='mh-top-r'><span class='mh-med'>"+medals[i]+"</span>"
+                +"<span class='mh-top-n'><b>"+esc(e[0].split("+")[0].trim())+"</b><i class='mh-bar'><i style='width:"+Math.round(e[1].count/maxC*100)+"%'></i></i></span>"
+                +"<span class='mh-cnt'>"+e[1].count+"×</span></div>";
+            }).join("")+"</div>";
           }
-
-          // Filas de historial — colapsado: primeras 4 + resto desplegable
+          var MESES=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
           function filaHtml(f){
             var dt=new Date(f.fecha+"T12:00:00");
-            var dstr=(dt.getDate())+"/"+(dt.getMonth()+1);
-            if(f.faltó){
-              return "<div style='display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
-                +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.62rem;color:var(--mut);width:32px;flex-shrink:0'>"+dstr+"</span>"
-                +"<span style='font-size:0.75rem'>😴</span>"
-                +"<span style='font-size:0.68rem;color:color-mix(in srgb,var(--t-warn) 60%,transparent);flex:1;font-style:italic;letter-spacing:0.04em'>NO FUE</span>"
-                +"</div>";
-            }
-            return "<div style='display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--brd)'>"
-              +"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.62rem;color:var(--mut);width:32px;flex-shrink:0'>"+dstr+"</span>"
-              +"<span style='font-size:0.75rem'>"+f.icon+"</span>"
-              +"<span style='font-size:0.68rem;color:var(--ink);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'>"+f.drink.toUpperCase()+"</span>"
-              +(f.pagado>0?"<span style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.9rem;color:var(--t-ok)'>$"+Math.round(f.pagado)+"</span>"
-                :"<span style='font-size:0.62rem;color:var(--mut)'>—</span>")
-              +"</div>";
+            var pill="<span class='mh-fecha'><b>"+dt.getDate()+"</b><i>"+MESES[dt.getMonth()]+"</i></span>";
+            if(f.faltó)return "<div class='mh-row no'>"+pill+"<span class='mh-ic'>😴</span><span class='mh-tx'>No vine</span></div>";
+            return "<div class='mh-row'>"+pill+"<span class='mh-ic'>"+f.icon+"</span><span class='mh-tx'>"+esc(f.drink)+"</span>"
+              +(f.pagado>0?"<span class='mh-pago'>"+fmt$(Math.round(f.pagado))+"</span>":"<span class='mh-pago sin'>—</span>")+"</div>";
           }
           var filasHtml;
           if(!filas.length){
@@ -12153,6 +12136,28 @@ span.ct-x{cursor:default;opacity:0.4;}
 .mm-pagar{flex-shrink:0;padding:12px 14px;border-radius:12px;border:none;background:#009EE3;color:#fff;font-family:var(--font-body);font-weight:800;font-size:0.9rem;cursor:pointer;}
 .mm-ver{flex-shrink:0;padding:11px 14px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur);color:var(--ink);font-family:var(--font-body);font-weight:800;font-size:0.85rem;cursor:pointer;}
 .mm-card.ok .mm-ver{color:var(--t-ok);border-color:color-mix(in srgb,var(--grn) 35%,transparent);}
+
+/* Tu historial */
+.mh-top{display:flex;flex-direction:column;gap:2px;background:var(--sur2);border-radius:16px;padding:6px 14px;margin-bottom:16px;}
+.mh-top-r{display:flex;align-items:center;gap:12px;padding:8px 0;}
+.mh-top-r+.mh-top-r{border-top:1px solid var(--brd);}
+.mh-med{font-size:1.4rem;width:28px;text-align:center;}
+.mh-top-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.mh-top-n b{font-size:0.95rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mh-bar{display:block;height:6px;border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:hidden;}
+.mh-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--gold),var(--club-cel));}
+.mh-cnt{font-family:'Titillium Web',sans-serif;font-weight:900;font-size:1.15rem;color:var(--ink);}
+.mh-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--brd);}
+.mh-fecha{width:44px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding:4px 0;border-radius:10px;background:color-mix(in srgb,var(--gold) 12%,transparent);}
+.mh-fecha b{font-family:'Titillium Web',sans-serif;font-size:1.15rem;font-weight:900;line-height:1;color:var(--ink);}
+.mh-fecha i{font-style:normal;font-size:0.62rem;font-weight:800;letter-spacing:0.06em;color:var(--gold);}
+.mh-ic{font-size:1.15rem;}
+.mh-tx{flex:1;min-width:0;font-size:0.9rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mh-pago{font-family:'Titillium Web',sans-serif;font-weight:800;font-size:1.05rem;color:var(--t-ok);}
+.mh-pago.sin{color:var(--mut);}
+.mh-row.no .mh-fecha{background:var(--sur2);}
+.mh-row.no .mh-fecha i{color:var(--mut);}
+.mh-row.no .mh-tx{color:var(--mut);font-style:italic;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -12974,7 +12979,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.33.2";
+  var APP_VERSION="10.33.3";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
