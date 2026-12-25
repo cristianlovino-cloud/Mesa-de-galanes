@@ -11535,6 +11535,26 @@ button.pay-ck:active{transform:scale(0.88);}
 /* Todo en mayúsculas, pedido del club. Para volver atrás, borrar estas dos líneas */
 body{text-transform:uppercase;}
 input,textarea,select,option,[contenteditable]{text-transform:none;}
+
+/* ══ Encabezado v10.31: marca a la izquierda, acciones agrupadas a la derecha ══ */
+header .htop{display:flex;align-items:center;justify-content:flex-start;gap:12px;}
+header .hdr-escudo{width:58px;height:58px;object-fit:contain;flex-shrink:0;filter:drop-shadow(0 4px 10px color-mix(in srgb,var(--club-cel) 35%,transparent));}
+header .hdr-marca{min-width:0;display:flex;flex-direction:column;gap:3px;}
+header .hdr-sub{font-size:0.7rem;font-weight:800;letter-spacing:0.18em;color:var(--mut);}
+header{padding:16px 16px 14px!important;}
+header .nz{margin-top:12px;gap:10px;}
+.hdr-acc{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.hdr-acc .anio-hdr{margin:0;position:relative;}
+.hdr-acc .anio-hdr .anio-ring{width:46px;height:46px;}
+.hdr-acc .anio-hdr b{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:var(--gold);color:#fff;font-size:9px;font-weight:900;
+  padding:2px 6px;border-radius:100px;letter-spacing:0.04em;box-shadow:0 2px 6px rgba(0,0,0,0.15);}
+.hdr-acc.hdr-acc #campana-btn{width:46px;height:46px;border-radius:50%!important;display:flex;align-items:center;justify-content:center;padding:0!important;
+  background:var(--sur)!important;border:1.5px solid var(--brd)!important;box-shadow:0 2px 8px rgba(0,0,0,0.06)!important;font-size:1.25rem;}
+/* Fondo con un toque de los colores del club */
+body{background-image:radial-gradient(120% 60% at 100% 0%,color-mix(in srgb,var(--club-cel) 10%,transparent),transparent 60%),
+  radial-gradient(90% 50% at 0% 100%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 60%);background-attachment:fixed;}
+/* Todo en mayúsculas (lo que se escribe en los campos queda como se escribe) */
+body :not(input):not(textarea):not(select):not(option){text-transform:uppercase!important;}
 .cmp-btn{display:block;width:100%;margin:8px 0 4px;padding:12px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--t-bad) 45%,transparent);
   background:color-mix(in srgb,var(--t-bad) 6%,transparent);color:var(--t-bad);font-family:var(--font-body);font-weight:800;font-size:0.9rem;cursor:pointer;}
 .cmp-res{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;}
@@ -12217,14 +12237,16 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 <header>
   <div class="htop">
-    <div class="htit">Mesa de <span>Galanes</span></div>
-    <img src="icon-transparent.png" alt="7:45" style="width:68px;height:68px;object-fit:contain;flex-shrink:0;align-self:center;opacity:0.9;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--club-cel) 40%,transparent))" onerror="if(!this.dataset.r){this.dataset.r=1;var s=this;setTimeout(function(){s.src='icon-transparent.png?r='+Date.now();},1500);}else{this.replaceWith(Object.assign(document.createElement('span'),{textContent:'7:45',style:'font-weight:900;font-style:italic;font-size:0.9rem;color:var(--club-cel);align-self:center'}));}">
+    <img src="icon-transparent.png" alt="7:45" class="hdr-escudo" onerror="if(!this.dataset.r){this.dataset.r=1;var s=this;setTimeout(function(){s.src='icon-transparent.png?r='+Date.now();},1500);}else{this.replaceWith(Object.assign(document.createElement('span'),{textContent:'7:45',style:'font-weight:900;font-style:italic;font-size:0.9rem;color:var(--club-cel);align-self:center'}));}">
+    <div class="hdr-marca"><div class="htit">Mesa de <span>Galanes</span></div><div class="hdr-sub">CRR TENIS · SÁBADOS 7:45</div></div>
   </div>
   <div class="nz">
     <div id="prompt" onclick="showLoginScreen()" style="cursor:pointer">👤 Quien sos?</div>
     <div id="badge" onclick="toggleBadgeMenu()" style="cursor:pointer;position:relative"></div>
-    <button id="anio-hdr" class="anio-hdr" style="display:none" onclick="abrirHistorias()" aria-label="Tu año en la Mesa"><span class="anio-ring"><span>🎁</span></span><b id="anio-hdr-t">2026</b></button>
-    <button id="campana-btn" onclick="abrirAvisos()" style="margin-left:auto;position:relative" title="Avisos">🔔<span id="campana-cnt" style="display:none"></span></button>
+    <div class="hdr-acc">
+      <button id="anio-hdr" class="anio-hdr" style="display:none" onclick="abrirHistorias()" aria-label="Tu año en la Mesa"><span class="anio-ring"><span>🎁</span></span><b id="anio-hdr-t">2026</b></button>
+      <button id="campana-btn" onclick="abrirAvisos()" style="position:relative" title="Avisos">🔔<span id="campana-cnt" style="display:none"></span></button>
+    </div>
     <button id="letra-btn" onclick="cambiarLetra()" style="display:none" aria-hidden="true">Aa</button>
     <button id="theme-toggle-btn" style="display:none" aria-hidden="true"></button>
     <button id="vbtn" onclick="toggleVoice()" style="display:none" aria-hidden="true">🔇</button>
@@ -12851,7 +12873,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.30.1";
+  var APP_VERSION="10.31.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
