@@ -5326,7 +5326,18 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   };
 
   // Tira arriba de Cobranza: saldo de MP al empezar y cómo va quedando con cada pago
+  window.abrirMarcarPagos=function(){try{renderPagosDetail();}catch(e){}openModal("mpagosmod");};
+  function renderBtnMarcarPagos(){
+    var b=document.getElementById("btn-marcar-pagos");if(!b)return;
+    var pls={};Object.values(orders||{}).forEach(function(o){if(o&&o.player)pls[o.player]=1;});
+    var n=Object.keys(pls).length,ok=Object.keys(pls).filter(function(pl){return pagoTotal(pagos[pl]||{})>0;}).length;
+    var pc=n?Math.round(ok*100/n):0;
+    b.innerHTML="<div class='bmp-top'><span>💳 MARCAR PAGOS</span><b>"+ok+" de "+n+" pagaron</b><i>›</i></div>"
+      +"<div class='bmp-bar'><span style='width:"+pc+"%'></span></div>";
+    b.classList.toggle("completo",n>0&&ok===n);
+  }
   window.renderPagosHeader=function(){
+    try{renderBtnMarcarPagos();}catch(e){}
     var el=document.getElementById("mp-tira");if(!el)return;
     if(!isAdmin()){el.style.display="none";return;}
     var inicio=+window._mpSaldoInicio||0,entra=0,nTr=0;
@@ -5345,10 +5356,10 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     el.innerHTML="<span class='btn-mp'><img src='"+LOGO_MP+"' alt=''></span>"
       +"<div class='mpt-c'><small>Al empezar</small><b>"+(inicio?fmt$(inicio):"—")+"</b></div>"
       +"<div class='mpt-flecha'>→</div>"
-      +"<div class='mpt-c'><small>Entró</small><b class='ok'>+"+fmt$(entra)+"</b><em>"+nTr+" transfer"+(nTr===1?"":"s")+"</em></div>"
+      +"<div class='mpt-c'><small>Entró ("+nTr+")</small><b class='ok'>+"+fmt$(entra)+"</b></div>"
       +(sale?"<div class='mpt-c'><small>Al bar</small><b class='bad'>−"+fmt$(sale)+"</b></div>":"")
       +"<div class='mpt-flecha'>→</div>"
-      +"<div class='mpt-c fin'><small>Debería haber</small><b>"+fmt$(ahora)+"</b></div>"
+      +"<div class='mpt-c fin'><small>Hay</small><b>"+fmt$(ahora)+"</b></div>"
       +(inicio?"":"<div class='mpt-falta'>Cargá el saldo de inicio en Caja</div>");
   };
   window.calcularSaldoMP=function(){
@@ -12591,6 +12602,29 @@ html{font-synthesis:none;}
 .mpt-c.fin b{font-size:1.15rem;color:#009EE3;}
 .mpt-flecha{color:var(--mut);font-size:0.9rem;}
 .mpt-falta{flex-basis:100%;font-size:0.72rem;color:var(--t-warn);}
+
+/* v10.37.5 pagos en módulo aparte + tira compacta */
+.mp-tira{flex-wrap:nowrap!important;gap:8px!important;padding:9px 10px!important;}
+.mp-tira .btn-mp{flex-shrink:0;}
+.mpt-c{min-width:0;}
+.mpt-c b{font-size:0.95rem!important;white-space:nowrap;}
+.mpt-c.fin{margin-left:auto;text-align:right;}
+.mpt-c.fin b{font-size:1.08rem!important;}
+.mpt-flecha{flex-shrink:0;}
+.btn-marcar-pagos{width:100%;display:block;text-align:left;padding:14px 16px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--gold) 45%,var(--brd));background:var(--card);cursor:pointer;font-family:var(--font-body);color:var(--ink);margin-bottom:12px;}
+.bmp-top{display:flex;align-items:center;gap:10px;}
+.bmp-top span{font-size:1rem;font-weight:600;letter-spacing:0.04em;}
+.bmp-top b{margin-left:auto;font-size:0.92rem;font-weight:600;color:var(--mut);}
+.bmp-top i{font-style:normal;font-size:1.4rem;color:var(--gold);line-height:1;}
+.bmp-bar{height:6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);margin-top:10px;overflow:hidden;}
+.bmp-bar span{display:block;height:100%;background:var(--gold);border-radius:99px;transition:width 0.3s;}
+.btn-marcar-pagos.completo{border-color:color-mix(in srgb,var(--grn) 45%,var(--brd));}
+.btn-marcar-pagos.completo .bmp-bar span{background:var(--t-ok);}
+.btn-marcar-pagos.completo .bmp-top b{color:var(--t-ok);}
+#mpagosmod .mpm{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-sizing:border-box;}
+.mpm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.mpm-t{font-size:1.3rem;font-weight:700;color:var(--ink);}
+.mpm-x{width:38px;height:38px;border-radius:50%;border:1px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:1rem;cursor:pointer;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -13044,7 +13078,7 @@ html{font-synthesis:none;}
         </div>
         <div id="pagos-pendientes" class="surf" style="display:none;margin:0 0 12px;padding:14px 16px;border-left:3px solid var(--gold)"></div>
         <div id="pago-resumen" class="surf" style="margin:0 0 12px;padding:14px 16px"></div>
-        <div id="pagos-detail-panel"></div>
+        <button id="btn-marcar-pagos" class="btn-marcar-pagos" onclick="abrirMarcarPagos()"></button>
       </div>
     </div>
   </div>
@@ -13062,6 +13096,13 @@ html{font-synthesis:none;}
   </div>
 
 <!-- MODALES -->
+<div class="modal-overlay" id="mpagosmod" onclick="if(event.target===this)closeModal('mpagosmod')">
+  <div class="modal mpm">
+    <div class="mh2"></div>
+    <div class="mpm-head"><div class="mpm-t">💳 Marcar pagos</div><button class="mpm-x" onclick="closeModal('mpagosmod')" aria-label="Cerrar">✕</button></div>
+    <div id="pagos-detail-panel"></div>
+  </div>
+</div>
 <div class="modal-overlay mc" id="mnombre" onclick="if(event.target===this)closeModal('mnombre')">
   <div class="modal">
     <div style="text-align:center;margin-bottom:18px"><div style="font-size:3rem;margin-bottom:8px">☕</div><div style="font-family:'Titillium Web',sans-serif;font-weight:700;text-transform:uppercase;font-size:1.8rem;letter-spacing:1px;color:#1a0e04">Mesa de Galanes</div><div style="font-size:0.76rem;color:#9a7a5a;margin-top:4px">Sabado 7:45 — CRR Tenis</div></div>
@@ -13411,7 +13452,7 @@ html{font-synthesis:none;}
 </div>
 
 <script>
-  var APP_VERSION="10.37.4";
+  var APP_VERSION="10.37.5";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
