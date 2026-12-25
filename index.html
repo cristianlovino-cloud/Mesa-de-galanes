@@ -72,6 +72,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     return "";
   }
   window.logoMedio=logoMedio;
+  // Logo de MP en el botón de pagar, en una burbuja blanca para que se vea sobre el azul
+  function logoBtnMP(){return "<span class='btn-mp'><img src='"+LOGO_MP+"' alt=''></span>";}
   function normName(n){
     return (n||"").trim().toUpperCase()
       .normalize("NFD").replace(/[̀-ͯ]/g,"")
@@ -6701,7 +6703,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       h+="<div class='tp-req'><span>Avisaste "+(miReq.tipo==="cash"?"💵 efectivo":"📲 transferencia")+" de "+fmt$(miReq.monto)+"</span>"
         +"<button onclick='cancelarMiPago(\""+miReq.key+"\")'>cancelar</button></div>";
     } else if(deuda>0&&pagado<deuda-0.5){
-      h+="<button class='tp-pagar' onclick='abrirPagoModal("+Math.round(deuda-pagado)+")'>💳 PAGAR "+fmt$(deuda-pagado).replace("$","$")+"</button>";
+      h+="<button class='tp-pagar' onclick='abrirPagoModal("+Math.round(deuda-pagado)+")'>"+logoBtnMP()+" PAGAR "+fmt$(deuda-pagado).replace("$","$")+"</button>";
     }
     if(pagoOk){
       h+="<div class='tp-fin'>Nos vemos el sábado ☕ <button onclick='agregarAcomp()'>+ agregar algo</button></div>";
@@ -6730,7 +6732,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var txt=misPed.map(function(o){return esc(o.drink);}).join(" · ");
     var req=null;Object.keys(pagoReqs||{}).forEach(function(k){var r=pagoReqs[k];if(r&&r.player===me&&r.estado==="pendiente")req=r;});
     el.innerHTML="<div class='mm-card"+(falta<=0?" ok":"")+"'><div class='mm-tx'><span>TU PEDIDO"+(function(){try{var r=rachaDe(me);return r>=2?" · <i class='mm-racha'>🔥 "+r+" SÁBADOS SEGUIDOS</i>":"";}catch(e){return "";}})()+"</span><b>"+(misPed[0].icon||"☕")+" "+txt+"</b></div>"
-      +(falta>0&&deuda>0&&!req?"<button class='mm-pagar' onclick='abrirPagoModal("+falta+")'>💳 PAGAR "+fmt$(falta)+"</button>"
+      +(falta>0&&deuda>0&&!req?"<button class='mm-pagar' onclick='abrirPagoModal("+falta+")'>"+logoBtnMP()+" PAGAR "+fmt$(falta)+"</button>"
         :"<button class='mm-ver' onclick=\"switchTab('pedir')\">"+(req?"⏳ AVISADO":falta<=0&&deuda>0?"✓ PAGADO":"VER")+"</button>")+"</div>";
   }
   window.renderMesaMio=renderMesaMio;
@@ -6812,7 +6814,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       html+="<button onclick='abrirPagoModal("+Math.round(deuda-pagado)+")' style='width:100%;margin-top:12px;padding:13px;border-radius:12px;border:none;"
         +"background:#009EE3;color:#fff;font-family:var(--font-body);font-size:0.8rem;font-weight:700;letter-spacing:0.05em;cursor:pointer;"
         +"box-shadow:0 4px 14px rgba(0,158,227,0.35);display:flex;align-items:center;justify-content:center;gap:8px'>"
-        +"💳 PAGAR $"+Math.round(deuda-pagado).toLocaleString("es-AR")
+        +logoBtnMP()+" PAGAR $"+Math.round(deuda-pagado).toLocaleString("es-AR")
         +"</button>";
     }
     html+="</div>";
@@ -12537,6 +12539,9 @@ span.ct-x{cursor:default;opacity:0.4;}
 .gp-opt .logo-medio.lm-mp{height:22px;}
 .gp-opt .logo-medio.lm-modo{height:18px;border-radius:5px;}
 .medio-fav .logo-medio{height:0.95em;}
+
+.btn-mp{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:999px;padding:3px 7px;margin-right:6px;vertical-align:middle;box-shadow:0 1px 3px rgba(0,0,0,0.15);}
+.btn-mp img{height:1.05em;width:auto;display:block;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -13356,7 +13361,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.37.1";
+  var APP_VERSION="10.37.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
