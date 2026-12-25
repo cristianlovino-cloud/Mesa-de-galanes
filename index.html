@@ -748,6 +748,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   function puedeOperar(){return isAdmin()||isMozo();}
   function renderMyName(){
     window._me=me;window._isAdmin=isAdmin();
+    setTimeout(function(){try{renderAnioPill();}catch(e){}},50);
     var b=document.getElementById("badge");
     b.innerHTML=(isAdmin()?"⚙️ ":"")+me+"<span class='lx' onclick='logout(event)'>✕</span>";
     b.style.cssText="display:flex!important;align-items:center";document.getElementById("prompt").style.display="none";
@@ -6712,7 +6713,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var falta=Math.round(deuda-pagado);
     var txt=misPed.map(function(o){return esc(o.drink);}).join(" · ");
     var req=null;Object.keys(pagoReqs||{}).forEach(function(k){var r=pagoReqs[k];if(r&&r.player===me&&r.estado==="pendiente")req=r;});
-    el.innerHTML="<div class='mm-card"+(falta<=0?" ok":"")+"'><div class='mm-tx'><span>TU PEDIDO</span><b>"+(misPed[0].icon||"☕")+" "+txt+"</b></div>"
+    el.innerHTML="<div class='mm-card"+(falta<=0?" ok":"")+"'><div class='mm-tx'><span>TU PEDIDO"+(function(){try{var r=rachaDe(me);return r>=2?" · <i class='mm-racha'>🔥 "+r+" SÁBADOS SEGUIDOS</i>":"";}catch(e){return "";}})()+"</span><b>"+(misPed[0].icon||"☕")+" "+txt+"</b></div>"
       +(falta>0&&deuda>0&&!req?"<button class='mm-pagar' onclick='abrirPagoModal("+falta+")'>💳 PAGAR "+fmt$(falta)+"</button>"
         :"<button class='mm-ver' onclick=\"switchTab('pedir')\">"+(req?"⏳ AVISADO":falta<=0&&deuda>0?"✓ PAGADO":"VER")+"</button>")+"</div>";
   }
@@ -7905,8 +7906,10 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var anio=mes===0?d.getFullYear()-1:d.getFullYear();
     var temporada=(mes===11||mes===0);
     var k=(me||"")+"|"+Object.keys(historico||{}).length+"|"+temporada;
-    if(k===_anioPillKey)return;_anioPillKey=k;
-    var ok=temporada&&me&&!!wrappedDe(me);
+    if(k===_anioPillKey)return;
+    var ok=false;
+    try{ok=temporada&&me&&!!wrappedDe(me);}catch(e){console.warn("anioPill",e);return;}  // si falla, reintenta en el próximo render
+    _anioPillKey=k;
     el.style.display=ok?"flex":"none";
     var row=document.getElementById("avisos-row");if(row)row.classList.remove("con-anio");
     if(!ok)return;
@@ -8673,7 +8676,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var nuevo=!primeraVez&&!_liveVistos[o.key];
       feed+="<div class='ml-row"+(nuevo?" nuevo":"")+"'>"
         +"<div class='ml-av' style='background:"+col(o.player)+"'>"+ini(o.player)+"</div>"
-        +"<div class='ml-who'><b>"+esc(o.player)+"</b><span>"+(o.icon||"☕")+" "+esc(o.drink||"")+"</span></div>"
+        +"<div class='ml-who'><b>"+esc(o.player)+(function(){try{var r=rachaDe(o.player);return r>=3?" <i class='ml-racha'>🔥"+r+"</i>":"";}catch(e){return "";}})()+"</b><span>"+(o.icon||"☕")+" "+esc(o.drink||"")+"</span></div>"
         +(enviado(o.player)?"<em class='ml-ok'>✓</em>":"<em class='ml-pend'>sin enviar</em>")
         +"<time>"+haceTxt(o.ts)+"</time></div>";
     });
@@ -12437,6 +12440,8 @@ span.ct-x{cursor:default;opacity:0.4;}
 .fest-t{font-weight:900;font-size:1.35rem;color:var(--ink);margin-top:10px;letter-spacing:0.02em;}
 .fest-s{font-size:0.95rem;color:var(--mut);margin-top:6px;line-height:1.35;}
 .fest-card button{margin-top:16px;width:100%;padding:13px;border:none;border-radius:14px;background:var(--gold);color:var(--on-acc);font-weight:800;font-size:1rem;}
+
+.mm-racha,.ml-racha{font-style:normal;color:#f97316;font-weight:800;letter-spacing:0;white-space:nowrap;}
 </style>
 <script>
 // ── TEMA: detección + aplicación ANTES del primer paint (evita flash) ──────
@@ -13258,7 +13263,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.36.1";
+  var APP_VERSION="10.36.2";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
