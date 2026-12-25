@@ -600,25 +600,77 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     setTimeout(function(){showLoginScreen();},150);
   };
   // ── PIN del admin: el nombre solo no alcanza ──
-  var _pinRemoto=null,_pinCargado=false;
+  // Dos modos:
+  //  · Abierto (sin reglas en Firebase): el PIN cifrado está en config/adminPin y el celu lo compara.
+  //  · Seguro (con reglas publicadas): el PIN está en config/pinSecreto y nadie lo puede leer. Para ser admin el celu
+  //    se anota en config/adminUids/<su id> con el PIN cifrado, y Firebase solo lo acepta si coincide.
+  var _pinRemoto=null,_pinCargado=false,_modoSeguro=false,_miUid=null,_uidOk=null,_migrado=false;
   function esNombreAdmin(n){return !!(n&&ADMIN&&String(n).trim().toLowerCase()===ADMIN.trim().toLowerCase());}
   function _adminVerificado(){
     var loc=localStorage.getItem("admin_ok")||"";
-    if(!_pinCargado)return !!loc;            // mientras carga, confía en un celu ya verificado
-    return !!_pinRemoto&&loc===_pinRemoto;   // si se cambia el PIN, los otros celus pierden el admin
+    if(!_pinCargado)return !!loc;                       // mientras carga, confía en un celu ya verificado
+    if(_modoSeguro)return _uidOk===null?!!loc:!!_uidOk; // con reglas: manda lo que dice Firebase
+    return !!_pinRemoto&&loc===_pinRemoto;              // sin reglas: si cambia el PIN, los otros celus lo pierden
   }
   function isAdmin(){return esNombreAdmin(me)&&_adminVerificado();}
   async function _hashPin(pin){
     var buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("mesa-galanes|"+ADMIN.toLowerCase()+"|"+pin));
     return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
   }
-  onValue(ref(db,"config/adminPin"),function(s){
-    _pinRemoto=s.exists()?s.val():null;_pinCargado=true;
-    chequearAdmin();
+  authReady.then(function(u){
+    _miUid=u.uid;window._miUid=u.uid;
+    onValue(ref(db,"config/adminUids/"+u.uid),function(s){
+      _uidOk=s.exists()?((s.val()||{}).h||true):false;
+      if(_modoSeguro&&_uidOk&&esNombreAdmin(me))localStorage.setItem("admin_ok",String(_uidOk));
+      chequearAdmin();
+    },function(){_uidOk=false;});
   });
+  authReady.then(function(){  // leer recién con sesión: sin sesión cualquier lectura da "permiso denegado"
+    onValue(ref(db,"config/adminPin"),function(s){
+      _pinRemoto=s.exists()?s.val():null;_pinCargado=true;
+      migrarSecreto();chequearAdmin();
+    },function(err){
+      // Permiso denegado con sesión = ya están las reglas: el PIN no se puede leer
+      _modoSeguro=true;_pinCargado=true;chequearAdmin();
+    });
+  });
+  // Sin reglas todavía: el celu del admin deja preparado el PIN en secret/ y se anota, para cuando se publiquen
+  async function migrarSecreto(){
+    if(_migrado||_modoSeguro||!_pinRemoto||!isAdmin())return;
+    _migrado=true;
+    try{await authReady;
+      try{await set(ref(db,"config/pinSecreto"),_pinRemoto);}catch(e){console.warn("pinSecreto",e);}
+      await set(ref(db,"config/adminUids/"+_miUid),{h:_pinRemoto,ts:Date.now()});
+    }catch(e){console.warn("migrarSecreto",e);}
+  }
   function chequearAdmin(){
-    if(!_pinCargado||!esNombreAdmin(me)||_adminVerificado())return;
-    abrirPinAdmin({modo:_pinRemoto?"entrar":"crear",enSesion:true});
+    if(!_pinCargado||!esNombreAdmin(me))return;
+    if(_modoSeguro&&_uidOk===null)return;
+    if(_adminVerificado()){migrarSecreto();return;}
+    abrirPinAdmin({modo:(_modoSeguro||_pinRemoto)?"entrar":"crear",enSesion:true});
+  }
+  // Anota este celu como admin. En modo seguro Firebase rechaza si el PIN no coincide.
+  async function _anotarAdmin(h){
+    await authReady;
+    await set(ref(db,"config/adminUids/"+_miUid),{h:h,ts:Date.now()});
+  }
+  async function _guardarPinNuevo(h,cambiar){
+    await authReady;
+    if(!_modoSeguro){
+      await set(ref(db,"config/adminPin"),h);                 // modo abierto: esto es lo que manda
+      try{await set(ref(db,"config/pinSecreto"),h);}catch(e){console.warn("pinSecreto",e);}
+      try{await _anotarAdmin(h);}catch(e){console.warn("adminUids",e);}
+    }else{
+      await set(ref(db,"config/pinSecreto"),h);
+      await _anotarAdmin(h);
+    }
+    if(cambiar){ // los otros celus pierden el admin
+      try{
+        var sn=await get(ref(db,"config/adminUids"));
+        var v=sn.exists()?sn.val():{};
+        for(var k in v){if(k!==_miUid)await set(ref(db,"config/adminUids/"+k),null);}
+      }catch(e){console.warn("limpiar adminUids",e);}
+    }
   }
   window.abrirPinAdmin=function(opt){
     opt=opt||{};
@@ -652,15 +704,27 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(crear){
         var p2=(document.getElementById("pin-2").value||"").trim();
         if(p1!==p2){err("No coinciden");return;}
+        if(opt.cambiar&&!_adminVerificado()){err("Solo el admin puede cambiarlo");return;}
         var h=await _hashPin(p1);
-        try{await set(ref(db,"config/adminPin"),h);}catch(e){err("No se pudo guardar, probá de nuevo");return;}
-        localStorage.setItem("admin_ok",h);_pinRemoto=h;
+        try{await _guardarPinNuevo(h,!!opt.cambiar);}catch(e){console.error(e);err("No se pudo guardar ("+String(e&&(e.code||e.message)||"error").replace("PERMISSION_DENIED","sin permiso")+")");return;}
+        localStorage.setItem("admin_ok",h);if(!_modoSeguro)_pinRemoto=h;else _uidOk=h;
         ov.remove();showToast(opt.cambiar?"🔑 PIN cambiado. Los otros celus lo van a pedir":"🔑 PIN creado");
       }else{
         var bl=+localStorage.getItem("pin_bloq")||0;
         if(Date.now()<bl){err("Muchos intentos. Esperá "+Math.ceil((bl-Date.now())/1000)+" s");return;}
         var h2=await _hashPin(p1);
-        if(h2!==_pinRemoto){
+        var bien;
+        if(_modoSeguro){
+          try{await _anotarAdmin(h2);bien=true;}catch(e){
+            // ¿No hay PIN secreto todavía? Firebase solo deja crearlo si no existe
+            try{await set(ref(db,"config/pinSecreto"),h2);await _anotarAdmin(h2);bien=true;}catch(e2){bien=false;}
+          }
+          if(bien)_uidOk=h2;
+        }else{
+          bien=(h2===_pinRemoto);
+          if(bien){try{await _anotarAdmin(h2);}catch(e){}}
+        }
+        if(!bien){
           var n=(+localStorage.getItem("pin_mal")||0)+1;localStorage.setItem("pin_mal",n);
           if(n>=5){localStorage.setItem("pin_bloq",Date.now()+60000);localStorage.setItem("pin_mal",0);err("Muchos intentos. Esperá 60 s");}
           else err("PIN incorrecto");
@@ -13194,7 +13258,7 @@ span.ct-x{cursor:default;opacity:0.4;}
 </div>
 
 <script>
-  var APP_VERSION="10.35.0";
+  var APP_VERSION="10.36.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
