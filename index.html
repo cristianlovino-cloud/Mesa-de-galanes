@@ -2848,6 +2848,46 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     },1500);
   }
   window._avisarCambioPrecio=avisarCambioPrecio;
+  // ══ COMBOS DEL BAR: bebida + comida con precio cerrado (pisa la suma) ══
+  // beb = lo que piden (menú de la mesa) · com = comida; "2_medialunas" vale para saladas y dulces
+  var COMBOS_DEF=[{beb:"cafe_con_leche",com:"2_medialunas",name:"Cafe con Leche + 2 Medialunas",precio:5000}];
+  function combosBar(){
+    var c=carta&&carta.combos;
+    return ((c&&c.ts)?(c.lista||[]):COMBOS_DEF).filter(function(x){return x&&x.beb&&x.com;});
+  }
+  function comGrupo(x){return ckey(x).replace(/^(\d+_medialunas)_.*$/,"$1");}
+  function comboId(c){return "k:"+(c.beb+"__"+c.com).replace(/[^a-z0-9_]/g,"");}
+  function comboDe(o){
+    if(!o||o.soloExtra||!o.drink||!o.extra||o.extra==="Sin acompanamiento"||!cartaActiva())return null;
+    var mi=itemDeNombre(o.drink),b=ckey(mi?mi.name:String(o.drink).split(" + ")[0].trim()),g=comGrupo(o.extra);
+    return combosBar().filter(function(c){return c.precio>0&&c.beb===b&&c.com===g;})[0]||null;
+  }
+  async function guardarCombos(l){
+    var v={ts:Date.now(),lista:l};
+    await set(ref(db,"config/carta/combos"),v);carta.combos=v;
+  }
+  window.comboAgregar=async function(){
+    if(!isAdmin())return;
+    var sb=document.getElementById("ct-kb"),sc=document.getElementById("ct-kc"),ip=document.getElementById("ct-kp");
+    var pr=parseFloat(ip&&ip.value)||0;
+    if(!sb.value||!sc.value||!(pr>0)){showToast("Elegí bebida, comida y precio");return;}
+    var l=combosBar().slice();
+    if(l.some(function(c){return c.beb===sb.value&&c.com===sc.value;})){showToast("Ese combo ya está");return;}
+    l.push({beb:sb.value,com:sc.value,name:sb.options[sb.selectedIndex].text+" + "+sc.options[sc.selectedIndex].text,precio:pr});
+    try{
+      if(_preciosSucio){clearTimeout(_preciosTimer);await window.guardarPreciosAuto();}
+      await guardarCombos(l);renderDrinks();renderOrders();renderMiSaldo();abrirCarta();showToast("🧾 Combo agregado");
+    }catch(e){console.error("comboAgregar",e);showToast("⚠ No se pudo guardar el combo");}
+  };
+  window.comboQuitar=async function(i){
+    if(!isAdmin())return;var l=combosBar().slice(),c=l[i];if(!c)return;
+    if(!await confirmar("Se vuelve a cobrar sumando bebida + comida.",{titulo:"¿Quitar "+c.name+"?",icono:"🗑",okTxt:"Quitar",peligro:true}))return;
+    l.splice(i,1);
+    try{
+      if(_preciosSucio){clearTimeout(_preciosTimer);await window.guardarPreciosAuto();l=combosBar().filter(function(x){return comboId(x)!==comboId(c);});}
+      await guardarCombos(l);renderDrinks();renderOrders();renderMiSaldo();abrirCarta();
+    }catch(e){console.error("comboQuitar",e);showToast("⚠ No se pudo guardar");}
+  };
   function precioDetalleVivo(o){
     // Precio cargado a mano: manda sobre cualquier cálculo
     if(o&&o.precioManual>0){
@@ -2861,7 +2901,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         var ps=(preciosSolos||{})[ckey(o.drink)]||0;
         return {ok:true,d:null,base:ps,add:0,total:ps,nombre:o.drink,extra:null,faltaBase:!ps,faltaAdd:false};
       }
-      var cd=bebidaDe(o);
+      var cd=bebidaDe(o),cbo=comboDe(o);
+      if(cbo)return {ok:true,d:cd,base:cbo.precio,add:0,total:cbo.precio,nombre:String(o.drink).split(" + ")[0],extra:o.extra,faltaBase:false,faltaAdd:false,esCombo:true,combo:cbo};
       if(!cd)return {ok:false,d:null,base:0,add:0,total:0,nombre:(o&&o.drink)||"?",extra:null,faltaBase:true,faltaAdd:false};
       var cb=cd.precio||0,ca=cx?((preciosSolos||{})[ckey(o.extra)]||0):0;
       return {ok:true,d:cd,base:cb,add:ca,total:cb+ca,nombre:cd.name,extra:cx?o.extra:null,faltaBase:!cb,faltaAdd:cx&&!ca};
@@ -3352,7 +3393,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var opc=["Sin acompanamiento"].concat(comidaCarta());
       opc.forEach(function(ex){
         var sin=ex==="Sin acompanamiento",pe=sin?0:((preciosSolos||{})[ckey(ex)]||0);
-        var tot=bp+pe;
+        var cbo=sin?null:comboDe({drink:d.name,extra:ex}),tot=cbo?cbo.precio:bp+pe;if(cbo)pe=pe||tot;
         h+="<button class='xbtn xbtn-c' onclick='confirmOrder(this)' data-extra='"+String(ex).replace(/'/g,"&#39;")+"'>"
           +"<span>"+(sin?"Solo la bebida":esc(ex))+"</span>"
           +"<em"+(!sin&&!pe?" class='sp'":"")+">"+(sin?(bp?fmt$(bp):""):(pe?fmt$(tot):"sin precio"))+"</em></button>";
@@ -4225,11 +4266,17 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(d.sub){var k=ckey(d.sub);(subs[k]=subs[k]||{sub:d.sub,n:[],p:d.precio||0}).n.push(d.name);}
     });
     Object.keys(subs).forEach(function(k){var g=subs[k];if(g.n.length>1)cs.push({id:"g:"+k,tipo:"g",label:"⭐ "+g.sub+" ("+g.n.join(", ")+")",precio:g.p,tk:tokensTk(g.sub)});});
+    combosBar().forEach(function(c){cs.push({id:comboId(c),tipo:"k",label:"🧾 "+c.name,precio:c.precio||0,tk:tokensTk(c.beb+"_"+c.com)});});
     comidaCarta().forEach(function(c){cs.push({id:"c:"+ckey(c),tipo:"c",label:"🍽️ "+c,precio:(preciosSolos||{})[ckey(c)]||0,tk:tokensTk(c)});});
     return cs;
   }
   function matchTk(desc,cs){
     var al=(carta&&carta.alias)||{},ak=ckey(desc).replace(/[^a-z0-9_]/g,"");
+    // El combo exacto le gana a lo aprendido antes de que existieran los combos
+    var dk=tokensTk(desc),kk=al[ak]==="x"?null:cs.filter(function(c){
+      return c.tipo==="k"&&c.tk.length===dk.length&&c.tk.every(function(t,i){var w=dk[i];return t===w||(w.length>=3&&t.indexOf(w)===0);});
+    })[0];
+    if(kk)return {c:kk,seguro:true};
     if(al[ak]){var f=cs.filter(function(c){return c.id===al[ak];})[0];if(f)return {c:f,seguro:true};if(al[ak]==="x")return {ignorar:true};}
     var dt=tokensTk(desc),best=null,bs=0;
     cs.forEach(function(c){
@@ -4238,7 +4285,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         var j=c.tk.findIndex(function(t,ix){return !usados[ix]&&(t===w||(w.length>=3&&t.indexOf(w)===0)||(t.length>=3&&w.indexOf(t)===0));});
         if(j>=0){usados[j]=1;hit++;}
       });
-      if(!hit)return;
+      if(!hit||(c.tipo==="k"&&hit<c.tk.length))return;   // un combo se reconoce entero o nada
       var sc=hit/dt.length-0.15*(c.tk.length-Object.keys(usados).length)/Math.max(1,c.tk.length);
       if(c.tipo==="g")sc+=0.02;
       if(sc>bs){bs=sc;best=c;}
@@ -4308,7 +4355,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   window.aplicarTicket=async function(btn){
     var r=_tkRev;if(!r)return;if(btn){btn.disabled=true;btn.textContent="Guardando…";}
     try{
-      var nd=(drinks||[]).slice(),ns=Object.assign({},preciosSolos||{}),lc=comidaCarta().slice();
+      var nd=(drinks||[]).slice(),ns=Object.assign({},preciosSolos||{}),lc=comidaCarta().slice(),nk=combosBar().slice(),kCamb=false;
       var al=Object.assign({},(carta&&carta.alias)||{}),log=[];
       r.items.forEach(function(it){
         var ak=ckey(it.desc).replace(/[^a-z0-9_]/g,"");
@@ -4321,11 +4368,13 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         var tp=it.dest.slice(0,1),k=it.dest.slice(2);
         if(tp==="b")nd=nd.map(function(d){if(d&&ckey(d.name)===k&&d.precio!==it.u){log.push(d.name+" "+fmt$(it.u));return Object.assign({},d,{precio:it.u});}return d;});
         if(tp==="g")nd=nd.map(function(d){if(d&&d.sub&&ckey(d.sub)===k&&d.precio!==it.u){log.push(d.name+" "+fmt$(it.u));return Object.assign({},d,{precio:it.u});}return d;});
+        if(tp==="k")nk=nk.map(function(c){if(comboId(c)===it.dest&&c.precio!==it.u){kCamb=true;log.push(c.name+" "+fmt$(it.u));return Object.assign({},c,{precio:it.u});}return c;});
         if(tp==="c"&&ns[k]!==it.u){ns[k]=it.u;log.push(k.replace(/_/g," ")+" "+fmt$(it.u));}
       });
       await set(rD,nd);await set(rSolos,ns);
       await set(ref(db,"config/carta/comida"),lc);
       await set(ref(db,"config/carta/alias"),al);
+      if(kCamb)await guardarCombos(nk);
       await set(ref(db,"config/carta/ultimoTicket"),{ts:Date.now(),por:me||"?",total:r.total||r.suma,cambios:log});
       drinks=nd;preciosSolos=ns;carta.comida=lc;carta.alias=al;
       var ov=document.getElementById("mtkrev");if(ov)ov.remove();
@@ -4385,6 +4434,17 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         +(hoyUsa[ckey(d.name)]?"<span class='ct-x' title='Pedido hoy'>·</span>":"<button class='ct-x' onclick='cartaQuitar(\"b\","+i+")' aria-label='Quitar'>✕</button>")+"</div>";
     });
     h+="<div class='ct-add'><input id='ct-nb' placeholder='Agregar bebida (ej: Jugo de naranja)'><button onclick='cartaAgregar(\"b\")'>+</button></div></div>";
+    h+="<div class='ct-sec'>🧾 COMBOS DEL BAR <span>· precio cerrado, no suma</span></div><div class='surf ct-box'>";
+    combosBar().forEach(function(c,i){
+      h+="<div class='ct-row"+(c.precio?"":" ct-falta")+"'><span class='ct-n'>"+esc(c.name)+"</span>"+inp("data-combo='"+i+"'",c.precio)
+        +"<button class='ct-x' onclick='comboQuitar("+i+")' aria-label='Quitar'>✕</button></div>";
+    });
+    var kb={},kc={};
+    (menuMesa()||drinks||[]).forEach(function(d){if(d&&d.name)kb[ckey(d.name)]=d.name;});
+    comidaCarta().forEach(function(c){var g=comGrupo(c);kc[g]=g===ckey(c)?c:String(c).split(" ").slice(0,2).join(" ");});
+    function kop(t,m){return "<option value=''>"+t+"</option>"+Object.keys(m).map(function(k){return "<option value='"+esc(k)+"'>"+esc(m[k])+"</option>";}).join("");}
+    h+="<div class='ct-add' style='flex-direction:column'><select id='ct-kb' class='mn-sel'>"+kop("Bebida…",kb)+"</select><select id='ct-kc' class='mn-sel'>"+kop("Comida…",kc)+"</select>"
+      +"<div style='display:flex;gap:6px'><input id='ct-kp' type='number' inputmode='numeric' min='0' step='100' placeholder='Precio del combo'><button onclick='comboAgregar()'>+</button></div></div></div>";
     h+="<div class='ct-sec'>🍞 PARA COMER <span>· se suma a la bebida</span></div><div class='surf ct-box'>";
     comidaCarta().forEach(function(c,i){
       var pc=(preciosSolos||{})[ckey(c)]||0;
@@ -4525,7 +4585,14 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         if(v>0)ns[k]=v;else delete ns[k];
         inp.closest(".ct-row").classList.toggle("ct-falta",!v);
       });
+      var nk=combosBar().map(function(c){return Object.assign({},c);}),kCamb=false;
+      grid.querySelectorAll("input[data-combo]").forEach(function(inp){
+        var c=nk[+inp.getAttribute("data-combo")],v=parseFloat(inp.value)||0;
+        if(c&&(c.precio||0)!==v){c.precio=v;kCamb=true;}
+        inp.closest(".ct-row").classList.toggle("ct-falta",!v);
+      });
       drinks=nd;preciosSolos=ns;
+      if(kCamb)await guardarCombos(nk);
       if(camb)await set(rD,nd);
       await set(rSolos,Object.keys(ns).length?ns:null);
       _preciosSucio=false;
@@ -4935,6 +5002,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var pd=precioDetalle(o);
       if(o.precioManual>0){add("m:"+ckey(o.drink||"?"),(o.drink||"?")+" (precio a mano)",pd.total);return;}
       if(o.soloExtra){add("c:"+ckey(o.drink),o.drink,pd.total);return;}
+      if(pd.combo){add(comboId(pd.combo),pd.combo.name,pd.total);return;}
       add("b:"+ckey(pd.nombre),pd.nombre,pd.base);
       if(pd.extra)add("c:"+ckey(pd.extra),pd.extra,pd.add);
     });
@@ -5033,6 +5101,10 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     (drinks||[]).forEach(function(d){
       if(!d||!d.name)return;var k="b:"+ckey(d.name);vistos[k]=1;
       filas.push({k:k,tipo:"b",label:d.name,icon:d.icon||"☕",u:d.precio||0,app:app[k]?app[k].q:0});
+    });
+    combosBar().forEach(function(c){
+      var k=comboId(c);vistos[k]=1;
+      filas.push({k:k,tipo:"b",label:c.name,icon:"🧾",u:c.precio||0,app:app[k]?app[k].q:0});
     });
     comidaCarta().forEach(function(c){
       var k="c:"+ckey(c);vistos[k]=1;
@@ -6187,6 +6259,12 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var sinExtra=mios.find(function(e){
       var o=e[1];
       return !o.soloExtra&&(!o.extra||o.extra==="Sin acompanamiento");
+    });
+
+    // Si con eso se arma un combo, mostrar lo que realmente se agrega a la cuenta
+    if(sinExtra)acomps.forEach(function(x){
+      var cbo=comboDe({drink:sinExtra[1].drink,extra:x.nombre});
+      if(cbo)x.precio=Math.max(0,cbo.precio-precioPedido(sinExtra[1]));
     });
 
     function fila(x,i){
@@ -13452,7 +13530,7 @@ html{font-synthesis:none;}
 </div>
 
 <script>
-  var APP_VERSION="10.37.5";
+  var APP_VERSION="10.38.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
