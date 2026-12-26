@@ -450,6 +450,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         deudas=s.exists()?s.val():{};
         if(typeof renderDeudas==="function")renderDeudas();
         if(typeof renderMiSaldo==="function")renderMiSaldo();
+        renderPagosDetail();if(typeof renderCierreResumen==="function")renderCierreResumen();
       }catch(e){console.error("rDeudas",e);}
     });
     onValue(rPapelera,function(s){
@@ -952,7 +953,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(hayPedidos&&totalBar){
         var sinPagar=Object.values(orders).map(function(o){return o.player;})
           .filter(function(p,i,a){return p&&a.indexOf(p)===i;})
-          .filter(function(p){var pg=(pagos||{})[p]||{};return !(pagoTotal(pg));});
+          .filter(function(p){return !pagoAlgo(p);});
         if(sinPagar.length)
           return {txt:"💸 Faltan "+sinPagar.length+" por pagar",color:"#ea580c",fn:function(){switchTab("admin");switchAdminTab("pagos");}};
         return {txt:"🔒 Cerrar la mesa",color:"#16a34a",fn:function(){switchTab("admin");switchAdminTab("pedidos");setTimeout(function(){var b=document.getElementById("cierre-resumen");if(b)b.scrollIntoView({block:"center"});},250);}};
@@ -1125,6 +1126,22 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   // ── Empty state (componente del design system) ──
   // o = {ic, t, s, cta, fn, compact}. fn es código onclick (string), solo strings propios.
   // Total pagado por una persona: efectivo + transferencias + lo que pagó directo al bar
+  // ── Saldo a favor de antes: cubre lo que falta del pedido de hoy ──
+  // Solo se mira; el que lo descuenta de verdad es el cierre de la mesa (así no se usa dos veces).
+  function favorDe(pl){
+    var d=(deudas||{})[normName(pl).replace(/[.#$/\[\]]/g,"_")];
+    return d&&d.monto<=-1?Math.round(-d.monto):0;
+  }
+  // Fuente única de "cómo está el pago" de un galán hoy
+  function estadoPago(pl){
+    var total=pagoTotal(pagos[pl]),deuda=0;
+    Object.values(orders||{}).forEach(function(o){if(o&&o.player===pl)deuda+=precioPedido(o);});
+    var uso=Math.min(favorDe(pl),Math.max(0,Math.round(deuda-total)));
+    var saldo=total+uso-deuda;
+    var st=(total+uso)<=0?"nada":(deuda>0&&saldo<-0.5?(total>0?"parcial":"nada"):"ok");
+    return {total:total,deuda:deuda,uso:uso,saldo:saldo,falta:Math.max(0,-saldo),st:st};
+  }
+  function pagoAlgo(pl){return pagoTotal(pagos[pl])>0||estadoPago(pl).st==="ok";}
   function pagoTotal(p){p=p||{};return (p.cash||0)+(p.transfer||0)+(p.bar||0)+(p.propio||0);}
   window.pagoTotal=pagoTotal;
   // "Enviado": lo confirmó él, o se lo cargó el admin (no tiene que enviar nada)
@@ -2496,7 +2513,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         var pgx=pagos[pl]||{};
         var pagx=pagoTotal(pgx);
         saldosDia[pl]={consumo:Math.round(porPlayer[pl]),pagado:Math.round(pagx),
-                       saldo:Math.round(porPlayer[pl]-pagx)};
+                       saldo:Math.round(porPlayer[pl]-pagx),favorUsado:estadoPago(pl).uso||null};
       });
       await set(ref(db,"historial/"+fecha+"/saldos"),Object.keys(saldosDia).length?saldosDia:null);
 
@@ -3806,6 +3823,12 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(!puedeOperar())return;
     var d=deudas&&deudas[k];if(!d)return;
     var esDeuda=d.monto>0;
+    // Si el saldo a favor se está usando hoy, borrarlo dejaría al galán debiendo
+    if(!esDeuda){
+      var hoyPl=Object.values(orders||{}).map(function(o){return o&&o.player;}).filter(function(x){return x&&normName(x)===normName(d.nombre);})[0];
+      var usoHoy=hoyPl?estadoPago(hoyPl).uso:0;
+      if(usoHoy>0){await avisar(d.nombre+" está usando "+fmt$(usoHoy)+" de su saldo en el pedido de hoy. Se descuenta solo al cerrar la mesa, no hace falta tocarlo.",{titulo:"Ya se usa hoy",icono:"✓"});return;}
+    }
     if(!await confirmar(
       esDeuda?("Marcás que "+d.nombre+" saldó los "+fmt$(d.monto)+" que debía.")
              :(d.nombre+" tenía "+fmt$(Math.abs(d.monto))+" a favor. Se da por usado."),
@@ -3843,6 +3866,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         +"<span style='width:28px;height:28px;border-radius:50%;background:"+col(d.nombre)+";color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.56rem;font-weight:700;flex-shrink:0'>"+esc(ini(d.nombre))+"</span>"
         +"<div style='flex:1;min-width:0'>"
         +"<div style='font-size:0.74rem;font-weight:700;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>"+esc(d.nombre)+"</div>"
+        +(function(){var u=0;if(!debe)Object.values(orders||{}).some(function(o){if(o&&o.player&&normName(o.player)===normName(d.nombre)){u=estadoPago(o.player).uso;return true;}return false;});
+          return u?"<div style='font-size:0.62rem;color:var(--grn);font-weight:700'>✓ Usa "+fmt$(u)+" hoy · se descuenta al cerrar</div>":"";})()
         +"<div style='font-size:0.58rem;color:var(--mut)'>desde el "+esc(d.desde||"?")+" \u00b7 <span style='color:var(--gold);font-weight:700'>ver detalle</span></div></div>"
         +"<span onclick='verDetalleDeuda(\""+esc(d.nombre).replace(/"/g,"")+"\")' style='cursor:pointer;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.05rem;color:"+(debe?"#ea580c":"var(--grn)")+";flex-shrink:0'>"
         +(debe?"":"+")+fmt$(Math.abs(d.monto))+"</span>"
@@ -5229,7 +5254,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     Object.keys(gal).forEach(function(k){
       var sv=(d.saldos||{})[k];
       // Solo vale el precio guardado al cerrar. Si no hay, no se inventa con los precios de hoy.
-      if(sv&&typeof sv.consumo==="number")gal[k].consumo=sv.consumo;
+      if(sv&&typeof sv.consumo==="number"){gal[k].consumo=sv.consumo;gal[k].favorUsado=sv.favorUsado||0;}
       else{precioViejo=true;gal[k].consumo=null;}
     });
     var sinPedido=0,nSinPedido=0;
@@ -5240,15 +5265,16 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     });
     b.detalle=Object.values(gal).sort(function(x,y){return x.nombre.localeCompare(y.nombre);});
     b.precioViejo=precioViejo;
-    var consumo=0,fav=0,deb=0,nfav=0,ndeb=0;
+    var consumo=0,usado=0,fav=0,deb=0,nfav=0,ndeb=0;
     b.detalle.forEach(function(g){
       if(g.sinPedido||g.consumo===null)return;
       consumo+=g.consumo;
       var dif=Math.round(g.pagado-g.consumo);
-      if(dif>0){fav+=dif;nfav++;}else if(dif<0){deb-=dif;ndeb++;}
+      if(dif>0){fav+=dif;nfav++;}
+      else if(dif<0){var fu=Math.min(-dif,g.favorUsado||0);usado+=fu;if(-dif-fu>=1){deb+=-dif-fu;ndeb++;}}
     });
     b.consumo=Math.round(consumo);
-    b.favor=fav;b.nfavor=nfav;b.debe=deb;b.ndebe=ndeb;
+    b.favorUsado=usado;b.favor=fav;b.nfavor=nfav;b.debe=deb;b.ndebe=ndeb;
     b.sinPedido=sinPedido;b.nSinPedido=nSinPedido;
     b.difPrecios=(b.bar>0&&!precioViejo)?Math.round(consumo-b.bar):0;   // lo que cobró la app vs el ticket real
     b.caja=d.caja||null;b.propina=d.propina||null;
@@ -5333,6 +5359,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var sg=function(n){return (n>=0?"+":"−")+fmt$(Math.abs(n));};
       h+="<div class='bal-sec'>🔎 ¿POR QUÉ "+(b.resultado>0?"SOBRÓ":"FALTÓ")+"?</div><div class='bal-box'>"
         +(b.favor?row("Pagaron de más (les queda a favor)",sg(b.favor)):"")
+        +(b.favorUsado?row("Usaron saldo a favor de antes",sg(-b.favorUsado)):"")
         +(b.debe?row("Pagaron de menos (quedaron debiendo)",sg(-b.debe)):"")
         +(b.sinPedido?row("Pagos sin pedido (deudas de antes)",sg(b.sinPedido)):"")
         +(b.difPrecios?row(b.difPrecios>0?"La app cobró más que el ticket":"El ticket salió más que la app",sg(b.difPrecios)):"")
@@ -5348,10 +5375,11 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         var otr=Math.max(0,(p.transfer||0)-(p.transferMP||0)-(p.transferModo||0));if(otr)m.push("📲 "+fmt$(otr));
         if(p.bar)m.push("🍽️ "+fmt$(p.bar));
         if(p.propio)m.push("👤 "+fmt$(p.propio));
-        var dif=Math.round(g.pagado-g.consumo);
+        if(g.favorUsado)m.push("🎟️ "+fmt$(g.favorUsado)+" a favor");
+        var dif=Math.round(g.pagado+(g.favorUsado||0)-g.consumo);
         var chip=g.sinPedido?"<span class='bal-chip gris'>sin pedido</span>"
           :g.consumo===null?(g.pagado?"":"<span class='bal-chip falta'>no pagó</span>")
-          :!g.pagado?"<span class='bal-chip falta'>no pagó</span>"
+          :!(g.pagado||g.favorUsado)?"<span class='bal-chip falta'>no pagó</span>"
           :Math.abs(dif)<1?"<span class='bal-chip ok'>✓</span>"
           :dif>0?"<span class='bal-chip sobra'>+"+fmt$(dif)+"</span>":"<span class='bal-chip falta'>−"+fmt$(-dif)+"</span>";
         h+="<div class='bal-g'><div class='bal-g-txt'><b>"+esc(g.nombre)+"</b>"
@@ -5402,7 +5430,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   function renderBtnMarcarPagos(){
     var b=document.getElementById("btn-marcar-pagos");if(!b)return;
     var pls={};Object.values(orders||{}).forEach(function(o){if(o&&o.player)pls[o.player]=1;});
-    var n=Object.keys(pls).length,ok=Object.keys(pls).filter(function(pl){return pagoTotal(pagos[pl]||{})>0;}).length;
+    var n=Object.keys(pls).length,ok=Object.keys(pls).filter(function(pl){return estadoPago(pl).st==="ok";}).length;
     var pc=n?Math.round(ok*100/n):0;
     b.innerHTML="<div class='bmp-top'><span>💳 MARCAR PAGOS</span><b>"+ok+" de "+n+" pagaron</b><i>›</i></div>"
       +"<div class='bmp-bar'><span style='width:"+pc+"%'></span></div>";
@@ -6775,7 +6803,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     }).catch(function(){});
   }
   // Bloque "tenes una cuenta pendiente", tocable para ver el detalle
-  function cardDeudaHtml(md){
+  function cardDeudaHtml(md,uso){
     if(!md)return "";
     var debe=md.monto>0;
     return "<div onclick='verDetalleDeuda(\""+esc(md.nombre||"").replace(/"/g,"")+"\")' "
@@ -6786,7 +6814,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       +(debe?"\u23f3 DEB\u00c9S DE ANTES":"\u2713 TEN\u00c9S A FAVOR")+"</div>"
       +"<div style='font-family:\"Titillium Web\",var(--font-body);font-size:2.4rem;font-weight:900;line-height:1.05;margin-top:4px;color:"+(debe?"#ea580c":"var(--grn)")+"'>"
       +(debe?"":"+")+fmt$(Math.abs(md.monto))+"</div>"
-      +"<div style='font-size:0.95rem;color:var(--ink);margin-top:4px'>"+(debe?"Te falta pagarlo":"Lo tenés para la próxima")+" · desde el "+esc(md.desde||"")+"</div>"
+      +"<div style='font-size:0.95rem;color:var(--ink);margin-top:4px'>"+(debe?"Te falta pagarlo":uso?"Usás "+fmt$(uso)+" en el pedido de hoy":"Lo tenés para la próxima")+" · desde el "+esc(md.desde||"")+"</div>"
       +"<div style='font-size:0.9rem;color:var(--gold);font-weight:800;margin-top:8px'>\u2192 Ver de d\u00f3nde sale</div>"
       +"</div>";
   }
@@ -6796,32 +6824,32 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var ts=misPed[0].ts?new Date(misPed[0].ts):null;
     var hora=ts?ts.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}):"";
     var fecha=ts?ts.toLocaleDateString("es-AR",{weekday:"short",day:"numeric",month:"short"}):"";
-    var saldo=pagado-deuda;
-    var pagoOk=pagado>0&&(deuda<=0||saldo>=-0.5);
+    var uso=estadoPago(me).uso,saldo=pagado+uso-deuda;
+    var pagoOk=(pagado+uso)>0&&(deuda<=0||saldo>=-0.5);
     var miReq=null;
     Object.keys(pagoReqs||{}).forEach(function(k){
       var r=pagoReqs[k];if(r&&r.player===me&&r.estado==="pendiente")miReq=Object.assign({},r,{key:k});
     });
     var estado;
-    if(pagoOk)estado="<span class='tp-chip ok'>✓ Pagado"+(saldo>0.5?" · sobran "+fmt$(saldo):"")+"</span>";
+    if(pagoOk)estado="<span class='tp-chip ok'>✓ Pagado"+(uso?" · con "+fmt$(uso)+" a favor":"")+(saldo>0.5?" · sobran "+fmt$(saldo):"")+"</span>";
     else if(miReq)estado="<span class='tp-chip wait'>⏳ Esperando confirmación</span>";
-    else if(pagado>0)estado="<span class='tp-chip warn'>Faltan "+fmt$(deuda-pagado)+"</span>";
+    else if(pagado>0)estado="<span class='tp-chip warn'>Faltan "+fmt$(-saldo)+"</span>";
     else estado="<span class='tp-chip warn'>Sin pagar</span>";
     var h="<div class='tp-card"+(pagoOk?" pagado":"")+"'>";
     h+="<div class='tp-top'><span class='tp-kick'>✓ PEDIDO ENVIADO</span>"+(hora?"<span class='tp-time'>"+fecha+" · "+hora+"</span>":"")+"</div>";
     h+="<div class='tp-drinks'>"+misPed.map(function(o){return "<div>"+(o.icon||"☕")+" "+esc(o.drink)+"</div>";}).join("")+"</div>";
-    h+="<div class='tp-money'><div><div class='tp-lbl'>"+(pagoOk?"PAGASTE":"TOTAL")+"</div>"
-      +"<div class='tp-amt'>"+(pagoOk?fmt$(pagado):(deuda>0?fmt$(deuda):"—"))+"</div>"
+    h+="<div class='tp-money'><div><div class='tp-lbl'>"+(pagoOk&&!uso?"PAGASTE":"TOTAL")+"</div>"
+      +"<div class='tp-amt'>"+(pagoOk&&!uso?fmt$(pagado):(deuda>0?fmt$(deuda):"—"))+"</div>"
       +(deuda<=0&&!pagoOk?"<div class='tp-sub'>El admin carga el precio</div>":"")
       +((pg.cash>0&&pg.transfer>0)?"<div class='tp-sub'>💵 "+fmt$(pg.cash)+" + 📲 "+fmt$(pg.transfer)+"</div>":"")
       +"</div>"+estado+"</div>";
     if(misPed.length>1)h+="<div class='tp-desg'>"+desgloseHtml(misPed)+"</div>";
-    h+=cardDeudaHtml(miDeuda());
+    h+=cardDeudaHtml(miDeuda(),uso);
     if(miReq){
       h+="<div class='tp-req'><span>Avisaste "+(miReq.tipo==="cash"?"💵 efectivo":"📲 transferencia")+" de "+fmt$(miReq.monto)+"</span>"
         +"<button onclick='cancelarMiPago(\""+miReq.key+"\")'>cancelar</button></div>";
-    } else if(deuda>0&&pagado<deuda-0.5){
-      h+="<button class='tp-pagar' onclick='abrirPagoModal("+Math.round(deuda-pagado)+")'>"+logoBtnMP()+" PAGAR "+fmt$(deuda-pagado).replace("$","$")+"</button>";
+    } else if(deuda>0&&saldo<-0.5){
+      h+="<button class='tp-pagar' onclick='abrirPagoModal("+Math.round(-saldo)+")'>"+logoBtnMP()+" PAGAR "+fmt$(-saldo).replace("$","$")+"</button>";
     }
     if(pagoOk){
       h+="<div class='tp-fin'>Nos vemos el sábado ☕ <button onclick='agregarAcomp()'>+ agregar algo</button></div>";
@@ -6846,7 +6874,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(!misPed.length){el.innerHTML="";return;}
     var pg=pagos[me]||{},pagado=pagoTotal(pg),deuda=0;
     misPed.forEach(function(o){deuda+=precioPedido(o);});
-    var falta=Math.round(deuda-pagado);
+    var falta=Math.round(deuda-pagado-estadoPago(me).uso);
     var txt=misPed.map(function(o){return esc(o.drink);}).join(" · ");
     var req=null;Object.keys(pagoReqs||{}).forEach(function(k){var r=pagoReqs[k];if(r&&r.player===me&&r.estado==="pendiente")req=r;});
     el.innerHTML="<div class='mm-card"+(falta<=0?" ok":"")+"'><div class='mm-tx'><span>TU PEDIDO"+(function(){try{var r=rachaDe(me);return r>=2?" · <i class='mm-racha'>🔥 "+r+" SÁBADOS SEGUIDOS</i>":"";}catch(e){return "";}})()+"</span><b>"+(misPed[0].icon||"☕")+" "+txt+"</b></div>"
@@ -6886,13 +6914,13 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         +"<div style='font-size:0.8rem;font-weight:600;color:var(--ink);line-height:1.3'>"+misPed[0].icon+" "+misPed[0].drink+"</div>"
         +(deuda>0?"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1rem;color:var(--gold);margin-top:4px;letter-spacing:0.04em'>Precio: $"+Math.round(deuda)+"</div>":"")
         +desgloseHtml(misPed)
-        +cardDeudaHtml(miDeuda())
+        +cardDeudaHtml(miDeuda(),estadoPago(me).uso)
         +"</div>";
     }
     // Saldo
     html+="<div style='text-align:right;border-left:1px solid var(--brd);padding-left:14px;flex-shrink:0'>";
     if(pagado>0){
-      var saldo=deuda>0?pagado-deuda:0;
+      var saldo=deuda>0?Math.round(estadoPago(me).saldo):0;
       html+="<div style='font-size:0.6rem;color:var(--mut);letter-spacing:0.06em;margin-bottom:2px'>PAGASTE</div>"
         +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:2rem;color:var(--grn);letter-spacing:0.04em;line-height:1'>$"+Math.round(pagado)+"</div>";
       if(deuda>0){
@@ -6918,7 +6946,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var r=pagoReqs[k];
       if(r&&r.player===me&&r.estado==="pendiente")miReq=Object.assign({},r,{key:k});
     });
-    var faltaPagar=deuda>0&&pagado<deuda-0.5;
+    var restoPagar=estadoPago(me).falta,faltaPagar=deuda>0&&restoPagar>0.5;
     if(miReq){
       html+="<div style='margin-top:12px;padding:10px 12px;background:color-mix(in srgb,var(--gold) 10%,transparent);border:1.5px solid color-mix(in srgb,var(--gold) 35%,transparent);border-radius:12px;display:flex;align-items:center;gap:9px'>"
         +"<span style='font-size:1.1rem'>⏳</span>"
@@ -6929,10 +6957,10 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         +"<button onclick='cancelarMiPago(\""+miReq.key+"\")' style='background:none;border:none;color:var(--mut);font-size:0.62rem;cursor:pointer;text-decoration:underline;flex-shrink:0'>cancelar</button>"
         +"</div>";
     } else if(faltaPagar){
-      html+="<button onclick='abrirPagoModal("+Math.round(deuda-pagado)+")' style='width:100%;margin-top:12px;padding:13px;border-radius:12px;border:none;"
+      html+="<button onclick='abrirPagoModal("+Math.round(restoPagar)+")' style='width:100%;margin-top:12px;padding:13px;border-radius:12px;border:none;"
         +"background:#009EE3;color:#fff;font-family:var(--font-body);font-size:0.8rem;font-weight:700;letter-spacing:0.05em;cursor:pointer;"
         +"box-shadow:0 4px 14px rgba(0,158,227,0.35);display:flex;align-items:center;justify-content:center;gap:8px'>"
-        +logoBtnMP()+" PAGAR $"+Math.round(deuda-pagado).toLocaleString("es-AR")
+        +logoBtnMP()+" PAGAR $"+Math.round(restoPagar).toLocaleString("es-AR")
         +"</button>";
     }
     html+="</div>";
@@ -7000,7 +7028,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var players=Object.keys(Object.values(orders).reduce(function(a,o){if(o.player)a[o.player]=1;return a;},{}));
     if(!players.length){el.innerHTML="<div class='cc-pie'>No hay pedidos para archivar</div>";var b0=document.getElementById("btn-cerrar-mesa");if(b0)b0.classList.remove("pendiente");return;}
     var sinPagar=players.filter(function(pl){
-      var p=pagos[pl]||{};return (pagoTotal(p))<=0;
+      return !pagoAlgo(pl);
     });
     var sinEnviar=players.filter(function(pl){return !enviado(pl);});
     var it=[];
@@ -9081,7 +9109,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var sumProp=0;players.forEach(function(pl){sumProp+=((pagos[pl]||{}).propio||0);});
       var rec=sumC+sumT,dif=rec+sumBarD+sumProp-totalBar,difStr=totalBar>0?(dif===0?"✓ Cuadra!":(dif>0?"Sobran $"+Math.round(dif):"Faltan $"+Math.round(Math.abs(dif)))):"";
       var difColor=dif===0?"#4aaa6a":dif>0?"#b8820a":"#e74c3c";
-      var faltan=players.filter(function(pl){var pg=pagos[pl]||{};return pagoTotal(pg)===0;}).length;
+      var faltan=players.filter(function(pl){return !pagoAlgo(pl);}).length;
       // Desglose pagos
       var pagArr=players.map(function(pl){return pagos[pl]||{};});
       var sumCash=0,sumTrModo=0,sumTrMP=0;
@@ -9309,9 +9337,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var info=players.map(function(pl){
       var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0,bar=pg.bar||0,propio=pg.propio||0,total=cash+tr+bar+propio;
       var misPed=Object.values(orders).filter(function(o){return o.player===pl;});
-      var deuda=0;misPed.forEach(function(o){deuda+=precioPedido(o);});
-      var st=total===0?"nada":(deuda>0&&total<deuda?"parcial":"ok");
-      return {pl:pl,pg:pg,cash:cash,tr:tr,bar:bar,total:total,deuda:deuda,peds:misPed,st:st};
+      var ep=estadoPago(pl);
+      return {pl:pl,pg:pg,cash:cash,tr:tr,bar:bar,total:total,deuda:ep.deuda,uso:ep.uso,saldo:ep.saldo,peds:misPed,st:ep.st};
     });
     // Primero los que faltan pagar, después parciales, al final los que ya están
     var ordenSt={nada:0,parcial:1,ok:2};
@@ -9325,8 +9352,10 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var enc=encodeURIComponent(i.pl);
       var estado="";
       if(i.deuda>0){
-        var saldo=i.total-i.deuda;
-        if(i.total===0)estado="<span class='pay-chip c-nada'>Sin pagar</span>";
+        var saldo=Math.round(i.saldo);
+        if(i.uso>0&&saldo===0)estado="<span class='pay-chip c-ok'>✓ Usó "+fmt$(i.uso)+" a favor</span>";
+        else if(i.uso>0)estado="<span class='pay-chip c-parcial'>↓ Faltan "+fmt$(-saldo)+"</span>";
+        else if(i.total===0)estado="<span class='pay-chip c-nada'>Sin pagar</span>";
         else if(saldo===0)estado="<span class='pay-chip c-ok'>✓ Cuadra</span>";
         else if(saldo>0)estado="<span class='pay-chip c-sobra'>↑ Sobran $"+Math.round(saldo).toLocaleString("es-AR")+"</span>";
         else estado="<span class='pay-chip c-parcial'>↓ Faltan $"+Math.round(-saldo).toLocaleString("es-AR")+"</span>";
@@ -9357,7 +9386,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var pg=pagos[pl]||{},cash=pg.cash||0,tr=pg.transfer||0,bar=pg.bar||0,propio=pg.propio||0;
     var deuda=0;Object.values(orders).forEach(function(o){if(o.player===pl)deuda+=precioPedido(o);});
     var tot=cash+tr+bar+propio;
-    return {pg:pg,cash:cash,tr:tr,bar:bar,propio:propio,total:tot,deuda:deuda,falta:Math.max(0,deuda-tot)};
+    var ep=estadoPago(pl);
+    return {pg:pg,cash:cash,tr:tr,bar:bar,propio:propio,total:tot,deuda:deuda,uso:ep.uso,falta:ep.falta};
   }
   function gpMedioGuardado(){try{return localStorage.getItem("pagoMedio")||"cash";}catch(e){return "cash";}}
   // ── Medio de pago favorito, según el historial ──
@@ -9411,6 +9441,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       if(e.propio>0)h+="<div class='gs-row'><span>👤 Lo puso él</span><b>"+fmt(e.propio)+"</b></div>";
       h+="</div>";
     }
+    if(e.uso>0)h+="<div class='gp-nota' style='display:block'>"+(e.falta<1?"✓ <b>Ya está cubierto, no cargues nada.</b> ":"")+"Tenía "+fmt$(e.uso)+" a favor de antes y se le descuenta solo al cerrar la mesa.</div>";
     h+="<div class='gp-lbl'>"+(e.total>0?"AGREGAR PAGO":"¿CÓMO PAGÓ?")+"</div>";
     h+="<div class='gp-seg' role='radiogroup'>";
     var _esYo=me&&normName(pl)===normName(me);
@@ -13530,7 +13561,7 @@ html{font-synthesis:none;}
 </div>
 
 <script>
-  var APP_VERSION="10.38.0";
+  var APP_VERSION="10.38.1";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
