@@ -182,7 +182,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   function rF(){var k=me?me.toLowerCase().replace(/\s+/g,"_"):"__anon";return ref(db,"pedido/favorito/"+k);}
   // ── ENVÍO DE NOTIFICACIONES (solo admin) ───────────────────────────────────
   async function enviarNotif(galan,msg,tipo){
-    if(!isAdmin()||!galan)return;
+    if(!puedeOperar()||!galan)return;
     var key=galan.toLowerCase().replace(/\s+/g,"_");
     await set(ref(db,"config/notif/"+key),{msg:msg,tipo:tipo||"info",ts:Date.now()});
   }
@@ -956,6 +956,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
           .filter(function(p){return !pagoAlgo(p);});
         if(sinPagar.length)
           return {txt:"💸 Faltan "+sinPagar.length+" por pagar",color:"#ea580c",fn:function(){switchTab("admin");switchAdminTab("pagos");}};
+        if(!isAdmin())return {txt:"🎉 Todo listo · la mesa la cierra "+ADMIN,color:"#16a34a",fn:function(){showToast("No tenés que hacer nada más. ¡Gracias!");}};
         return {txt:"🔒 Cerrar la mesa",color:"#16a34a",fn:function(){switchTab("admin");switchAdminTab("pedidos");setTimeout(function(){var b=document.getElementById("cierre-resumen");if(b)b.scrollIntoView({block:"center"});},250);}};
       }
     }
@@ -1474,6 +1475,9 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   function avisosLista(){
     var av=[];
     function add(o){if(o&&o.titulo)av.push(o);}
+
+    if(isMozo())add({ts:(window._deleg||{}).ts||0,tipo:"info",icono:"🏖️",titulo:"Estás a cargo de la mesa",sub:esc((window._deleg||{}).nota||""),
+      accion:"<button class='av-btn av-btn-on' onclick=\"cerrarAvisos();abrirGuiaDelegado()\">GUÍA</button>",noCuenta:true,sinHora:true});
 
     // Cumples: hoy y los que vienen
     cumplesActivos().forEach(function(a){
@@ -2466,6 +2470,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   };
 
   window.cerrarMesa=async function(){
+    if(!isAdmin()){showToast("La mesa la cierra "+ADMIN);return;}
     if(!Object.keys(orders).length){showToast("No hay pedidos para cerrar");return;}
     // ── Freno 1: pedidos sin precio. Si se cierra así, todo lo pagado queda como saldo a favor.
     var sinPrecio=Object.values(orders).filter(function(o){return o&&o.player&&!(precioPedido(o)>0);});
@@ -3717,7 +3722,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   // Recalcula un sabado ya cerrado con los precios de AHORA.
   // Se usa cuando el precio estaba mal cargado, no cuando el bar aumento.
   window.recalcularUltimoSabado=async function(){
-    if(!puedeOperar())return;
+    if(!isAdmin())return;
     var fechas=Object.keys(historico||{}).sort();
     if(!fechas.length){showToast("No hay sabados cerrados");return;}
     var f=fechas[fechas.length-1],dia=historico[f]||{};
@@ -3820,7 +3825,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   };
 
   window.saldarDeuda=async function(k){
-    if(!puedeOperar())return;
+    if(!isAdmin())return;
     var d=deudas&&deudas[k];if(!d)return;
     var esDeuda=d.monto>0;
     // Si el saldo a favor se está usando hoy, borrarlo dejaría al galán debiendo
@@ -3871,11 +3876,11 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
         +"<div style='font-size:0.58rem;color:var(--mut)'>desde el "+esc(d.desde||"?")+" \u00b7 <span style='color:var(--gold);font-weight:700'>ver detalle</span></div></div>"
         +"<span onclick='verDetalleDeuda(\""+esc(d.nombre).replace(/"/g,"")+"\")' style='cursor:pointer;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.05rem;color:"+(debe?"#ea580c":"var(--grn)")+";flex-shrink:0'>"
         +(debe?"":"+")+fmt$(Math.abs(d.monto))+"</span>"
-        +(puedeOperar()?"<button onclick='saldarDeuda(\""+d.key+"\")' style='flex-shrink:0;background:color-mix(in srgb,var(--grn) 12%,transparent);border:1.5px solid color-mix(in srgb,var(--grn) 35%,transparent);border-radius:9px;padding:6px 9px;color:var(--grn);font-size:0.62rem;font-weight:700;cursor:pointer'>✓</button>":"")
+        +(isAdmin()?"<button onclick='saldarDeuda(\""+d.key+"\")' style='flex-shrink:0;background:color-mix(in srgb,var(--grn) 12%,transparent);border:1.5px solid color-mix(in srgb,var(--grn) 35%,transparent);border-radius:9px;padding:6px 9px;color:var(--grn);font-size:0.62rem;font-weight:700;cursor:pointer'>✓</button>":"")
         +"</div>";
     }).join("");
     if(favor.length)h+="<div style='font-size:0.58rem;color:var(--mut);margin-top:8px;opacity:0.8'>En verde, los que pagaron de más y tienen crédito.</div>";
-    if(puedeOperar())h+="<button onclick='recalcularUltimoSabado()' style='width:100%;margin-top:10px;padding:9px;border-radius:10px;border:1.5px dashed var(--brd);background:transparent;color:var(--mut);font-size:0.63rem;font-weight:700;cursor:pointer'>\uD83E\uDDEE Recalcular el ultimo sabado con los precios de ahora</button>";
+    if(isAdmin())h+="<button onclick='recalcularUltimoSabado()' style='width:100%;margin-top:10px;padding:9px;border-radius:10px;border:1.5px dashed var(--brd);background:transparent;color:var(--mut);font-size:0.63rem;font-weight:700;cursor:pointer'>\uD83E\uDDEE Recalcular el ultimo sabado con los precios de ahora</button>";
     el.innerHTML=h;
    }catch(e){console.error("renderDeudas",e);}
   };
@@ -3921,7 +3926,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     showToast("🗑️ Pedido borrado · se puede restaurar");
   };
   window.clearAll=async function(){
-    if(!puedeOperar()){showToast("Solo el admin puede limpiar");return;}
+    if(!isAdmin()){showToast("Solo el admin puede limpiar");return;}
     if(!await confirmar("Se borran todos los pedidos y pagos del día.",{titulo:"Limpiar la mesa?",icono:"🧹",okTxt:"Limpiar",peligro:true}))return;
     var n=Object.keys(orders||{}).length;
     await aPapelera("mesa","pedido/orders",orders,"Mesa entera · "+n+" pedidos");
@@ -5566,16 +5571,17 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   const rMundialActivo=ref(db,"config/mundialActivo");
   const rModoMozo=ref(db,"config/modoMozo");
   const rMozos=ref(db,"config/mozos");
+  const rDeleg=ref(db,"config/delegacion"); // {ts,por,nota,vistos:{NOMBRE:{ts,guia}}}
   onValue(rMozos,function(s){
     window._mozosDesignados=s.exists()?(s.val()||[]):[];
-    renderMyName();aplicarPermisosMozo();
+    renderMyName();aplicarPermisosMozo();renderDelegEstado();
   });
   // Modal para designar quiénes pueden operar durante las vacaciones
   window.abrirMozosModal=function(){
     if(!isAdmin())return;
     if(document.getElementById("mozos-modal"))return;
     var desig=window._mozosDesignados||[];
-    var lista=(galanes||[]).slice().sort();
+    var lista=(galanes||[]).filter(function(g){return !esNombreAdmin(g);}).sort();
     var m=document.createElement("div");
     m.id="mozos-modal";
     m.onclick=function(e){if(e.target===m)cerrarMozosModal();};
@@ -5585,14 +5591,15 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       return "<label style='display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--brd);cursor:pointer'>"
         +"<input type='checkbox' class='mozo-check' data-nombre='"+esc(g)+"' "+(on?"checked":"")+" style='width:18px;height:18px;accent-color:var(--grn)'>"
         +"<div style='width:28px;height:28px;border-radius:50%;background:"+col(g)+";display:flex;align-items:center;justify-content:center;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.7rem;color:#fff;flex-shrink:0'>"+ini(g)+"</div>"
-        +"<span style='flex:1;font-size:0.78rem;color:var(--ink)'>"+esc(g)+"</span>"
+        +"<span style='flex:1;font-size:0.78rem;color:var(--ink)'>"+esc(g)+(on&&window._modoMozo===true?"<small style='display:block;color:var(--mut)'>"+delegEstado(g)+"</small>":"")+"</span>"
         +"</label>";
     }).join("");
     m.innerHTML="<div style='background:var(--sur);border-radius:20px;padding:18px;width:100%;max-width:400px;max-height:80vh;display:flex;flex-direction:column'>"
       +"<div style='font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:1.15rem;color:var(--ink);letter-spacing:0.06em;text-align:center;margin-bottom:4px'>🏖️ ¿QUIÉN OPERA LA MESA?</div>"
       +"<div style='font-size:0.62rem;color:var(--mut);text-align:center;margin-bottom:12px'>Solo los tildados van a poder cargar pedidos y marcar pagos</div>"
       +"<div style='flex:1;overflow-y:auto;background:var(--sur2);border-radius:12px;margin-bottom:12px'>"+filas+"</div>"
-      +"<button onclick='guardarMozos()' style='width:100%;background:var(--gold);color:var(--on-acc);border:none;border-radius:12px;padding:12px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;letter-spacing:0.06em;cursor:pointer;margin-bottom:6px'>💾 Guardar</button>"
+      +"<textarea id='mozos-nota' maxlength='220' rows='2' placeholder='Mensaje para ellos (opcional). Ej: el efectivo se lo das al bar y el resto lo transfiero yo' style='width:100%;box-sizing:border-box;margin-bottom:10px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);font-family:var(--font-body);font-size:16px;text-transform:none;resize:none'>"+esc((window._deleg||{}).nota||"")+"</textarea>"
+      +"<button onclick='guardarMozos()' style='width:100%;background:var(--gold);color:var(--on-acc);border:none;border-radius:12px;padding:12px;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase;font-size:0.95rem;letter-spacing:0.06em;cursor:pointer;margin-bottom:6px'>Guardar y avisar</button>"
       +"<button onclick='cerrarMozosModal()' style='width:100%;background:var(--sur2);border:1px solid var(--brd);border-radius:10px;padding:9px;color:var(--mut);font-size:0.72rem;cursor:pointer'>Cancelar</button>"
       +"</div>";
     document.body.appendChild(m);
@@ -5604,10 +5611,115 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     document.querySelectorAll(".mozo-check").forEach(function(c){
       if(c.checked)sel.push(c.getAttribute("data-nombre"));
     });
-    await set(rMozos,sel);
+    if(!sel.length){showToast("Elegí al menos un galán");return;}
+    var nota=((document.getElementById("mozos-nota")||{}).value||"").trim();
+    // Al que ya lo vio no se le vuelve a avisar, salvo que cambie el mensaje o arranque una delegación nueva
+    var ant=window._deleg||{},vis={};
+    if(window._modoMozo===true&&(ant.nota||"")===nota)sel.forEach(function(g){var v=(ant.vistos||{})[delegKey(g)];if(v)vis[delegKey(g)]=v;});
+    try{
+      await set(rDeleg,{ts:Date.now(),por:me,nota:nota||null,vistos:vis});
+      await set(rMozos,sel);
+      await set(rModoMozo,true);
+    }catch(e){console.error("guardarMozos",e);showToast("⚠ No se pudo guardar, revisá la conexión");return;}
     cerrarMozosModal();
-    showToast(sel.length?"✓ "+sel.length+" galan(es) habilitado(s)":"Nadie habilitado");
+    delegListo(sel,nota);
   };
+  // ══ DELEGACIÓN: aviso al que queda a cargo + guía con demo ══
+  function delegKey(n){return normName(n).replace(/[.#$/\[\]]/g,"_");}
+  function delegVisto(n){return ((window._deleg||{}).vistos||{})[delegKey(n)]||null;}
+  function delegEstado(n){var v=delegVisto(n);return !v?"⏳ Todavía no vio el aviso":v.guia?"✓ Vio el aviso y la guía":"✓ Vio el aviso";}
+  function renderDelegEstado(){
+    var el=document.getElementById("deleg-estado");if(!el)return;
+    var l=window._modoMozo===true?(window._mozosDesignados||[]):[];
+    el.innerHTML=l.map(function(g){return "<div class='gd-est'><b>"+esc(g)+"</b><span>"+delegEstado(g)+"</span></div>";}).join("");
+  }
+  onValue(rDeleg,function(s){window._deleg=s.exists()?(s.val()||{}):{};renderDelegEstado();try{avisarDelegado();}catch(e){}});
+  function gdModal(id,html){
+    var ov=document.getElementById(id);
+    if(!ov){ov=document.createElement("div");ov.id=id;ov.className="modal-overlay mc";ov.style.zIndex="100001";document.body.appendChild(ov);}
+    ov.innerHTML="<div class='modal gd'>"+html+"</div>";ov.classList.add("open");return ov;
+  }
+  window.gdCerrar=function(id){var o=document.getElementById(id);if(o)o.remove();};
+  function delegMsg(sel,nota){
+    var uno=sel.length===1;
+    return "☕ ¡Hola "+sel.join(" y ")+"! No voy a estar en la mesa y "+(uno?"te dejo":"los dejo")+" a cargo.\n\n"
+      +(uno?"Entrá":"Entren")+" a la app con "+(uno?"tu":"su")+" nombre: "+(uno?"te":"les")+" va a aparecer un aviso con una guía cortita de cómo se hace todo.\n"
+      +location.origin+location.pathname+(nota?"\n\n"+nota:"")+"\n\n¡Gracias! 🎾";
+  }
+  function delegListo(sel,nota){
+    window._delegMsg=delegMsg(sel,nota);
+    gdModal("mdeleglisto","<div class='gd-ic'>🏖️</div><h3>Listo, "+(sel.length===1?"queda ":"quedan ")+esc(sel.join(" y "))+"</h3>"
+      +"<p>El aviso le aparece cuando abre la app. Para que se entere ahora, mandale un WhatsApp.</p>"
+      +"<button class='gp-save gd-wa' onclick='delegWhatsApp()'>💬 Avisar por WhatsApp</button>"
+      +"<button class='gd-sec' onclick='gdCerrar(\"mdeleglisto\");abrirGuiaDelegado()'>👀 Ver la guía que va a ver</button>"
+      +"<button class='gd-sec' onclick='gdCerrar(\"mdeleglisto\")'>Cerrar</button>");
+  }
+  window.delegWhatsApp=function(){window.open("https://wa.me/?text="+encodeURIComponent(window._delegMsg||delegMsg(window._mozosDesignados||[],(window._deleg||{}).nota||"")),"_blank");};
+  var _delegTo=null,_delegMostrado=0;
+  function avisarDelegado(){
+    clearTimeout(_delegTo);
+    var d=window._deleg;
+    if(!d||!d.ts||!isMozo()||delegVisto(me)||_delegMostrado===d.ts)return;
+    // Esperar a que no haya otra cosa abierta
+    var ls=document.getElementById("login-screen");
+    if((ls&&ls.offsetParent!==null&&getComputedStyle(ls).display!=="none")||document.querySelector(".modal-overlay.open")){_delegTo=setTimeout(avisarDelegado,2500);return;}
+    _delegMostrado=d.ts;
+    gdModal("mdelegaviso","<div class='gd-ic'>🏖️</div><h3>¡Quedás a cargo de la mesa!</h3>"
+      +"<p><b>"+esc(d.por||ADMIN)+"</b> no va a estar y te eligió para manejar los pedidos y los pagos.</p>"
+      +(d.nota?"<div class='gd-nota'>"+esc(d.nota)+"</div>":"")
+      +"<button class='gp-save' onclick='delegVi();gdCerrar(\"mdelegaviso\");abrirGuiaDelegado()'>Ver cómo se hace · 1 min</button>"
+      +"<button class='gd-sec' onclick='delegVi();gdCerrar(\"mdelegaviso\")'>Después</button>");
+  }
+  window.delegVi=function(guia){
+    if(!isMozo())return;
+    var v=Object.assign({ts:Date.now()},delegVisto(me)||{});if(guia)v.guia=Date.now();
+    set(ref(db,"config/delegacion/vistos/"+delegKey(me)),v).catch(function(e){console.error("delegVi",e);});
+  };
+  // Cada paso: título, texto y una demo que se toca (no guarda nada)
+  function gdPasos(){
+    var A=esc(ADMIN);
+    return [
+      {ic:"🏖️",t:"Qué te toca",x:"Todo está en la solapa ⚙️ Admin, abajo a la derecha.",
+       d:"<ul class='gd-ul'><li>☕ Cargar y corregir pedidos</li><li>💬 Mandar la lista al bar</li><li>🎲 Sortear la propina</li><li>🧾 Cargar la cuenta del bar</li><li>💳 Marcar quién pagó</li></ul><div class='gd-no'>De "+A+": cerrar la mesa y los precios</div>"},
+      {ic:"☕",t:"Cargar un pedido",r:"Admin → Pedidos → Cargar",x:"Es para el que no pidió desde la app. Elegís el galán, la bebida y el acompañamiento.",
+       b:"<span>☕</span>Cargar",ok:"<b>JORGE</b> · ☕ Café con leche + tostadas",p:"¿Se equivocó? Tocá su nombre en la lista y cambialo."},
+      {ic:"💬",t:"Mandar al bar",r:"Admin → Pedidos → WS bar",x:"Se abre WhatsApp con la lista ya escrita. Elegís el contacto del bar y la mandás.",
+       b:"<span>💬</span>WS bar",ok:"☕ <b>5x</b> Café con leche<br>🍞 <b>3x</b> Tostadas"},
+      {ic:"🎲",t:"Sortear la propina",r:"Admin → Pedidos → Propina",x:"Cuando ya pidieron todos. La app elige entre los que todavía no la pusieron.",
+       b:"<span>🎲</span>Propina",ok:"🎲 Hoy la pone <b>EDU</b>",p:"Con una vez alcanza."},
+      {ic:"🧾",t:"La cuenta del bar",r:"Admin → Pagos → Cargar la cuenta",x:"Sacale una foto al ticket, poné el total y guardá.",
+       b:"<span>📸</span>Cargar la cuenta",ok:"📷 Foto ✓ · Total <b>$65.000</b>",p:"Después te muestra un control: compará las cantidades con el ticket."},
+      {ic:"💳",t:"Marcar los pagos",r:"Admin → Pagos → Marcar pagos",x:"Tocás el cuadradito del galán, elegís cómo pagó y guardás.",
+       pago:1,p:"Si avisó el pago desde la app, te aparece arriba: tocá ✓ para confirmarlo."},
+      {ic:"🎉",t:"¡Y listo!",x:"Cuando todos pagaron, terminaste. La mesa la cierra "+A+".",
+       d:"<div class='gd-no'>La guía queda en Admin → ❓ Cómo se hace</div>"}
+    ];
+  }
+  var _gdI=0;
+  window.abrirGuiaDelegado=function(){_gdI=0;gdPinta();};
+  window.gdIr=function(n){
+    var t=gdPasos().length;_gdI+=n;
+    if(_gdI>=t){var m=isMozo();delegVi(true);gdCerrar("mguiadeleg");if(m)switchTab("admin");return;}
+    if(_gdI<0)_gdI=0;gdPinta();
+  };
+  window.gdProbar=function(el){
+    var bx=document.getElementById("gd-ok");if(bx)bx.classList.add("on");
+    if(el.classList.contains("pay-ck")){
+      el.className="pay-ck ck-ok pop";el.textContent="✓";
+      var c=document.getElementById("gd-chip");if(c){c.className="pay-chip c-ok";c.textContent="✓ Cuadra";}
+      var a=document.getElementById("gd-amt");if(a){a.className="pay-amt on";a.textContent="💵 $8.000";}
+    }
+    el.classList.remove("gd-late");if(navigator.vibrate)navigator.vibrate(8);
+  };
+  function gdPinta(){
+    var P=gdPasos(),x=P[_gdI],ult=_gdI===P.length-1,demo=x.d||"";
+    if(x.b)demo="<div class='gd-demo'><i>PROBÁ · NO GUARDA NADA</i><button class='gd-btn gd-late' onclick='gdProbar(this)'>"+x.b+"</button><div id='gd-ok' class='gd-res'>"+x.ok+"</div></div>";
+    if(x.pago)demo="<div class='gd-demo'><i>PROBÁ · NO GUARDA NADA</i><div class='pay-card'><div class='pay-av' style='background:#7a4a8a'>JR</div><div class='pay-info'><div class='pay-name'>Jorge</div><div class='pay-sub'>Debe <b>$8.000</b></div><div style='margin-top:5px'><span id='gd-chip' class='pay-chip c-nada'>Sin pagar</span></div></div>"
+      +"<div class='pay-right'><button class='pay-ck ck-nada gd-late' aria-label='Probar marcar pago' onclick='gdProbar(this)'></button><div id='gd-amt' class='pay-amt'>$0</div></div></div></div>";
+    gdModal("mguiadeleg","<div class='gd-top'><div class='gd-dots'>"+P.map(function(_,i){return "<s class='"+(i<=_gdI?"on":"")+"'></s>";}).join("")+"</div><button class='gd-x' aria-label='Cerrar' onclick='gdCerrar(\"mguiadeleg\")'>✕</button></div>"
+      +"<div class='gd-ic'>"+x.ic+"</div><h3>"+x.t+"</h3>"+(x.r?"<div class='gd-ruta'>"+x.r+"</div>":"")+"<p>"+x.x+"</p>"+demo+(x.p?"<div class='gd-tip'>💡 "+x.p+"</div>":"")
+      +"<div class='gd-nav'>"+(_gdI?"<button class='gd-sec' onclick='gdIr(-1)'>Atrás</button>":"")+"<button class='gp-save' onclick='gdIr(1)'>"+(ult?(isMozo()?"Ir al panel":"Terminar"):"Siguiente")+"</button></div>");
+  }
   onValue(rModoMozo,function(s){
     window._modoMozo=s.exists()?s.val()===true:false;
     renderMyName();
@@ -5618,14 +5730,15 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       btn.style.background=on?"color-mix(in srgb,var(--grn) 15%,transparent)":"rgba(100,100,100,0.08)";
       btn.style.color=on?"var(--t-ok)":"var(--mut)";
       btn.style.borderColor=on?"color-mix(in srgb,var(--grn) 35%,transparent)":"var(--brd)";
-      btn.textContent="🏖️ Modo vacaciones "+(on?"ON":"OFF");
+      btn.innerHTML="<span>🏖️</span><b>Modo vacaciones "+(on?"ON":"OFF")+"</b><i>"+(on?"Tocá para desactivar":"Elegí quién queda a cargo")+"</i>";
     }
+    renderDelegEstado();
     var btnL=document.getElementById("btn-mozos-lista");
     if(btnL){
       var onL=window._modoMozo===true;
       btnL.style.display=onL?"inline-flex":"none";
       var cant=(window._mozosDesignados||[]).length;
-      btnL.textContent="👥 Designar"+(cant?" ("+cant+")":"");
+      btnL.innerHTML="<span>👥</span><b>Designar"+(cant?" ("+cant+")":"")+"</b><i>Quién está a cargo</i>";
     }
   });
   window.toggleAdminMas=function(){
@@ -5648,10 +5761,8 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(!isAdmin())return;
     var actual=window._modoMozo===true;
     if(!actual){
-      // Al activar: abrir el modal para elegir quiénes operan
-      await set(rModoMozo,true);
-      showToast("🏖️ Modo vacaciones activado");
-      setTimeout(abrirMozosModal,250);
+      // Se activa recién al guardar quiénes operan (así no se avisa a los de la vez pasada)
+      abrirMozosModal();
     } else {
       if(!await confirmar("Los galanes designados dejan de tener acceso al panel.",{titulo:"Desactivar modo vacaciones?",icono:"🏖️",okTxt:"Desactivar"}))return;
       await set(rModoMozo,false);
@@ -5664,6 +5775,9 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     document.querySelectorAll("[data-solo-admin]").forEach(function(el){
       el.style.display=soloAdmin?"":"none";
     });
+    var esMz=isMozo();
+    document.querySelectorAll("[data-solo-mozo]").forEach(function(el){el.style.display=esMz?"":"none";});
+    try{avisarDelegado();}catch(e){}
     var aviso=document.getElementById("mozo-aviso");
     if(aviso)aviso.style.display=isMozo()?"block":"none";
   }
@@ -8860,7 +8974,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       +(puedeOperar()?"<button class='ml-cta ws' onclick='enviarWS()'>💬 Mandar al bar</button>":"")
       +(!miPedido&&me&&abierta?"<button class='ml-cta"+(puedeOperar()?" ghost":"")+"' onclick=\"switchTab('pedir')\">☕ Pedir lo mío</button>":"")
       +"</div>"
-      +(puedeOperar()?"<button class='ml-limpiar' onclick='clearAll()'>limpiar pedidos</button>":"")
+      +(isAdmin()?"<button class='ml-limpiar' onclick='clearAll()'>limpiar pedidos</button>":"")
       +((window.spTabTop&&spTabTop()!=="resumen"&&window.spTilesHtml)?spTilesHtml(6,"fila oscuro"):"")
       +"</div>";
     el.innerHTML=h;
@@ -8914,7 +9028,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     if(false)bp.innerHTML="<div style='padding:0 14px 16px'><div style='padding:17px' class='surf'>"
       +"<div style='display:flex;align-items:center;justify-content:space-between;margin-bottom:10px'>"
       +"<span style='font-size:0.62rem;font-weight:700;color:var(--grn);letter-spacing:0.08em;font-family:\"Titillium Web\",sans-serif;font-weight:700;text-transform:uppercase'>☕ TOP BEBIDAS HOY</span>"
-      +(puedeOperar()&&sortedB.length?"<button onclick='clearAll()' style='background:none;border:none;color:var(--mut);font-size:0.58rem;cursor:pointer;text-decoration:underline'>limpiar</button>":"")
+      +(isAdmin()&&sortedB.length?"<button onclick='clearAll()' style='background:none;border:none;color:var(--mut);font-size:0.58rem;cursor:pointer;text-decoration:underline'>limpiar</button>":"")
       +"</div>"
       +bebidasHtml+"</div></div>";
     // Este sábado
@@ -9086,7 +9200,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     renderMesaStats();
     var wb=document.getElementById("ws-btn");if(wb)wb.style.display=puedeOperar()&&total>0?"inline-flex":"none";
     var pb=document.getElementById("propina-ws-btn");
-    if(pb)pb.style.display=isAdmin()&&total>0?"inline-flex":"none";
+    if(pb)pb.style.display=puedeOperar()&&total>0?"inline-flex":"none";
   }
 
   function puedeOperator2(items){return puedeOperar()&&items&&items.length;}
@@ -9260,7 +9374,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       var encP=encodeURIComponent(pl);
       h+="<div class='gs-acts'>";
       h+="<button class='gs-act' data-pl='"+encP+"' onclick='pedAccion(\"agregar\",decodeURIComponent(this.dataset.pl))'><span>🥐</span>Agregar algo</button>";
-      if(isAdmin())h+="<button class='gs-act primary' data-pl='"+encP+"' onclick='pedAccion(\"pago\",decodeURIComponent(this.dataset.pl))'><span>💳</span>"+(pag>0?"Ver pago":"Cargar pago")+"</button>";
+      h+="<button class='gs-act primary' data-pl='"+encP+"' onclick='pedAccion(\"pago\",decodeURIComponent(this.dataset.pl))'><span>💳</span>"+(pag>0?"Ver pago":"Cargar pago")+"</button>";
       h+="</div>";
     }
     body.innerHTML=h;
@@ -9347,7 +9461,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var pct=info.length?Math.round(listos/info.length*100):0;
     var rows=["<div class='pay-prog'><div class='pay-prog-top'><span>"+listos+" de "+info.length+" pagaron</span><b>"+pct+"%</b></div><div class='pay-prog-bar'><i style='width:"+pct+"%'></i></div></div>"];
     rows.push("<div class='pay-list'>");
-    var puede=isAdmin();
+    var puede=puedeOperar();
     info.forEach(function(i){
       var enc=encodeURIComponent(i.pl);
       var estado="";
@@ -9421,7 +9535,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     return " <i class='medio-fav' title='Suele pagar con "+f.txt+" ("+f.n+" veces)'>"+f.ic+"</i>";
   }
   window.abrirGuardarPago=function(pl){
-    if(!isAdmin())return;
+    if(!puedeOperar())return;
     window._gpPlayer=pl;window._gpMedio=gpMedioGuardado();
     var e=gpEstado(pl),body=document.getElementById("mguardarpago-body");if(!body)return;
     var fmt=function(n){return "$"+Math.round(n).toLocaleString("es-AR");};
@@ -12712,6 +12826,32 @@ html{font-synthesis:none;}
 .mpt-flecha{color:var(--mut);font-size:0.9rem;}
 .mpt-falta{flex-basis:100%;font-size:0.72rem;color:var(--t-warn);}
 
+/* v10.39 aviso y guía del que queda a cargo */
+.gd-link{display:inline-flex;margin-left:8px;padding:7px 12px;border-radius:99px;border:1.5px solid currentColor;background:none;color:inherit;font:700 0.72rem var(--font-body);text-transform:inherit;cursor:pointer;}
+.gd-est{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;font-size:0.72rem;color:var(--mut);border-bottom:1px solid var(--brd);}
+.gd-est b{color:var(--ink);}.gd-est:last-child{margin-bottom:10px;}
+.modal.gd{text-align:center;padding:20px 20px 22px;max-height:90vh;overflow-y:auto;box-sizing:border-box;}
+.gd h3{font-size:1.4rem;line-height:1.2;margin:0 0 6px;color:var(--ink);}
+.gd p{font-size:0.92rem;line-height:1.45;color:var(--ink);margin:0 0 14px;}
+.gd-ic{font-size:2.6rem;line-height:1;margin:4px 0 10px;}
+.gd-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.gd-dots{flex:1;display:flex;gap:4px;}.gd-dots s{flex:1;height:4px;border-radius:4px;background:var(--brd);}.gd-dots s.on{background:var(--gold);}
+.gd-x{width:40px;height:40px;border-radius:50%;border:1px solid var(--brd);background:var(--sur2);color:var(--ink);font-size:1rem;cursor:pointer;}
+.gd-ruta{font-size:0.76rem;font-weight:700;color:var(--gold);margin-bottom:10px;}
+.gd-nota,.gd-tip,.gd-no{font-size:0.8rem;line-height:1.4;color:var(--ink);background:var(--sur2);border-radius:12px;padding:10px 12px;margin-bottom:14px;}
+.gd-nota{text-transform:none;font-size:0.95rem;}
+.gd-ul{list-style:none;margin:0 0 12px;padding:0;text-align:left;font-size:0.9rem;color:var(--ink);}.gd-ul li{padding:8px 4px;border-bottom:1px solid var(--brd);}
+.gd-demo{border:1.5px dashed var(--brd);border-radius:16px;padding:12px;margin-bottom:12px;text-align:center;}
+.gd-demo>i{display:block;font-style:normal;font-size:0.66rem;font-weight:700;color:var(--mut);letter-spacing:0.06em;margin-bottom:10px;}
+.gd-demo .pay-card{text-align:left;margin:0;}
+.gd-btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 20px;border-radius:14px;border:1.5px solid var(--gold);background:var(--sur2);color:var(--gold);font:700 0.95rem var(--font-body);text-transform:inherit;cursor:pointer;}
+.gd-res{display:block!important;visibility:hidden;opacity:0;transform:translateY(-6px);transition:all .25s;margin-top:10px;padding:9px;border-radius:10px;background:color-mix(in srgb,var(--t-ok) 12%,transparent);color:var(--ink);font-size:0.85rem;line-height:1.5;}
+.gd-res.on{visibility:visible;opacity:1;transform:none;}
+@keyframes gdLate{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--gold) 28%,transparent);}}
+.gd-late{animation:gdLate 1.4s infinite;}
+@media (prefers-reduced-motion:reduce){.gd-late{animation:none;}}
+.gd-nav{display:flex;gap:8px;}.gd-nav .gp-save{flex:2;}.gd-nav .gd-sec{flex:1;margin:0;}
+.gd-sec{width:100%;min-height:46px;margin-top:8px;border-radius:14px;border:1.5px solid var(--brd);background:var(--sur2);color:var(--ink);font:600 0.85rem var(--font-body);text-transform:inherit;cursor:pointer;}
 /* v10.37.5 pagos en módulo aparte + tira compacta */
 .mp-tira{flex-wrap:nowrap!important;gap:8px!important;padding:9px 10px!important;}
 .mp-tira .btn-mp{flex-shrink:0;}
@@ -13051,7 +13191,7 @@ html{font-synthesis:none;}
     </div>
     <!-- Banner de nuevos usuarios no registrados -->
     <div id="nuevos-alert" style="display:none;background:color-mix(in srgb,var(--red) 8%,transparent);border-bottom:1px solid color-mix(in srgb,var(--red) 20%,transparent);margin-bottom:0"></div>
-    <div id="mozo-aviso" style="display:none;background:color-mix(in srgb,var(--grn) 8%,transparent);border-bottom:1px solid color-mix(in srgb,var(--grn) 20%,transparent);padding:10px 14px;font-size:0.68rem;color:var(--grn);text-align:center">🏖️ <b>Modo vacaciones</b> · Podés cargar pedidos, marcar pagos y sortear la propina</div>
+    <div id="mozo-aviso" style="display:none;background:color-mix(in srgb,var(--grn) 8%,transparent);border-bottom:1px solid color-mix(in srgb,var(--grn) 20%,transparent);padding:10px 14px;font-size:0.68rem;color:var(--grn);text-align:center">🏖️ <b>Estás a cargo de la mesa</b><button class="gd-link" onclick="abrirGuiaDelegado()">❓ Cómo se hace</button></div>
     <div class="admin-subtabs">
       <button class="admin-stab active" data-solo-admin data-stab="galanes" onclick="switchAdminTab('galanes')">👥 Galanes</button>
       <button class="admin-stab" data-stab="pedidos" onclick="switchAdminTab('pedidos')">☕ Pedidos</button>
@@ -13099,9 +13239,11 @@ html{font-synthesis:none;}
       <details class="stsec">
         <summary><span>🏖️ DELEGACIÓN</span><span class="stchev">▾</span></summary>
         <div style="font-size:0.66rem;color:var(--mut);line-height:1.5;margin-bottom:10px">Cuando no estás, los galanes que designes pueden cargar pedidos, marcar pagos y sortear la propina. No pueden cerrar la mesa ni tocar precios.</div>
+        <div id="deleg-estado"></div>
         <div class="ajgrid">
           <button class="ajbtn" onclick="toggleModoMozo()" id="btn-mozo-toggle"><span>🏖️</span><b>Modo vacaciones</b><i>Activar o desactivar</i></button>
           <button class="ajbtn" onclick="abrirMozosModal()" id="btn-mozos-lista"><span>👥</span><b>Designar</b><i>Quiénes pueden operar</i></button>
+          <button class="ajbtn" onclick="abrirGuiaDelegado()"><span>👀</span><b>Ver la guía</b><i>Lo que ve el que queda a cargo</i></button>
         </div>
       </details>
 
@@ -13147,6 +13289,7 @@ html{font-synthesis:none;}
             white-space:nowrap;flex-shrink:0"></button>
         </div>
         <div class="pd-tools">
+          <button class="pd-tool gold" data-solo-mozo onclick="pedirPorOtro()" style="display:none"><span>☕</span>Cargar</button>
           <button class="pd-tool" onclick="openTimerModal()"><span>⏱</span>Timer</button>
           <button class="pd-tool ws" id="ws-btn" onclick="enviarWS()" style="display:none"><span>💬</span>WS bar</button>
           <button class="pd-tool pur" id="propina-ws-btn" onclick="sortearPropina()" style="display:none"><span>🎲</span>Propina</button>
@@ -13178,7 +13321,7 @@ html{font-synthesis:none;}
       <div style="padding:12px 14px 80px">
         <div class="pg-head">
           <div><div class="pg-head-t">Cobranza</div></div>
-          <div style="display:flex;gap:6px;flex-shrink:0"><button class="pg-caja bal" onclick="abrirBalance()">📒 Balance</button><button class="pg-caja" onclick="openModal('mmaspagos')" aria-label="Caja Mercado Pago"><span class="btn-mp" id="caja-mp-logo"></span>Caja</button></div>
+          <div style="display:flex;gap:6px;flex-shrink:0"><button class="pg-caja bal" onclick="abrirBalance()">📒 Balance</button><button class="pg-caja" data-solo-admin onclick="openModal('mmaspagos')" aria-label="Caja Mercado Pago"><span class="btn-mp" id="caja-mp-logo"></span>Caja</button></div>
         </div>
         <div id="mp-tira" class="mp-tira" onclick="openModal('mmaspagos')"></div>
         <!-- Verificador saldo MP -->
@@ -13561,7 +13704,7 @@ html{font-synthesis:none;}
 </div>
 
 <script>
-  var APP_VERSION="10.38.1";
+  var APP_VERSION="10.39.0";
 
   var STORED_VERSION=localStorage.getItem("app_version");
 
